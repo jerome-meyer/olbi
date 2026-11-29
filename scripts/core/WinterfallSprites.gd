@@ -202,6 +202,33 @@ static var _ermine_rest_left: Array = []
 static var _ermine_curious_right: Array = []
 static var _ermine_curious_left: Array = []
 
+# =============================================================================
+# 3d. HARFANG DES NEIGES & OISEAUX D'HIVER (Sanctuaire du Vieux Clocher : masques + flip_x)
+# =============================================================================
+const SNOWY_OWL_PALETTE: Dictionary = {
+	"W": Color(0.945, 0.960, 0.995, 1.0), # plumage blanc neige lumineux
+	"w": Color(0.760, 0.790, 0.875, 1.0), # plumes poitrine & ombre douce
+	"G": Color(0.460, 0.485, 0.580, 1.0), # taches gris-ardoise du harfang
+	"Y": Color(0.985, 0.780, 0.240, 1.0), # yeux dorés ambre vifs
+	"D": Color(0.240, 0.250, 0.320, 1.0), # bec / paupières closes / contours fins
+	"C": Color(0.560, 0.440, 0.320, 1.0)  # serres sur la poutre
+}
+
+const FINCH_PALETTE: Dictionary = {
+	"R": Color(0.880, 0.380, 0.310, 1.0), # poitrine rouge-corail doux (bouvreuil)
+	"A": Color(0.930, 0.675, 0.295, 1.0), # poitrine ambre doux (mésange)
+	"W": Color(0.920, 0.935, 0.970, 1.0), # joues / ventre clair
+	"S": Color(0.365, 0.390, 0.480, 1.0), # dos & ailes gris-ardoise
+	"K": Color(0.200, 0.215, 0.285, 1.0), # calotte & queue sombres
+	"E": Color(0.980, 0.880, 0.560, 1.0), # éclat vif dans l'œil
+	"B": Color(0.860, 0.720, 0.420, 1.0)  # petit bec
+}
+
+static var _snowy_owl_right: Array = []
+static var _snowy_owl_left: Array = []
+static var _finch_right: Array = []
+static var _finch_left: Array = []
+
 const OWL_FRAMES: Array = [
 	[
 		"\\   .-.   /",
@@ -1150,6 +1177,151 @@ static func get_ermine_frame(facing_right: bool, resting: bool, frame_idx: int) 
 
 static func get_ermine_palette() -> Dictionary:
 	return ERMINE_PALETTE
+
+
+static func _ensure_sanctuary_bird_frames() -> void:
+	if not _snowy_owl_right.is_empty():
+		return
+
+	# Grand harfang des neiges perché sur une poutre (3 frames : veille calme, clignement doux, léger tour de tête)
+	var owl_raw: Array = [
+		[
+			[
+				"     .-----.     ",
+				"    / (o) (o)\\   ",
+				"   |    \\v/   |  ",
+				"  / :w: ::: :w:\\ ",
+				" | :w:w:::::w:w:|",
+				"  \\ ::w:::::w::/ ",
+				"   `\\  :::  /'   ",
+				"     \"\"   \"\"     "
+			],
+			[
+				"     WWWWWWW     ",
+				"    W WYW WYW W  ",
+				"   W    DDD   W  ",
+				"  W GWG www GWGW ",
+				" W GWGWwwwwwGWGWW",
+				"  W wwGwwwwwGwwW ",
+				"   WW  www  WW   ",
+				"     CC   CC     "
+			]
+		],
+		[
+			[
+				"     .-----.     ",
+				"    /  -   - \\   ",
+				"   |    \\v/   |  ",
+				"  / :w: ::: :w:\\ ",
+				" | :w:w:::::w:w:|",
+				"  \\ ::w:::::w::/ ",
+				"   `\\  :::  /'   ",
+				"     \"\"   \"\"     "
+			],
+			[
+				"     WWWWWWW     ",
+				"    W  D   D  W  ",
+				"   W    DDD   W  ",
+				"  W GWG www GWGW ",
+				" W GWGWwwwwwGWGWW",
+				"  W wwGwwwwwGwwW ",
+				"   WW  www  WW   ",
+				"     CC   CC     "
+			]
+		],
+		[
+			[
+				"      .-----.    ",
+				"     /(o) (o) \\  ",
+				"    |   \\v/    | ",
+				"  / :w: ::: :w:\\ ",
+				" | :w:w:::::w:w:|",
+				"  \\ ::w:::::w::/ ",
+				"   `\\  :::  /'   ",
+				"     \"\"   \"\"     "
+			],
+			[
+				"      WWWWWWW    ",
+				"     WWYW WYW W  ",
+				"    W   DDD    W ",
+				"  W GWG www GWGW ",
+				" W GWGWwwwwwGWGWW",
+				"  W wwGwwwwwGwwW ",
+				"   WW  www  WW   ",
+				"     CC   CC     "
+			]
+		]
+	]
+
+	# Petits oiseaux d'hiver (mésanges/bouvreuils) blottis dans le nid (2 frames douces)
+	var finch_raw: Array = [
+		[
+			[
+				"    .---.   ",
+				"  ./ : * \\> ",
+				" =|:::RR:|  ",
+				"   `-----'  "
+			],
+			[
+				"    KKKKK   ",
+				"  SS W E KB ",
+				" KSSSSRRRS  ",
+				"   WWWWWWW  "
+			]
+		],
+		[
+			[
+				"     .---.  ",
+				"  .-/ : *\\> ",
+				" =|:::RR:|  ",
+				"   `-----'  "
+			],
+			[
+				"     KKKKK  ",
+				"  SSW W EKB ",
+				" KSSSSRRRS  ",
+				"   WWWWWWW  "
+			]
+		]
+	]
+
+	for pair: Variant in owl_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_snowy_owl_right.append([art, msk])
+		_snowy_owl_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	for pair: Variant in finch_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_finch_right.append([art, msk])
+		_finch_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+
+static func get_snowy_owl_frame(facing_right: bool, frame_idx: int) -> Array:
+	_ensure_sanctuary_bird_frames()
+	var idx: int = posmod(frame_idx, _snowy_owl_right.size())
+	return _snowy_owl_right[idx] if facing_right else _snowy_owl_left[idx]
+
+
+static func get_snowy_owl_palette() -> Dictionary:
+	return SNOWY_OWL_PALETTE
+
+
+static func get_finch_frame(facing_right: bool, frame_idx: int) -> Array:
+	_ensure_sanctuary_bird_frames()
+	var idx: int = posmod(frame_idx, _finch_right.size())
+	return _finch_right[idx] if facing_right else _finch_left[idx]
+
+
+static func get_finch_palette(amber_variant: bool = false) -> Dictionary:
+	if not amber_variant:
+		return FINCH_PALETTE
+	var pal: Dictionary = FINCH_PALETTE.duplicate()
+	pal["R"] = FINCH_PALETTE["A"]
+	return pal
 
 
 static func get_owl_frame(frame_idx: int) -> PackedStringArray:

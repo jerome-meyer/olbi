@@ -267,6 +267,16 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 240.0) / 480.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
 				_mm_plot(rows, 7, 6, "v")  # Sortie vers les Grottes de Cristal
+			"dead_woods":
+				px_norm = clampf((p.x + 2040.0) / 4080.0, 0.0, 1.0)
+				py_norm = clampf((p.y - 108.0) / 322.0, 0.0, 1.0)
+				_mm_plot(rows, 0, 3, "<")  # Escalier Ouest vers les Grottes de Cristal
+				_mm_plot(rows, 9, 1, "+")  # Vieux Clocher (Sanctuaire des Oiseaux)
+				_mm_plot(rows, 14, 3, ">" if (GameState.has_flag("dead_woods_chimes_solved") or GameState.has_flag("bell_tower_solved")) else "x") # Pont vers le Col
+			"bell_tower_sanctuary":
+				px_norm = clampf((p.x + 240.0) / 480.0, 0.0, 1.0)
+				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
+				_mm_plot(rows, 7, 6, "v")  # Descente vers le Bois Mort
 			_:
 				px_norm = clampf((p.x + 260.0) / 520.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 160.0) / 340.0, 0.0, 1.0)
@@ -314,7 +324,8 @@ func _refresh_map_text() -> void:
 	var n_lake: String = _biome_box_label("mirror_lake", "Lac Miroir")
 	var n_caves: String = _biome_box_label("crystal_caves", "Grottes")
 
-	var link_col: String = _lock_glyph("bell_tower_solved", true)
+	var col_unlocked: bool = GameState.has_flag("dead_woods_chimes_solved") or GameState.has_flag("bell_tower_solved")
+	var link_col: String = "=====" if col_unlocked else "=[x]="
 	var link_nw: String = _lock_glyph("north_pass_open", false)
 	var link_south: String = " | "
 	var link_caves_l: String = " . . "

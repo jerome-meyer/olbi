@@ -1,7 +1,7 @@
 # CONTEXT.md — Architecture, État Actuel & Conventions (OLBI)
 
 > **Guide de reprise pour toute nouvelle session** : Lis `CONTEXT.md`, `WORLD.md` et `TODO.md` avant toute modification.
-> **Point d'arrêt actuel** : **Biomes 1, 2, 3 & 4 complets et jouables** (Forêt de Givre + Tanière du renard + Le Hameau Endormi + Terrier des lapins + Chalet Silencieux + Ancien Atelier + Le Lac Miroir & Marais Gelés + Hutte des Castors + **Les Grottes de Cristal & Galerie** + **Niche des Hermines**, énigme silencieuse des 3 cristaux harmoniques `I=EMERAUDE / II=AMBRE / III=CYAN`, cinématique d'arrivée 6s, Écho près de la cascade, grille Est ouverte vers l'escalier du Bois Mort), **Fondations techniques du jeu long (6 biomes)** opérationnelles, et **Passe Confort Visuel & Repos de l'œil** respectée sur les 12 scènes (0 erreur). Dépôt Git privé : `github.com/jerome-meyer/olbi`.
+> **Point d'arrêt actuel** : **Biomes 1 à 5 complets et jouables** (Forêt de Givre + Tanière du renard + Le Hameau Endormi + Terrier des lapins + Chalet Silencieux + Ancien Atelier + Le Lac Miroir & Marais Gelés + Hutte des Castors + Les Grottes de Cristal & Galerie + Niche des Hermines + **Le Bois Mort & Le Vieux Clocher** + **Sanctuaire des Oiseaux**, énigme silencieuse des 3 carillons `Grande -> Petite -> Moyenne`, cinématique d'arrivée 6s, Écho de la scierie, Pont Suspendu libéré vers la Gare du Col), **Fondations techniques du jeu long (6 biomes)** opérationnelles, et **Passe Confort Visuel & Repos de l'œil** respectée sur les 14 scènes (0 erreur). Dépôt Git privé : `github.com/jerome-meyer/olbi`.
 
 ## 1. Vision technique & Décisions validées (À NE PAS CASSER)
 **OLBI** est un jeu d'exploration contemplatif et d'énigmes (objectif 1h30–2h, 6 biomes interconnectés) en vue 2.5D sous **Godot 4.7 (GDScript)**.
@@ -48,23 +48,26 @@
 │   ├── HamletWorkshop.tscn           # Intérieur Biome 2 : Ancien Atelier (workshop_plans, workshop_ledger, 1er EchoSilhouette)
 │   ├── MirrorLake.tscn               # Biome 3 : Le Lac Miroir & Marais Gelés (glace sombre lisse, reflets, ponton/écho, énigme 3 braseros -> îlot -> arche Grottes)
 │   ├── BeaverLodge.tscn              # Intérieur Biome 3 : Hutte des Castors (2 castors, bassin d'eau sombre, 3 galets ~ ^ o, boussole & note)
-│   ├── CrystalCaves.tscn             # Biome 4 : Les Grottes de Cristal & Galerie (voûte rocheuse/stalactites, sol sombre, rails, cascade/écho, 3 cristaux harmoniques -> grille Est)
+│   ├── CrystalCaves.tscn             # Biome 4 : Les Grottes de Cristal & Galerie (voûte rocheuse/stalactites, sol sombre, rails, cascade/écho, 3 cristaux harmoniques -> grille Est -> DeadWoods)
 │   ├── ErmineHollow.tscn             # Intérieur Biome 4 : Niche des Hermines (source chaude, vapeur, 2 hermines, indice Ambre II, ermine_tablet & ermine_note)
+│   ├── DeadWoods.tscn                # Biome 5 : Le Bois Mort & Vieux Clocher (ciel violet/ardoise 38%, bouleaux nus, scierie/écho, Vieux Clocher, 3 carillons -> Pont Suspendu)
+│   ├── BellTowerSanctuary.tscn       # Intérieur Biome 5 : Sanctuaire des Oiseaux (charpente, panorama Col, harfang + 2 oiseaux d'hiver, poutre Grande->Petite->Moyenne, pages & cahier)
 │   └── ui/
 │       ├── DialogueBox.tscn          # Boîte terminal (couche 20) pour lecture des indices
 │       └── InteractPrompt.tscn       # Petit indicateur discret [E] (couche 20)
 └── scripts/
-    ├── BiomeProfiles.gd              # Profils des 6 biomes (sky_mode, palettes nuit calmes, météo, render_sky_backdrop + lune ASCII + cave_ceiling)
+    ├── BiomeProfiles.gd              # Profils des 6 biomes (sky_mode, palettes nuit calmes, météo, render_sky_backdrop + lune voilée + cave_ceiling)
     ├── CinematicManager.gd           # Autoload cinématiques in-engine ASCII (couche 40, lettrebox, pan caméra, sous-titres)
     ├── puzzles/
     │   ├── ThermalTarget.gd          # Objet pris dans le givre qui fond à la chaleur de la lanterne -> flag GameState
     │   ├── CrystalRelay.gd           # Cristal harmonique interactif [E] à 3 états (CYAN / EMERAUDE / AMBRE) avec persistance GameState
+    │   ├── ResonanceChime.gd         # Carillon/cloche en bronze suspendue [E] (small / medium / large) avec ondes concentriques Pure-ASCII
     │   ├── LockablePassage.gd        # Portail conditionné par flag/inventaire avec feedback immersif sans tutoriel
     │   └── EchoSilhouette.gd         # Silhouette ASCII instable qui se dissipe en neige/poussière à l'approche
     ├── core/
     │   ├── AsciiGridCanvas.gd        # Grille Pure-ASCII TrueColor GPU 1 draw call + couche flottante sous-pixel + halo 1 cellule + Y-Sort
     │   ├── AsciiPalette.gd           # Constantes couleurs & polices UI
-    │   └── WinterfallSprites.gd      # Sprites + masques + flip_x (Homme/Femme 9 lignes contrastés, renard, lapins snow/fawn, castors, hermines, hibou, chalets, silhouette)
+    │   └── WinterfallSprites.gd      # Sprites + masques + flip_x (Homme/Femme 9 lignes contrastés, renard, lapins, castors, hermines, harfang, oiseaux d'hiver, hibou vol, chalets, silhouette)
     ├── entities/
     │   ├── Player.gd                 # Déplacement 8 dir 165 Hz, visée torche, cycle 6 frames, signal step_taken, interactions
     │   ├── Interactable.gd           # Base Area2D + projection écran du prompt [E] sur couche 20
@@ -84,8 +87,10 @@
         ├── HamletWorkshopAsciiWorld.gd # Intérieur Biome 2 : atelier poussiéreux, poêle, établi/plans Lac Miroir, registre Veilleur & 1er EchoSilhouette
         ├── MirrorLakeAsciiWorld.gd   # Biome 3 (Lac Miroir & Marais Gelés) : horizon 54 (~38%), glace sombre 15-20%, reflets (joueur brouillé anti-spoil), ponton/barque/écho, 3 braseros (~ -> ^ -> o), barrière & îlot -> CrystalCaves
         ├── BeaverLodgeAsciiWorld.gd  # Intérieur Biome 3 : parois bois/pierres, bassin libre de glace, 2 castors, 3 galets gravés (~ ^ o), beaver_compass & beaver_note
-        ├── CrystalCavesAsciiWorld.gd # Biome 4 (Grottes de Cristal & Galerie) : cave_ceiling ~34%, sol pierre humide 15-20%, rails rouillés, gouttes/ondes/spores, wagonnet, cascade/écho, 3 CrystalRelay (I=EMERAUDE, II=AMBRE, III=CYAN) & grille Est
+        ├── CrystalCavesAsciiWorld.gd # Biome 4 (Grottes de Cristal & Galerie) : cave_ceiling ~34%, sol pierre humide 15-20%, rails rouillés, gouttes/ondes/spores, wagonnet, cascade/écho, 3 CrystalRelay (I=EMERAUDE, II=AMBRE, III=CYAN) & grille Est -> DeadWoods
         ├── ErmineHollowAsciiWorld.gd # Intérieur Biome 4 : cocon rocheux chaud, source chaude + vapeur, 2 hermines (#eef4ff / queue #1b212e), indice Ambre + II, ermine_tablet & ermine_note
+        ├── DeadWoodsAsciiWorld.gd    # Biome 5 (Bois Mort & Vieux Clocher) : ciel violet/ardoise 38%, lune voilée, bouleaux nus, neige oblique (-35% torche), scierie gelée & Écho, Vieux Clocher, 3 ResonanceChime (Grande->Petite->Moyenne) & Pont Suspendu
+        ├── BellTowerSanctuaryAsciiWorld.gd # Intérieur Biome 5 : charpente boisée, panorama cimes du Col, harfang + 2 oiseaux d'hiver, poutre gravée Grande->Petite->Moyenne, sanctuary_nest_pages & sanctuary_bellkeeper_note
         └── SnowParallax.gd           # Neige ASCII animée utilisée par MainMenu.tscn
 ```
 
@@ -107,17 +112,17 @@
   - **Forêt de Givre** : `PLAYABLE_MIN = (-920, 8)`, `PLAYABLE_MAX = (920, 390)`, `DEFAULT_SPAWN = (0, 200)`, `BURROW_WORLD_POS = (360, 24)`, passage Est `y ∈ [82, 258]`, passage Sud `x ∈ [-105, 105]`.
   - **Le Hameau Endormi** : `PLAYABLE_MIN = (-1860, 96)`, `PLAYABLE_MAX = (1860, 440)`, `DEFAULT_SPAWN = (-1740, 220)`, `WARREN_WORLD_POS = (-780, 118)`, 3 chalets en `y = 104..122` (chalet central `x = 840` visitable, chalet Est `x = 1440` = Ancien Atelier déverrouillé par 2 braseros givrés à `x = 380` et `x = 1305`).
   - **Le Lac Miroir & Marais Gelés** : `PLAYABLE_MIN = (-2100, 92)`, `PLAYABLE_MAX = (2100, 440)`, `DEFAULT_SPAWN = (-1835, 148)` (arrivée Ouest + panneau d'orientation), `HORIZON_WORLD_Y = 54`, retour Nord-Ouest `x ∈ [-1940, -1730]`, ponton Ouest `x ∈ [-1920, -1345]` (`lake_pier_note`, `EchoSilhouette`, poteau `~ = 1`, barque), `LODGE_WORLD_POS = (-40, 122)` (indice `^ = 2` devant le bassin), 3 braseros `( ~ )`/`( ^ )`/`( o )` (`x = -1210, 290, 860`), plaque de fer & barrière de givre `x = 1040`, îlot central `x = 1590` (`islet_stele` + portail arche souterraine -> `CrystalCaves.tscn`).
-  - **Les Grottes de Cristal & Galerie** : `PLAYABLE_MIN = (-2040, 114)`, `PLAYABLE_MAX = (2040, 420)`, `DEFAULT_SPAWN = (-1815, 255)`, `HORIZON_WORLD_Y = 30` (voûte rocheuse/stalactites ~34 %), escalier Ouest (`x = -1930` -> retour exact sur l'îlot de `MirrorLake`), wagonnet déraillé (`x = -1430`, `cave_cart_note`), indice silencieux Émeraude `I` (`x = -1285`), cascade (`x = -185`), indice silencieux Cyan `III` (`x = -36`), `EchoSilhouette` (`x = -108`, `seen_cave_echo`), alcôve tiède `ERMINE_ALCOVE_POS = (360, 134)` (-> `ErmineHollow.tscn` avec indice silencieux Ambre `II`), 3 `CrystalRelay` (`x = -880, 640, 1180`, solution `EMERAUDE / AMBRE / CYAN`, persistance `cave_crystal_0..2` + `cave_crystals_solved`), stèle (`x = 1535`, `cave_gate_stele`), grille Est (`x = 1715`) & escalier Nord (`x = 1920`) prêt pour Biome 5.
+  - **Les Grottes de Cristal & Galerie** : `PLAYABLE_MIN = (-2040, 114)`, `PLAYABLE_MAX = (2040, 420)`, `DEFAULT_SPAWN = (-1815, 255)`, `HORIZON_WORLD_Y = 30` (voûte rocheuse/stalactites ~34 %), escalier Ouest (`x = -1930` -> retour exact sur l'îlot de `MirrorLake`), wagonnet déraillé (`x = -1430`, `cave_cart_note`), indice silencieux Émeraude `I` (`x = -1285`), cascade (`x = -185`), indice silencieux Cyan `III` (`x = -36`), `EchoSilhouette` (`x = -108`, `seen_cave_echo`), alcôve tiède `ERMINE_ALCOVE_POS = (360, 134)` (-> `ErmineHollow.tscn` avec indice silencieux Ambre `II`), 3 `CrystalRelay` (`x = -880, 640, 1180`, solution `EMERAUDE / AMBRE / CYAN`, persistance `cave_crystal_0..2` + `cave_crystals_solved`), stèle (`x = 1535`, `cave_gate_stele`), grille Est (`x = 1715`) & portail escalier Est (`x = 1920` -> `DeadWoods.tscn`).
+  - **Le Bois Mort & Vieux Clocher** : `PLAYABLE_MIN = (-2040, 108)`, `PLAYABLE_MAX = (2040, 430)`, `DEFAULT_SPAWN = (-1820, 240)`, `HORIZON_WORLD_Y = 54` (~38 % ciel violet/ardoise + lune voilée), escalier Ouest (`x = -1935` -> retour exact dans `CrystalCaves`), scierie gelée (`x = -720`, `sawmill_note`, `EchoSilhouette` `seen_sawmill_echo`, planche de réglage `x = -490`), Vieux Clocher (`x = 520` -> `BellTowerSanctuary.tscn` avec poutre `Grande->Petite->Moyenne`, harfang + 2 oiseaux, `sanctuary_nest_pages` & `sanctuary_bellkeeper_note`), 3 `ResonanceChime` (`Petite x = -1460`, `Grande x = -270`, `Moyenne x = 790`, solution `Grande -> Petite -> Moyenne` -> `dead_woods_chimes_solved`), panneau (`x = 1515`, `bridge_sign`), Pont Suspendu Est (`x = 1695`, tablier `x = 1915` prêt pour Biome 6).
 - **Compatibilité Windows & partage** :
   - Polices Windows en fallback (`Cascadia Mono`, `Consolas`, `Courier New`), chargement tolérant de `ambient.ogg`, et `.godot/global_script_class_cache.cfg` conservé dans le dépôt.
 - **Glow (`WorldEnvironment`)** : `BG_CANVAS`, `hdr_2d = true`, seuil `glow_hdr_threshold = 1.02` piloté dynamiquement par `GameState.glow_mode` (`off` / `subtle` / `intense`).
 
 ## 4. Flux de jeu actuel & Prochaine étape à la reprise
 - **Jouable dès maintenant** :
-  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (micro-cinématique de réveil 5s ⇄ `FoxBurrow.tscn`) ⇄ *(passage Est)* `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn` & énigme 2 braseros → `HamletWorkshop.tscn`) et ⇄ *(passage Sud)* `MirrorLake.tscn` (cinématique d'arrivée 6s avec hibou, ponton/barque/Écho + `lake_pier_note`, ⇄ `BeaverLodge.tscn` [`beaver_compass`, `beaver_note`, 3 galets `~ ^ o`], énigme silencieuse des 3 braseros → barrière brisée → îlot central [`islet_stele`]) ⇄ *(arche souterraine)* `CrystalCaves.tscn` (cinématique d'arrivée 6s, wagonnet `cave_cart_note`, cascade & Écho `seen_cave_echo`, ⇄ `ErmineHollow.tscn` [2 hermines, source chaude, indice Ambre `II`, `ermine_tablet`, `ermine_note`], énigme des 3 cristaux harmoniques `I=EMERAUDE / II=AMBRE / III=CYAN` → grille Est ouverte → escalier Nord prêt pour Biome 5).
-- **Prochaines étapes recommandées à la reprise** (voir `TODO.md`) :
-  1. Ouvrir le passage Nord-Ouest (`Forest.tscn` & escalier Nord de `CrystalCaves.tscn`) et construire le **Biome 5 : Le Bois Mort & Vieux Clocher** (`DeadWoods.tscn` + `BirdSanctuary.tscn`, énigme du clocher `bell_tower_solved`).
-  2. Construire le **Biome 6 : L'Ascension & La Gare du Col** (`ColStation.tscn`, bassin d'eau claire, révélation finale & 2 fins).
+  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`, 3 braseros → îlot) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`, 3 cristaux harmoniques → grille Est) ⇄ `DeadWoods.tscn` (cinématique 6s + oiseau, scierie & Écho `seen_sawmill_echo`, ⇄ `BellTowerSanctuary.tscn` [harfang + 2 oiseaux, poutre gravée, `sanctuary_nest_pages`, `sanctuary_bellkeeper_note`], 3 carillons `Grande -> Petite -> Moyenne` → Pont Suspendu Est libéré vers la Gare du Col).
+- **Prochaine étape recommandée à la reprise** (voir `TODO.md`) :
+  - Connecter le Pont Suspendu Est de `DeadWoods.tscn` et construire le **Biome 6 : L'Ascension & La Gare du Col** (`ColStation.tscn`, blizzard oblique, horloge `23:42`, traces en boucle, bassin d'eau calme avec seul reflet intact, révélation finale & **2 fins**).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`

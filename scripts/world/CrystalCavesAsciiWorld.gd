@@ -533,16 +533,21 @@ func _create_portals_puzzles_and_colliders() -> void:
 	if _gate_open:
 		_disable_gate_blocking()
 
-	# 8. Escalier Nord au-delà de la grille (prêt pour le futur Biome 5 : Le Bois Mort & Vieux Clocher)
+	# 8. Escalier Est au-delà de la grille menant au Biome 5 (Le Bois Mort & Vieux Clocher)
 	_add_rect_collider(NORTH_STAIRS_POS + Vector2(40.0, 0.0), Vector2(44.0, 98.0))
-	var north_stairs: Interactable = Interactable.new()
-	north_stairs.name = "NorthDeadWoodsStairs"
+	var north_stairs: Portal = Portal.new()
+	north_stairs.name = "NorthDeadWoodsPortal"
 	north_stairs.position = NORTH_STAIRS_POS + Vector2(-24.0, 20.0)
-	north_stairs.prompt_text = "[E]"
+	north_stairs.prompt_text = "[E] Remonter"
 	north_stairs.prompt_offset = Vector2(0.0, -90.0)
 	north_stairs.warm_theme = false
 	north_stairs.interaction_radius = 74.0
-	north_stairs.interacted.connect(_on_north_stairs_interacted)
+	north_stairs.target_scene = "res://scenes/DeadWoods.tscn"
+	north_stairs.target_zone = "dead_woods"
+	north_stairs.save_current_zone = "crystal_caves"
+	north_stairs.return_position = NORTH_STAIRS_POS + Vector2(-42.0, 22.0)
+	north_stairs.fallback_spawn_position = Vector2(-1820.0, 240.0)
+	north_stairs.fade_duration = 0.55
 	add_child(north_stairs)
 
 

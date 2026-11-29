@@ -24,6 +24,7 @@ const INTERIOR_ZONES: PackedStringArray = [
 	"hamlet_workshop",
 	"beaver_lodge",
 	"ermine_hollow",
+	"bell_tower_sanctuary",
 	"bird_sanctuary"
 ]
 
@@ -37,7 +38,9 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"mirror_lake": "res://scenes/MirrorLake.tscn",
 	"beaver_lodge": "res://scenes/BeaverLodge.tscn",
 	"crystal_caves": "res://scenes/CrystalCaves.tscn",
-	"ermine_hollow": "res://scenes/ErmineHollow.tscn"
+	"ermine_hollow": "res://scenes/ErmineHollow.tscn",
+	"dead_woods": "res://scenes/DeadWoods.tscn",
+	"bell_tower_sanctuary": "res://scenes/BellTowerSanctuary.tscn"
 }
 
 const CLUE_TITLES: Dictionary = {
@@ -56,7 +59,11 @@ const CLUE_TITLES: Dictionary = {
 	"cave_cart_note": "Carnet d'entretien du 19 décembre (Wagonnet des Grottes)",
 	"ermine_tablet": "Dalle ancienne tiédie par la source (Niche des hermines)",
 	"ermine_note": "Fragment de lettre sous un galet (Niche des hermines)",
-	"cave_gate_stele": "Linteau de pierre sombre (Grille Est des Grottes)"
+	"cave_gate_stele": "Linteau de pierre sombre (Grille Est des Grottes)",
+	"sawmill_note": "Feuille du 23 déc., 23h35 (Scierie gelée)",
+	"sanctuary_nest_pages": "Pages arrachées d'un carnet (Sanctuaire des oiseaux)",
+	"sanctuary_bellkeeper_note": "Cahier du sonneur de cloches (Sanctuaire des oiseaux)",
+	"bridge_sign": "Panneau du Pont Suspendu (Vers la Gare du Col)"
 }
 
 const ITEM_LABELS: Dictionary = {
