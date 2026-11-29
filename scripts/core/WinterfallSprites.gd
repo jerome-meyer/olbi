@@ -1,0 +1,900 @@
+class_name WinterfallSprites
+extends RefCounted
+
+## Bibliothèque de sprites Pure-ASCII TrueColor :
+## - Renard endormi (winterfall.py)
+## - Deux personnages humains réalistes et distincts (Homme / Femme, 9 lignes, 6 frames + idle)
+## - Silhouette sombre réaliste assortie (sans torche)
+
+const MIRROR_MAP: Dictionary = {
+	"/": "\\",
+	"\\": "/",
+	"[": "]",
+	"]": "[",
+	"(": ")",
+	")": "(",
+	"<": ">",
+	">": "<",
+	"{": "}",
+	"}": "{",
+	"`": "'",
+	"'": "`"
+}
+
+# =============================================================================
+# 1. RENARD ENDORMI EN BOULE (exact winterfall.py)
+# =============================================================================
+const FOX_COLORS: Dictionary = {
+	"R": Color(0.851, 0.420, 0.153, 1.0), # #d96b27 roux cuivre vif
+	"r": Color(0.722, 0.290, 0.078, 1.0), # #b84a14 roux profond
+	"W": Color(0.898, 0.914, 0.941, 1.0), # #e5e9f0 blanc cassé (ventre/museau/queue)
+	"D": Color(0.231, 0.157, 0.125, 1.0), # #3b2820 brun nuit (contours/yeux/truffe)
+	"E": Color(0.961, 0.878, 0.725, 1.0)
+}
+
+const FOX_SLEEP_EXHALE_ART: PackedStringArray = [
+	"   /\\   /\\        ",
+	"  //\\\\_//\\\\       ",
+	"  \\_     _/____   ",
+	"   / - - \\     \\  ",
+	"   \\_\\0/_/   /^^^]",
+	"  /     '---'    ]",
+	" (______________/ "
+]
+
+const FOX_SLEEP_INHALE_ART: PackedStringArray = [
+	"   /\\   /\\        ",
+	"  //\\\\_//\\\\  ___  ",
+	"  \\_     _/_/   \\ ",
+	"   / - - \\       \\",
+	"   \\_\\0/_/   /^^^]",
+	"  /     '---'    ]",
+	" (______________/ "
+]
+
+const FOX_SLEEP_EXHALE_MASK: PackedStringArray = [
+	"   RR   RR        ",
+	"  DRRDRDRRD       ",
+	"  RR     RRRRRR   ",
+	"   R D D R     r  ",
+	"   WWWDWWW   WWWWW",
+	"  r     WWWWW    W",
+	" DrrrrrrrrrrrrrrD "
+]
+
+const FOX_SLEEP_INHALE_MASK: PackedStringArray = [
+	"   RR   RR        ",
+	"  DRRDRDRRD  RRR  ",
+	"  RR     RRRR   R ",
+	"   R D D R       r",
+	"   WWWDWWW   WWWWW",
+	"  r     WWWWW    W",
+	" DrrrrrrrrrrrrrrD "
+]
+
+# =============================================================================
+# 2. PERSONNAGES HUMAINS RÉALISTES DISTINCTS (HOMME & FEMME, 9 lignes x 13 cols)
+# Couleurs calibrées pour une lecture nette en HDR 2D sur fond bleu nuit #050916
+# Zones masque :
+#   H = Cheveux, K = Visage/peau, C = Écharpe/col, M = Contour manteau,
+#   m = Texture/plis tissu, D = Ceinture/cuir, A = Bras/manche,
+#   L = Pantalon/jambes, l = Texture pantalon, B = Bottes,
+#   T = Manche torche, F = Flamme torche, I = Fond opaque intérieur
+# =============================================================================
+const WALKER_COLORS_HOMME: Dictionary = {
+	"H": Color(0.760, 0.620, 0.500, 1.0), # Cheveux courts brun châtain lisible
+	"K": Color(1.000, 0.885, 0.765, 1.0), # Profil visage peau chaude
+	"C": Color(0.985, 0.955, 0.865, 1.0), # Col / écharpe laine ivoire chaleureuse
+	"M": Color(0.765, 0.855, 0.965, 1.0), # Parka d'hiver bleu-clair bien détachée du sol
+	"m": Color(0.585, 0.690, 0.825, 1.0), # Texture intérieure & boutonnage parka
+	"D": Color(0.920, 0.680, 0.465, 1.0), # Ceinture cuir & boucle
+	"A": Color(0.805, 0.895, 0.990, 1.0), # Manches / bras
+	"T": Color(0.920, 0.645, 0.385, 1.0), # Manche bois torche
+	"L": Color(0.660, 0.760, 0.895, 1.0), # Pantalon d'hiver
+	"l": Color(0.520, 0.615, 0.745, 1.0), # Ombre intérieure pantalon
+	"B": Color(0.855, 0.630, 0.450, 1.0), # Bottes cuir brun
+	"F": Color(1.000, 0.718, 0.012, 1.0)  # Flamme torche
+}
+
+const WALKER_COLORS_FEMME: Dictionary = {
+	"H": Color(0.960, 0.645, 0.475, 1.0), # Cheveux longs châtain-cuivré lumineux
+	"K": Color(1.000, 0.900, 0.805, 1.0), # Profil visage doux
+	"C": Color(1.000, 0.545, 0.445, 1.0), # Écharpe longue bordeaux/corail hivernal
+	"M": Color(0.855, 0.925, 1.000, 1.0), # Long manteau cintré laine bleu-perle lumineux
+	"m": Color(0.665, 0.765, 0.895, 1.0), # Plis & texture du manteau
+	"D": Color(0.900, 0.590, 0.455, 1.0), # Ceinture fine
+	"A": Color(0.885, 0.945, 1.000, 1.0), # Manches fines
+	"T": Color(0.920, 0.645, 0.385, 1.0), # Manche bois torche
+	"L": Color(0.650, 0.735, 0.865, 1.0), # Bas / jambes fines
+	"l": Color(0.520, 0.600, 0.730, 1.0), # Ombre jambes
+	"B": Color(0.880, 0.620, 0.480, 1.0), # Bottines cuir
+	"F": Color(1.000, 0.718, 0.012, 1.0)  # Flamme torche
+}
+
+const TORCH_FLAME_GLYPHS: Array = [
+	["*", "^"],
+	["^", "~"],
+	["~", "*"],
+	["*", "*"],
+	["^", "^"],
+	[".", "*"]
+]
+
+static var _homme_frames_right: Array = []
+static var _homme_frames_left: Array = []
+static var _homme_idle_right: Array = []
+static var _homme_idle_left: Array = []
+
+static var _femme_frames_right: Array = []
+static var _femme_frames_left: Array = []
+static var _femme_idle_right: Array = []
+static var _femme_idle_left: Array = []
+
+static var _shadow_frames_right: Array = []
+static var _shadow_frames_left: Array = []
+
+# =============================================================================
+# 3. LAPINS D'HIVER (exact winterfall.py : variantes snow & fawn, HOP 4f + SIT 2f)
+# =============================================================================
+const RABBIT_PALETTES: Dictionary = {
+	"snow": {
+		"W": Color(0.973, 0.984, 1.000, 1.0), # blanc neige éclatant
+		"F": Color(0.769, 0.831, 0.918, 1.0), # duvet gris-perle lumineux
+		"S": Color(0.478, 0.573, 0.714, 1.0), # contour bleu-ardoise net
+		"K": Color(0.282, 0.337, 0.447, 1.0), # pointes d'oreilles sombres
+		"P": Color(0.965, 0.667, 0.737, 1.0), # rose doux (oreilles / museau)
+		"T": Color(1.000, 1.000, 1.000, 1.0), # pompon blanc pur
+		"E": Color(1.000, 0.847, 0.525, 1.0), # éclat chaud dans l'œil
+		"D": Color(0.439, 0.525, 0.659, 1.0)  # pattes ombrées
+	},
+	"fawn": {
+		"W": Color(0.878, 0.714, 0.549, 1.0), # pelage beige-caramel chaleureux
+		"F": Color(0.722, 0.549, 0.392, 1.0), # duvet noisette doux
+		"S": Color(0.533, 0.376, 0.259, 1.0), # contour brun chaud
+		"K": Color(0.431, 0.290, 0.188, 1.0), # pointes d'oreilles brun foncé
+		"P": Color(0.957, 0.643, 0.682, 1.0), # rose doux (oreilles / museau)
+		"T": Color(0.988, 0.996, 1.000, 1.0), # pompon blanc cotonneux
+		"E": Color(1.000, 0.871, 0.557, 1.0), # éclat chaud dans l'œil
+		"D": Color(0.439, 0.306, 0.212, 1.0)  # pattes brun chaud
+	}
+}
+
+static var _rabbit_hop_right: Array = []
+static var _rabbit_hop_left: Array = []
+static var _rabbit_sit_right: Array = []
+static var _rabbit_sit_left: Array = []
+
+# =============================================================================
+# 4. CHALETS ENNEIGÉS (inspirés exactement de _draw_cabin dans winterfall.py)
+# =============================================================================
+const CHALET_CLOSED_ART: PackedStringArray = [
+	"                   ___    ",
+	"                  |:::|   ",
+	"           /\\     |:::|   ",
+	"         ./~*\\.___|:::|   ",
+	"       ./*~*~*:*\\ |___|   ",
+	"     ./~*:*~*:*~*\\.       ",
+	"   ./:*~*:*~*:*~*:*\\.     ",
+	" ./~*:*~*:*~*:*~*:*~*\\.   ",
+	"/======================\\  ",
+	"| == [##]  .--.  [##] ==| ",
+	"| == [##]  | .|  [##] ==| ",
+	"|__________|__|_________| "
+]
+
+const CHALET_CLOSED_MASK: PackedStringArray = [
+	"                   CCC    ",
+	"                  CCCCC   ",
+	"           SS     CCCCC   ",
+	"         SRSSRCCCCCCCCC   ",
+	"       SRSSSSSSSS CCCCCC  ",
+	"     SRSSSSSSSSSSRR       ",
+	"   SRSSSSSSSSSSSSSSRR     ",
+	" SRSSSSSSSSSSSSSSSSSSRR   ",
+	"EEEEEEEEEEEEEEEEEEEEEEEE  ",
+	"W LL FGGF  DDDD  FGGF LLW ",
+	"W LL FGGF  DDDD  FGGF LLW ",
+	"WWWWWWWWWWWDDDDWWWWWWWWWW "
+]
+
+const CHALET_OPEN_ART: PackedStringArray = [
+	"                   ___    ",
+	"                  |:::|   ",
+	"           /\\     |:::|   ",
+	"         ./~*\\.___|:::|   ",
+	"       ./*~*~*:*\\ |___|   ",
+	"     ./~*:*~*:*~*\\.       ",
+	"   ./:*~*:*~*:*~*:*\\.     ",
+	" ./~*:*~*:*~*:*~*:*~*\\.   ",
+	"/======================\\  ",
+	"| == [##]  .--.  [##] ==| ",
+	"| == [##]  |*||  [##] ==| ",
+	"|__________|*:|_________| "
+]
+
+const CHALET_OPEN_MASK: PackedStringArray = [
+	"                   CCC    ",
+	"                  CCCCC   ",
+	"           SS     CCCCC   ",
+	"         SRSSRCCCCCCCCC   ",
+	"       SRSSSSSSSS CCCCCC  ",
+	"     SRSSSSSSSSSSRR       ",
+	"   SRSSSSSSSSSSSSSSRR     ",
+	" SRSSSSSSSSSSSSSSSSSSRR   ",
+	"EEEEEEEEEEEEEEEEEEEEEEEE  ",
+	"W LL FGGF  DDDD  FGGF LLW ",
+	"W LL FGGF  DOOD  FGGF LLW ",
+	"WWWWWWWWWWWDOODWWWWWWWWWW "
+]
+
+
+static func _ensure_walker_frames() -> void:
+	if not _homme_frames_right.is_empty():
+		return
+
+	# --- HOMME : tête 4 cols proportionnée, épaules larges carrées, parka texturée ceinturée, pantalon & bottes ---
+	var homme_idle_raw: Array = [
+		[
+			"    .==.   ^ ",
+			"    | .)   * ",
+			"  /`----'\\ | ",
+			" /| :..: |/| ",
+			" || :..: | ' ",
+			" |`--==--'|  ",
+			"  | :||: |   ",
+			"  | :||: |   ",
+			"  |__||__|   "
+		],
+		[
+			"    HHHH   F ",
+			"    HIKK   F ",
+			"  MCCCCCCM T ",
+			" AMImmmmIAAT ",
+			" AMImmmmIM T ",
+			" MDDDDDDDDM  ",
+			"  LIlLLlIL   ",
+			"  LIlLLlIL   ",
+			"  BBBBBBBB   "
+		]
+	]
+
+	var homme_walk_raw: Array = [
+		# Frame 0 : grande foulée, bras arrière balancé
+		[
+			[
+				"    .==.   ^ ",
+				"    | .)   * ",
+				"  /`----'\\ | ",
+				" /| :..: |/| ",
+				"/ | :..: | ' ",
+				" |`--==--'\\  ",
+				"  /:/  \\:\\   ",
+				" /:/    \\:\\  ",
+				"/_/      \\_\\ "
+			],
+			[
+				"    HHHH   F ",
+				"    HIKK   F ",
+				"  MCCCCCCM T ",
+				" AMImmmmIAAT ",
+				"A MImmmmIM T ",
+				" MDDDDDDDDM  ",
+				"  LlL  LlL   ",
+				" LlL    LlL  ",
+				"BBB      BBB "
+			]
+		],
+		# Frame 1 : foulée intermédiaire
+		[
+			[
+				"    .==.   ^ ",
+				"    | .)   * ",
+				"  /`----'\\ | ",
+				" /| :..: |/| ",
+				" || :..: | ' ",
+				" |`--==--'|  ",
+				"  /:/  \\:\\   ",
+				"  |:|  |:|   ",
+				"  |_|  |_|   "
+			],
+			[
+				"    HHHH   F ",
+				"    HIKK   F ",
+				"  MCCCCCCM T ",
+				" AMImmmmIAAT ",
+				" AMImmmmIM T ",
+				" MDDDDDDDDM  ",
+				"  LlL  LlL   ",
+				"  LlL  LlL   ",
+				"  BBB  BBB   "
+			]
+		],
+		# Frame 2 : passage central
+		[
+			[
+				"    .==.   ^ ",
+				"    | .)   * ",
+				"  /`----'\\ | ",
+				"  | :..: |/| ",
+				"  | :..: | ' ",
+				" |`--==--'|  ",
+				"   |:||:|    ",
+				"   |:||:|    ",
+				"   |_||_|    "
+			],
+			[
+				"    HHHH   F ",
+				"    HIKK   F ",
+				"  MCCCCCCM T ",
+				"  MImmmmIAAT ",
+				"  MImmmmIM T ",
+				" MDDDDDDDDM  ",
+				"   LlLLlL    ",
+				"   LlLLlL    ",
+				"   BBBBBB    "
+			]
+		],
+		# Frame 3 : début foulée opposée, bras arrière avancé
+		[
+			[
+				"    .==.   ^ ",
+				"    | .)   * ",
+				"  /`----'\\ | ",
+				"  | :..: |/| ",
+				"  |\\:..: | ' ",
+				" /`--==--'|  ",
+				"  /:/||\\:\\   ",
+				" /:/    \\:\\  ",
+				"/_/      \\_\\ "
+			],
+			[
+				"    HHHH   F ",
+				"    HIKK   F ",
+				"  MCCCCCCM T ",
+				"  MImmmmIAAT ",
+				"  MAmmmmIM T ",
+				" MDDDDDDDDM  ",
+				"  LlLLlLlL   ",
+				" LlL    LlL  ",
+				"BBB      BBB "
+			]
+		],
+		# Frame 4 : pleine foulée opposée
+		[
+			[
+				"    .==.   ^ ",
+				"    | .)   * ",
+				"  /`----'\\ | ",
+				"  | :..: |/| ",
+				" /| :..: | ' ",
+				" /`--==--'\\  ",
+				"  /:/  \\:\\   ",
+				" /:/    \\:\\  ",
+				"/_/      \\_\\ "
+			],
+			[
+				"    HHHH   F ",
+				"    HIKK   F ",
+				"  MCCCCCCM T ",
+				"  MImmmmIAAT ",
+				" AMImmmmIM T ",
+				" MDDDDDDDDM  ",
+				"  LlL  LlL   ",
+				" LlL    LlL  ",
+				"BBB      BBB "
+			]
+		],
+		# Frame 5 : retour calme
+		[
+			[
+				"    .==.   ^ ",
+				"    | .)   * ",
+				"  /`----'\\ | ",
+				" /| :..: |/| ",
+				" || :..: | ' ",
+				" |`--==--'|  ",
+				"  |:|  |:|   ",
+				"  |:|  |:|   ",
+				"  |_|  |_|   "
+			],
+			[
+				"    HHHH   F ",
+				"    HIKK   F ",
+				"  MCCCCCCM T ",
+				" AMImmmmIAAT ",
+				" AMImmmmIM T ",
+				" MDDDDDDDDM  ",
+				"  LlL  LlL   ",
+				"  LlL  LlL   ",
+				"  BBB  BBB   "
+			]
+		]
+	]
+
+	var h_idle_art: PackedStringArray = _pad_lines(homme_idle_raw[0] as Array)
+	var h_idle_msk: PackedStringArray = _pad_lines(homme_idle_raw[1] as Array)
+	_homme_idle_right = [h_idle_art, h_idle_msk]
+	_homme_idle_left = [flip_x_lines(h_idle_art), flip_x_mask(h_idle_msk)]
+
+	for pair: Variant in homme_walk_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_homme_frames_right.append([art, msk])
+		_homme_frames_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	# --- FEMME : longs cheveux ondulés, écharpe flottante, taille cintrée, long manteau évasé texturé ---
+	var femme_idle_raw: Array = [
+		[
+			"    .~~.   ^ ",
+			"   (( .)   * ",
+			" ~/`==='\\  | ",
+			" ((|.:.| \\/| ",
+			"  ~\\|.:|   ' ",
+			"   / :: \\    ",
+			"  /..::..\\   ",
+			"    |  |     ",
+			"   _|  |_    "
+		],
+		[
+			"    HHHH   F ",
+			"   HHIKK   F ",
+			" CMCCCCCM  T ",
+			" HHMmmmM AAT ",
+			"  HHMmmm A T ",
+			"   MImmIM    ",
+			"  MmmmmmMM   ",
+			"    L  L     ",
+			"   BB  BB    "
+		]
+	]
+
+	var femme_walk_raw: Array = [
+		# Frame 0 : foulée gracieuse, longs cheveux & écharpe flottant derrière
+		[
+			[
+				"    .~~.   ^ ",
+				"   (( .)   * ",
+				"~~/`==='\\  | ",
+				"(( |.:.| \\/| ",
+				" ~ \\|.:|   ' ",
+				"   / :: \\    ",
+				"  /..::..\\   ",
+				"  / /  \\ \\   ",
+				" /_/    \\_\\  "
+			],
+			[
+				"    HHHH   F ",
+				"   HHIKK   F ",
+				"CCMCCCMCM  T ",
+				"HH MmmmM AAT ",
+				" H HMmmm A T ",
+				"   MImmIM    ",
+				"  MmmmmmMM   ",
+				"  LIL  LIL   ",
+				" BBB    BBB  "
+			]
+		],
+		# Frame 1 : foulée souple
+		[
+			[
+				"    .~~.   ^ ",
+				"   (( .)   * ",
+				" ~/`==='\\  | ",
+				" ((|.:.| \\/| ",
+				"  ~\\|.:|   ' ",
+				"   / :: \\    ",
+				"  /..::..\\   ",
+				"   / |  \\    ",
+				"  /_|  |_\\   "
+			],
+			[
+				"    HHHH   F ",
+				"   HHIKK   F ",
+				" CMCCCCCM  T ",
+				" HHMmmmM AAT ",
+				"  HHMmmm A T ",
+				"   MImmIM    ",
+				"  MmmmmmMM   ",
+				"   LIL  L    ",
+				"  BBB  BBB   "
+			]
+		],
+		# Frame 2 : passage central fin
+		[
+			[
+				"    .~~.   ^ ",
+				"   (( .)   * ",
+				" ~/`==='\\  | ",
+				" ((|.:.| \\/| ",
+				"  ~\\|.:|   ' ",
+				"   | :: |    ",
+				"   |.::.|    ",
+				"    |  |     ",
+				"    |__|     "
+			],
+			[
+				"    HHHH   F ",
+				"   HHIKK   F ",
+				" CMCCCCCM  T ",
+				" HHMmmmM AAT ",
+				"  HHMmmm A T ",
+				"   MImmIM    ",
+				"   MmmmmM    ",
+				"    L  L     ",
+				"    BBBB     "
+			]
+		],
+		# Frame 3 : envolée d'écharpe & manteau
+		[
+			[
+				"    .~~.   ^ ",
+				"   (( .)   * ",
+				"~~/`==='\\  | ",
+				"(( |.:.| \\/| ",
+				"  ~\\|.:|   ' ",
+				"   / :: \\    ",
+				"  /..::..\\   ",
+				"   / /  \\    ",
+				"  /_/    \\_  "
+			],
+			[
+				"    HHHH   F ",
+				"   HHIKK   F ",
+				"CCMCCCMCM  T ",
+				"HH MmmmM AAT ",
+				"  HHMmmm A T ",
+				"   MImmIM    ",
+				"  MmmmmmMM   ",
+				"   LIL  L    ",
+				"  BBB    BB  "
+			]
+		],
+		# Frame 4 : pleine foulée opposée, manteau évasé
+		[
+			[
+				"    .~~.   ^ ",
+				"   (( .)   * ",
+				"~~/`==='\\  | ",
+				"(( |.:.| \\/| ",
+				" ~ \\|.:|   ' ",
+				"  /  ::  \\   ",
+				" /...::...\\  ",
+				"  / /  \\ \\   ",
+				" /_/    \\_\\  "
+			],
+			[
+				"    HHHH   F ",
+				"   HHIKK   F ",
+				"CCMCCCMCM  T ",
+				"HH MmmmM AAT ",
+				" H HMmmm A T ",
+				"  MIImmIIM   ",
+				" MmmmmmmmmM  ",
+				"  LIL  LIL   ",
+				" BBB    BBB  "
+			]
+		],
+		# Frame 5 : retour calme
+		[
+			[
+				"    .~~.   ^ ",
+				"   (( .)   * ",
+				" ~/`==='\\  | ",
+				" ((|.:.| \\/| ",
+				"  ~\\|.:|   ' ",
+				"   / :: \\    ",
+				"  /..::..\\   ",
+				"   | || |    ",
+				"   |_||_|    "
+			],
+			[
+				"    HHHH   F ",
+				"   HHIKK   F ",
+				" CMCCCCCM  T ",
+				" HHMmmmM AAT ",
+				"  HHMmmm A T ",
+				"   MImmIM    ",
+				"  MmmmmmMM   ",
+				"   L LL L    ",
+				"   BBBBBB    "
+			]
+		]
+	]
+
+	var f_idle_art: PackedStringArray = _pad_lines(femme_idle_raw[0] as Array)
+	var f_idle_msk: PackedStringArray = _pad_lines(femme_idle_raw[1] as Array)
+	_femme_idle_right = [f_idle_art, f_idle_msk]
+	_femme_idle_left = [flip_x_lines(f_idle_art), flip_x_mask(f_idle_msk)]
+
+	for pair: Variant in femme_walk_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_femme_frames_right.append([art, msk])
+		_femme_frames_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+
+static func get_walker_frame(facing_right: bool, moving: bool, frame_idx: int, gender: String = "homme") -> Array:
+	_ensure_walker_frames()
+	var is_femme: bool = gender == "femme"
+	if not moving:
+		if is_femme:
+			return _femme_idle_right if facing_right else _femme_idle_left
+		return _homme_idle_right if facing_right else _homme_idle_left
+	var frames_r: Array = _femme_frames_right if is_femme else _homme_frames_right
+	var frames_l: Array = _femme_frames_left if is_femme else _homme_frames_left
+	var idx: int = posmod(frame_idx, frames_r.size())
+	return frames_r[idx] if facing_right else frames_l[idx]
+
+
+static func get_walker_palette(gender: String) -> Dictionary:
+	return WALKER_COLORS_FEMME if gender == "femme" else WALKER_COLORS_HOMME
+
+
+static func _ensure_shadow_frames() -> void:
+	if not _shadow_frames_right.is_empty():
+		return
+
+	# Silhouette sombre humaine silencieuse sans torche (9 lignes assorties aux nouveaux personnages)
+	var raw: Array = [
+		[
+			"   .==.    ",
+			"   |  )    ",
+			" /`----'\\  ",
+			"/| :..: |\\ ",
+			" | :..: |  ",
+			"  / :: \\   ",
+			" /:/  \\:\\  ",
+			"/:/    \\:\\ ",
+			"/_/    \\_\\ "
+		],
+		[
+			"   .==.    ",
+			"   |  )    ",
+			" /`----'\\  ",
+			" | :..: |  ",
+			" | :..: |  ",
+			" | :..: |  ",
+			"  |:||:|   ",
+			"  |:||:|   ",
+			"  |_||_|   "
+		],
+		[
+			"   .==.    ",
+			"   |  )    ",
+			" /`----'\\  ",
+			" |\\:..: |  ",
+			" | :..: |\\ ",
+			"  / :: \\   ",
+			" /:/  \\:\\  ",
+			" /:/  \\:\\  ",
+			"/_/    \\_\\ "
+		],
+		[
+			"   .==.    ",
+			"   |  )    ",
+			" /`----'\\  ",
+			"/| :..: |  ",
+			" | :..: |  ",
+			" | :..: |  ",
+			"  |:||:|   ",
+			"  |:||:|   ",
+			"  |_||_|   "
+		]
+	]
+
+	for art_raw: Variant in raw:
+		var padded: PackedStringArray = _pad_lines(art_raw as Array)
+		_shadow_frames_right.append(padded)
+		_shadow_frames_left.append(flip_x_lines(padded))
+
+
+static func get_shadow_figure_frame(facing_right: bool, frame_idx: int) -> PackedStringArray:
+	_ensure_shadow_frames()
+	var idx: int = posmod(frame_idx, _shadow_frames_right.size())
+	return _shadow_frames_right[idx] if facing_right else _shadow_frames_left[idx]
+
+
+static func _ensure_rabbit_frames() -> void:
+	if not _rabbit_hop_right.is_empty():
+		return
+
+	var hop_raw: Array = [
+		[
+			[
+				"                ",
+				"      (\\ (\\     ",
+				"       \\\\ \\\\    ",
+				"    .---\\ \\--.  ",
+				"  ./ :wwww:: *\\ ",
+				" (@) :wwwwww =)>",
+				"  \\__:wwwww/ /  ",
+				"  (_____/ /_/   "
+			],
+			[
+				"                ",
+				"      KP KP     ",
+				"       SP SP    ",
+				"    SSSSW SSSS  ",
+				"  SS FFFFFFF EW ",
+				" TTT FFFFFFF PPW",
+				"  SSSFFFFFFS D  ",
+				"  DDDDDDD DDD   "
+			]
+		],
+		[
+			[
+				"       (\\ (\\    ",
+				"        \\\\ \\\\   ",
+				"      .--\\ \\-.  ",
+				"   ./ :wwww: *\\ ",
+				"  (@) :wwwww =)>",
+				"    \\:wwww/ \\_\\ ",
+				"    /_/         ",
+				"                "
+			],
+			[
+				"       KP KP    ",
+				"        SP SP   ",
+				"      SSSW SSS  ",
+				"   SS FFFFFF EW ",
+				"  TTT FFFFFF PPW",
+				"    SSFFFFS DDD ",
+				"    DDD         ",
+				"                "
+			]
+		],
+		[
+			[
+				"      (\\ (\\     ",
+				"       \\\\ \\\\    ",
+				"   .----\\ \\--.  ",
+				" (@) :wwww:: *\\ ",
+				"   \\_:wwwwww =)>",
+				"   //      \\_\\_ ",
+				"                ",
+				"                "
+			],
+			[
+				"      KP KP     ",
+				"       SP SP    ",
+				"   SSSSSW SSSS  ",
+				" TTT FFFFFFF EW ",
+				"   SSFFFFFFF PPW",
+				"   DD      DDDD ",
+				"                ",
+				"                "
+			]
+		],
+		[
+			[
+				"                ",
+				"       (\\ (\\    ",
+				"        \\\\ \\\\   ",
+				"    .---\\ \\--.  ",
+				"  ./ :wwww:: *\\ ",
+				" (@) :wwwwww =)>",
+				"   \\_:wwww/ | | ",
+				"   /_//    /_/  "
+			],
+			[
+				"                ",
+				"       KP KP    ",
+				"        SP SP   ",
+				"    SSSSW SSSS  ",
+				"  SS FFFFFFF EW ",
+				" TTT FFFFFFF PPW",
+				"   SSFFFFFS D D ",
+				"   DDDD    DDD  "
+			]
+		]
+	]
+
+	var sit_raw: Array = [
+		[
+			[
+				"       /\\ /\\    ",
+				"       || ||    ",
+				"       || ||    ",
+				"     ./ `-' \\.  ",
+				"   ./ :wwww: *\\ ",
+				"  (@) :wwwww =)>",
+				"   \\__:wwww/ /  ",
+				"   (_____/\\_\\   "
+			],
+			[
+				"       KK KK    ",
+				"       SP SP    ",
+				"       WP WP    ",
+				"     SS WWW SS  ",
+				"   SS FFFFFF EW ",
+				"  TTT FFFFFF PPW",
+				"   SSSFFFFFS D  ",
+				"   DDDDDDDDDD   "
+			]
+		],
+		[
+			[
+				"      (\\  /\\    ",
+				"       \\\\ ||    ",
+				"        \\ ||    ",
+				"     ./ `-' \\.  ",
+				"   ./ :wwww: *\\ ",
+				"  (@) :wwwww ->)",
+				"   \\__:wwww/ /  ",
+				"   (_____/\\_\\   "
+			],
+			[
+				"      KP  KK    ",
+				"       SP SP    ",
+				"        W WP    ",
+				"     SS WWW SS  ",
+				"   SS FFFFFF EW ",
+				"  TTT FFFFFF PPW",
+				"   SSSFFFFFS D  ",
+				"   DDDDDDDDDD   "
+			]
+		]
+	]
+
+	for pair: Variant in hop_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_rabbit_hop_right.append([art, msk])
+		_rabbit_hop_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	for pair: Variant in sit_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_rabbit_sit_right.append([art, msk])
+		_rabbit_sit_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+
+static func get_rabbit_frame(facing_right: bool, hopping: bool, frame_idx: int) -> Array:
+	_ensure_rabbit_frames()
+	if hopping:
+		var idx_h: int = posmod(frame_idx, _rabbit_hop_right.size())
+		return _rabbit_hop_right[idx_h] if facing_right else _rabbit_hop_left[idx_h]
+	var idx_s: int = posmod(frame_idx, _rabbit_sit_right.size())
+	return _rabbit_sit_right[idx_s] if facing_right else _rabbit_sit_left[idx_s]
+
+
+static func get_rabbit_palette(variant: String) -> Dictionary:
+	return RABBIT_PALETTES.get(variant, RABBIT_PALETTES["snow"]) as Dictionary
+
+
+static func _pad_lines(lines: Array) -> PackedStringArray:
+	var max_w: int = 0
+	for l: Variant in lines:
+		max_w = maxi(max_w, str(l).length())
+	var out: PackedStringArray = PackedStringArray()
+	for l: Variant in lines:
+		var s: String = str(l)
+		while s.length() < max_w:
+			s += " "
+		out.append(s)
+	return out
+
+
+static func flip_x_lines(lines: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for line: String in lines:
+		var rev: String = ""
+		for i: int in range(line.length() - 1, -1, -1):
+			var ch: String = line.substr(i, 1)
+			rev += str(MIRROR_MAP.get(ch, ch))
+		out.append(rev)
+	return out
+
+
+static func flip_x_mask(lines: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for line: String in lines:
+		var rev: String = ""
+		for i: int in range(line.length() - 1, -1, -1):
+			rev += line.substr(i, 1)
+		out.append(rev)
+	return out
