@@ -89,3 +89,5 @@
 - [x] Installateur Windows 64-bit NSIS MUI2 (`packaging/windows/olbi.nsi`) : français, `RequestExecutionLevel user` (`$LOCALAPPDATA\OLBI`), raccourcis Menu Démarrer + Bureau optionnel, désinstalleur `HKCU` + `Uninstall.exe`
 - [x] Orchestrateur unifié `tools/build_installers.sh` (`--linux` / `--windows` / `--all` / menu interactif) + `build/` & `dist/` dans `.gitignore`
 - [x] Génération et validation des 2 installateurs finaux dans `dist/` (`OLBI-v1.0-Linux-Installer.sh` & `OLBI-v1.0-Windows-Setup.exe`)
+- [x] Correctif chargement `ambient.ogg` via `ResourceLoader.exists()` prioritaire en binaire `.pck` exporté + validation directe du binaire `OLBI.x86_64` et des 573 assertions headless
+- [x] Documentation (`README.md`, `CONTEXT.md`, `WORLD.md`, `TODO.md`) synchronisée sur l'état `v1.0` et poussée sur `main`
