@@ -138,6 +138,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _choice_open:
 		GameState.is_overlay_open = false
+	if _revelation_running:
+		AudioManager.unduck_music(0.5)
 	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
 		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
 	if _sfx_player != null:
@@ -170,15 +172,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 		_choice_selected = posmod(_choice_selected - 1, _choice_buttons.size())
 		_refresh_choice_buttons()
+		AudioManager.play_sfx("sfx_ui_move", 0.03, -5.0)
 		get_viewport().set_input_as_handled()
 	elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 		_choice_selected = posmod(_choice_selected + 1, _choice_buttons.size())
 		_refresh_choice_buttons()
+		AudioManager.play_sfx("sfx_ui_move", 0.03, -5.0)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		AudioManager.play_sfx("sfx_ui_confirm", 0.02, -3.5)
 		_confirm_final_choice(_choice_selected)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		AudioManager.play_sfx("sfx_ui_cancel", 0.02, -4.5)
 		_close_final_choice()
 		get_viewport().set_input_as_handled()
 
@@ -465,6 +471,8 @@ func _start_revelation_cinematic() -> void:
 
 	var tw_wind: Tween = create_tween()
 	tw_wind.tween_property(self, "_wind_scale", 0.08, 1.8)
+	# Baisse douce de la musique de quelques dB pour laisser respirer la révélation
+	AudioManager.duck_music(-7.5, 1.4)
 
 	var lines: PackedStringArray = GameState.get_dialogue_lines("revelation_lines")
 	var l0: String = lines[0] if lines.size() > 0 else "Dans l'eau calme, ton reflet est net : la même silhouette, la même lanterne."
@@ -493,6 +501,7 @@ func _revelation_climax_haptic() -> void:
 
 func _on_revelation_completed() -> void:
 	_revelation_running = false
+	AudioManager.unduck_music(2.0)
 	var tw_wind: Tween = create_tween()
 	tw_wind.tween_property(self, "_wind_scale", 0.45, 1.5)
 	# Sauvegarde auto juste devant le socle pour permettre via [ CONTINUER ] de rejouer l'autre fin
@@ -692,13 +701,13 @@ func _ending_a_extinguish_lantern() -> void:
 
 func _ending_a_tick_clock_2343() -> void:
 	_clock_text = "23:43"
-	_play_chime_tone(523.25, 523.25, 0.35, -14.0)
+	AudioManager.play_sfx("sfx_clock_tick", 0.0, -1.0)
 
 
 func _ending_a_dawn_0615() -> void:
 	_clock_text = "06:15"
 	_train_windows_lit = true
-	_play_chime_tone(659.25, 783.99, 0.85, -13.0)
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -3.5)
 
 
 func _play_ending_eternal_night() -> void:

@@ -72,4 +72,12 @@
 - [x] Mouvement analogique fluide dans `Player.gd` (`Input.get_vector()`, cadence de marche proportionnelle à l'inclinaison du stick, arrêt propre en zone morte)
 - [x] Navigation 100 % manette + légendes dynamiques sur toutes les interfaces (`InteractPrompt`, `DialogueBox`, `MainMenu`, `IntroCutscene`, `PauseOverlay` + option `Vibrations manette`, `ExplorationOverlays` avec scroll stick + bascule `LB`/`RB`, choix final au Socle et `EndingCredits`)
 - [x] Tests automatisés manette ajoutés dans `tests/full_playthrough_test.gd` (InputMap, anti-drift, prompts dynamiques, vibrations)
-- [ ] Passe audio dédiée & export Windows `v1.0` (`olbi-windows.zip`)
+
+### Phase 10 — Passe Audio & Bruitages SFX (`feat/audio-sfx-polish`)
+- [x] Piste musicale existante `assets/audio/ambient.ogg` (15 min) conservée strictement intacte, routée en continu sur le bus `Music` (zéro musique synthétique)
+- [x] Script stdlib `tools/generate_sfx.py` générant 28 WAV doux, normalisés et sans clic dans `assets/audio/sfx/` (pas neige/glace/pierre/bois ×3, dégel/brasero/échec, 3 cristaux, 3 carillons, ouverture passage, écho, UI, pages, tic horloge `23:42 -> 23:43`)
+- [x] `default_bus_layout.tres` (`Master`, `Music` + LowPass cocon intérieurs, `SFX` + Reverb `CrystalCaves` & `BellTowerSanctuary`) + autoload `autoload/AudioManager.gd` (pool 8 lecteurs, fallback WAV Windows-safe, `play_sfx` avec jitter de pitch, `duck_music`/`unduck_music`)
+- [x] Sliders Options `Volume Musique` et `Volume Effets / SFX` branchés en direct sur `AudioServer.set_bus_volume_db()` (`user://settings.cfg`)
+- [x] Intégration complète : pas synchronisés sur `Player.gd` (surface par biome + cadence analogique), puzzles (`ThermalTarget`, `CrystalRelay`, `ResonanceChime`, `LockablePassage`), `EchoSilhouette`, menus/overlays, ducking pendant la révélation Biome 6, tic horloge Fin A et `EndingCredits`
+- [x] Vérification automatisée audio ajoutée à `tests/full_playthrough_test.gd` (intégrité `ambient.ogg`, 3 bus, 28/28 WAV, acoustique par zone, sliders temps réel)
+- [ ] Export Windows `v1.0` (`olbi-windows.zip`) & validation finale sur `main`

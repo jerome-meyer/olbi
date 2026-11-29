@@ -140,15 +140,19 @@ func open_overlay(panel_name: String) -> void:
 		_refresh_journal_text()
 	_refresh_overlay_hint()
 	_overlay_root.visible = true
+	AudioManager.play_sfx("sfx_page_turn", 0.05, -3.5)
 	_update_minimap_visibility()
 
 
 func close_overlay() -> void:
+	var was_open: bool = not _active_panel.is_empty()
 	_active_panel = ""
 	GameState.is_overlay_open = false
 	_overlay_root.visible = false
 	if not PauseOverlay.is_open():
 		get_tree().paused = false
+	if was_open:
+		AudioManager.play_sfx("sfx_ui_cancel", 0.03, -6.5)
 	_update_minimap_visibility()
 
 

@@ -138,13 +138,16 @@ func _update_aim(delta: float, input_vec: Vector2) -> void:
 
 
 func _handle_steps(moved_vec: Vector2, moved_dist: float) -> void:
-	if not footprints_enabled:
-		return
 	_step_accumulator += moved_dist
 	if _step_accumulator < step_distance_threshold:
 		return
 	_step_accumulator = 0.0
 
+	var speed_ratio: float = clampf(velocity.length() / maxf(1.0, move_speed), 0.0, 1.0)
+	AudioManager.play_footstep_for_zone(GameState.current_zone, speed_ratio)
+
+	if not footprints_enabled:
+		return
 	var dir: Vector2 = moved_vec.normalized()
 	var perp: Vector2 = Vector2(-dir.y, dir.x)
 	var side: float = 5.5 if _left_foot_next else -5.5

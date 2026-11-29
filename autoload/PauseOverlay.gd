@@ -108,12 +108,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 			_selected_index = posmod(_selected_index - 1, PAUSE_ACTIONS.size())
 			_refresh_pause_ui()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 			_selected_index = posmod(_selected_index + 1, PAUSE_ACTIONS.size())
 			_refresh_pause_ui()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.5)
 			_activate_pause_action(_selected_index)
 			get_viewport().set_input_as_handled()
 	else:
@@ -121,22 +124,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 			_selected_index = posmod(_selected_index - 1, opt_count)
 			_refresh_options_ui()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 			_selected_index = posmod(_selected_index + 1, opt_count)
 			_refresh_options_ui()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_left", "ui_left"):
 			_step_option(_selected_index, -1)
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_right", "ui_right"):
 			_step_option(_selected_index, 1)
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 			if _selected_index == opt_count - 1:
+				AudioManager.play_sfx("sfx_ui_cancel", 0.02, -5.0)
 				_exit_options()
 			else:
 				_step_option(_selected_index, 1)
+				AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 
 
@@ -312,7 +321,7 @@ func _refresh_options_ui() -> void:
 		"Mini-carte en coin  : < %s >" % _label_for(MINIMAP_VALUES, MINIMAP_LABELS, GameState.minimap_mode),
 		"Vibrations manette  : < %s >" % vib_label,
 		"Volume Musique      : %s %3d%%" % [_vol_bar(GameState.music_volume), int(round(GameState.music_volume * 100.0))],
-		"Volume Ambiance     : %s %3d%%" % [_vol_bar(GameState.ambient_volume), int(round(GameState.ambient_volume * 100.0))],
+		"Volume Effets / SFX : %s %3d%%" % [_vol_bar(GameState.sfx_volume), int(round(GameState.sfx_volume * 100.0))],
 		"[ RETOUR ]"
 	]
 	var last_idx: int = _option_buttons.size() - 1
@@ -367,8 +376,9 @@ func _step_option(index: int, dir: int) -> void:
 			var nv: float = clampf(snappedf(GameState.music_volume + float(dir) * 0.1, 0.05), 0.0, 1.0)
 			GameState.apply_setting("music_volume", nv)
 		7:
-			var nv: float = clampf(snappedf(GameState.ambient_volume + float(dir) * 0.1, 0.05), 0.0, 1.0)
-			GameState.apply_setting("ambient_volume", nv)
+			var nv: float = clampf(snappedf(GameState.sfx_volume + float(dir) * 0.1, 0.05), 0.0, 1.0)
+			GameState.apply_setting("sfx_volume", nv)
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -4.0)
 	_refresh_options_ui()
 
 

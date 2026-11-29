@@ -99,6 +99,7 @@ func _return_to_main_menu() -> void:
 	if _returning:
 		return
 	_returning = true
+	AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.0)
 	GameState.is_cinematic_active = false
 	SceneManager.transition_to("res://scenes/MainMenu.tscn", "menu", null, 0.70)
 

@@ -13,11 +13,16 @@ config/features=PackedStringArray("4.7", "Mobile")
 [autoload]
 
 GameState="*res://autoload/GameState.gd"
+AudioManager="*res://autoload/AudioManager.gd"
 InputHelper="*res://autoload/InputHelper.gd"
 SceneManager="*res://autoload/SceneManager.gd"
 PauseOverlay="*res://autoload/PauseOverlay.gd"
 ExplorationOverlays="*res://autoload/ExplorationOverlays.gd"
 CinematicManager="*res://scripts/CinematicManager.gd"
+
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"
 
 [display]
 

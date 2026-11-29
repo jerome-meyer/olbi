@@ -108,6 +108,7 @@ func _run_all_tests() -> void:
 	await _test_overlays_genders_and_graphic_presets()
 	await _test_revelation_and_both_endings()
 	await _test_gamepad_support_and_input_helper()
+	_test_audio_buses_music_and_sfx()
 
 	# Nettoyage final des singletons et restauration de la sauvegarde utilisateur
 	CinematicManager.cancel()
@@ -719,3 +720,71 @@ func _test_gamepad_support_and_input_helper() -> void:
 	await get_tree().process_frame
 
 	print("  -> InputMap manette/clavier, anti-drift, prompts dynamiques et vibrations validés.")
+
+
+# =============================================================================
+# 8. AUDIO : PISTE MUSICALE INTACTE, BUS MASTER/MUSIC/SFX, 28 WAV & ACOUSTIQUE
+# =============================================================================
+func _test_audio_buses_music_and_sfx() -> void:
+	_section("8. Audio : piste musicale existante, bus Master/Music/SFX & 28 SFX WAV")
+
+	# 1. Intégrité stricte de la piste musicale de 15 minutes
+	_assert(FileAccess.file_exists("res://assets/audio/ambient.ogg"), "Piste musicale assets/audio/ambient.ogg introuvable")
+	var music_file: FileAccess = FileAccess.open("res://assets/audio/ambient.ogg", FileAccess.READ)
+	_assert(music_file != null and music_file.get_length() > 10000000, "assets/audio/ambient.ogg doit rester intacte (> 10 Mo)")
+	if music_file != null:
+		music_file.close()
+	var amb_player: AudioStreamPlayer = GameState.get("_ambient_player") as AudioStreamPlayer
+	_assert(amb_player != null and amb_player.bus == &"Music", "Le lecteur de la piste musicale doit router sur le bus 'Music'")
+
+	# 2. Bus Master, Music et SFX présents dans AudioServer
+	var master_idx: int = AudioServer.get_bus_index(&"Master")
+	var music_idx: int = AudioServer.get_bus_index(&"Music")
+	var sfx_idx: int = AudioServer.get_bus_index(&"SFX")
+	_assert(master_idx == 0 and music_idx >= 1 and sfx_idx >= 1, "Les 3 bus Master / Music / SFX doivent exister dans AudioServer")
+
+	# 3. Tous les 28 bruitages WAV sont chargés sans erreur
+	_assert(AudioManager.get_loaded_sfx_count() == AudioManager.ALL_SFX_NAMES.size(), "Tous les %d WAV doivent être chargés (trouvé %d)" % [AudioManager.ALL_SFX_NAMES.size(), AudioManager.get_loaded_sfx_count()])
+	for sfx_name: String in AudioManager.ALL_SFX_NAMES:
+		_assert(AudioManager.has_sfx(sfx_name), "SFX manquant dans le cache AudioManager : %s" % sfx_name)
+
+	# 4. Acoustique par zone : réverb SFX dans CrystalCaves & BellTowerSanctuary, cocon Music dans intérieurs
+	GameState.set_current_zone("forest")
+	_assert(not AudioServer.is_bus_effect_enabled(sfx_idx, 0), "Réverb SFX doit être désactivée en Forêt")
+	_assert(not AudioServer.is_bus_effect_enabled(music_idx, 0), "Filtre cocon Music doit être désactivé en extérieur")
+
+	GameState.set_current_zone("crystal_caves")
+	_assert(AudioServer.is_bus_effect_enabled(sfx_idx, 0), "Réverb SFX doit être activée dans CrystalCaves")
+
+	GameState.set_current_zone("bell_tower_sanctuary")
+	_assert(AudioServer.is_bus_effect_enabled(sfx_idx, 0), "Réverb SFX doit être activée dans BellTowerSanctuary")
+	_assert(AudioServer.is_bus_effect_enabled(music_idx, 0), "Filtre cocon Music doit être activé dans BellTowerSanctuary")
+
+	GameState.set_current_zone("fox_burrow")
+	_assert(not AudioServer.is_bus_effect_enabled(sfx_idx, 0), "Réverb SFX doit être désactivée dans FoxBurrow")
+	_assert(AudioServer.is_bus_effect_enabled(music_idx, 0), "Filtre cocon Music doit être activé dans FoxBurrow")
+
+	# 5. Sliders Options Musique & Effets/SFX -> AudioServer en temps réel + persistance settings.cfg
+	GameState.apply_setting("music_volume", 0.0)
+	_assert(AudioServer.is_bus_mute(music_idx), "Bus Music doit être muet à music_volume = 0.0")
+	GameState.apply_setting("music_volume", 0.8)
+	_assert(not AudioServer.is_bus_mute(music_idx), "Bus Music doit se réactiver à music_volume = 0.8")
+
+	GameState.apply_setting("sfx_volume", 0.0)
+	_assert(AudioServer.is_bus_mute(sfx_idx), "Bus SFX doit être muet à sfx_volume = 0.0")
+	GameState.apply_setting("sfx_volume", 0.75)
+	_assert(not AudioServer.is_bus_mute(sfx_idx), "Bus SFX doit se réactiver à sfx_volume = 0.75")
+	GameState.load_settings()
+	_assert(is_equal_approx(GameState.music_volume, 0.8) and is_equal_approx(GameState.sfx_volume, 0.75), "music_volume et sfx_volume doivent persister dans user://settings.cfg")
+
+	# 6. Appels play_sfx, pas par surface et ducking sans erreur
+	AudioManager.play_sfx("sfx_brazier_ignite", 0.04, -4.0)
+	AudioManager.play_sfx("sfx_clock_tick", 0.0, -2.0)
+	AudioManager.play_footstep_for_zone("forest", 0.6)
+	AudioManager.play_footstep_for_zone("mirror_lake", 1.0)
+	AudioManager.play_footstep_for_zone("crystal_caves", 0.8)
+	AudioManager.play_footstep_for_zone("hamlet_house", 0.5)
+	AudioManager.duck_music(-7.0, 0.1)
+	AudioManager.unduck_music(0.1)
+
+	print("  -> Piste musicale intacte sur bus Music, 28/28 SFX chargés, acoustique par zone et sliders validés.")

@@ -106,8 +106,9 @@ var glow_mode: String = "subtle"       # "off" | "subtle" | "intense"
 var weather_density: String = "normal" # "low" | "normal" | "dense"
 var minimap_mode: String = "off"       # "off" | "subtle"
 var gamepad_vibration: bool = true     # Vibrations manette (activées par défaut)
-var music_volume: float = 0.75         # 0.0 .. 1.0
-var ambient_volume: float = 0.75       # 0.0 .. 1.0
+var music_volume: float = 0.75         # 0.0 .. 1.0 (bus Music)
+var sfx_volume: float = 0.75           # 0.0 .. 1.0 (bus SFX)
+var ambient_volume: float = 0.75       # Alias rétro-compatible synchronisé avec sfx_volume
 
 var _ambient_player: AudioStreamPlayer = null
 var _volume_tween: Tween = null
@@ -463,7 +464,9 @@ func load_settings() -> void:
 	minimap_mode = str(cfg.get_value("hud", "minimap_mode", "off"))
 	gamepad_vibration = bool(cfg.get_value("controls", "gamepad_vibration", true))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 0.75)), 0.0, 1.0)
-	ambient_volume = clampf(float(cfg.get_value("audio", "ambient_volume", 0.75)), 0.0, 1.0)
+	var fallback_sfx: float = float(cfg.get_value("audio", "ambient_volume", 0.75))
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", fallback_sfx)), 0.0, 1.0)
+	ambient_volume = sfx_volume
 
 
 func save_settings() -> void:
@@ -475,7 +478,8 @@ func save_settings() -> void:
 	cfg.set_value("hud", "minimap_mode", minimap_mode)
 	cfg.set_value("controls", "gamepad_vibration", gamepad_vibration)
 	cfg.set_value("audio", "music_volume", music_volume)
-	cfg.set_value("audio", "ambient_volume", ambient_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "ambient_volume", sfx_volume)
 	cfg.save(SETTINGS_FILE_PATH)
 
 
@@ -495,8 +499,9 @@ func apply_setting(key: String, value: Variant) -> void:
 			gamepad_vibration = bool(value)
 		"music_volume":
 			music_volume = clampf(float(value), 0.0, 1.0)
-		"ambient_volume":
-			ambient_volume = clampf(float(value), 0.0, 1.0)
+		"sfx_volume", "ambient_volume":
+			sfx_volume = clampf(float(value), 0.0, 1.0)
+			ambient_volume = sfx_volume
 	save_settings()
 	_update_ambient_volume_for_zone(current_zone)
 	settings_changed.emit()
@@ -552,6 +557,7 @@ func apply_glow_to_environment(env: Environment) -> void:
 func _setup_ambient_audio() -> void:
 	_ambient_player = AudioStreamPlayer.new()
 	_ambient_player.name = "AmbientAudioPlayer"
+	_ambient_player.bus = &"Music"
 	_ambient_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ambient_player.volume_db = _compute_ambient_db(current_zone)
 	add_child(_ambient_player)
@@ -577,11 +583,9 @@ func _setup_ambient_audio() -> void:
 
 
 func _compute_ambient_db(zone_name: String) -> float:
-	var vol: float = clampf(music_volume * 0.7 + ambient_volume * 0.3, 0.0, 1.0)
-	if vol <= 0.01:
-		return -80.0
-	var base_db: float = INTERIOR_AMBIENT_DB if INTERIOR_ZONES.has(zone_name) else DEFAULT_AMBIENT_DB
-	return base_db + linear_to_db(vol / 0.75)
+	# Le volume global de la musique est piloté directement par le bus Music dans AudioManager ;
+	# ici on applique uniquement le niveau nominal + l'atténuation douce cocon (-2.5 dB) dans les intérieurs.
+	return INTERIOR_AMBIENT_DB if INTERIOR_ZONES.has(zone_name) else DEFAULT_AMBIENT_DB
 
 
 func _update_ambient_volume_for_zone(zone_name: String) -> void:

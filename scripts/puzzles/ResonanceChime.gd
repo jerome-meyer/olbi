@@ -28,10 +28,21 @@ func _process(delta: float) -> void:
 			_waves.remove_at(i)
 
 
+func get_chime_sfx_name() -> String:
+	match chime_size:
+		"large":
+			return "sfx_chime_large"
+		"small":
+			return "sfx_chime_small"
+		_:
+			return "sfx_chime_medium"
+
+
 func interact(player: Node) -> void:
 	super.interact(player)
 	swing_timer = 1.65
 	_spawn_resonance_waves(false)
+	AudioManager.play_sfx(get_chime_sfx_name(), 0.015, -2.0)
 	InputHelper.rumble_pulse()
 	chime_rung.emit(chime_size, chime_index)
 

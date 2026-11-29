@@ -80,32 +80,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 			_selected_index = posmod(_selected_index - 1, _main_actions.size())
 			_refresh_main_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 			_selected_index = posmod(_selected_index + 1, _main_actions.size())
 			_refresh_main_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.0)
 			_activate_main_action(_selected_index)
 			get_viewport().set_input_as_handled()
 	else:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 			_mode = "main"
 			_refresh_view()
+			AudioManager.play_sfx("sfx_ui_cancel", 0.02, -5.0)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_left", "ui_left"):
 			_gender_index = 0
 			_refresh_gender_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif InputHelper.is_menu_nav_pressed(event, "move_right", "ui_right"):
 			_gender_index = 1
 			_refresh_gender_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("ui_focus_next"):
 			_gender_index = 1 - _gender_index
 			_refresh_gender_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.0)
 			_start_new_game(_gender_index)
 			get_viewport().set_input_as_handled()
 

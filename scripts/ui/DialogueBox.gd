@@ -111,6 +111,7 @@ func open_dialogue(lines: PackedStringArray, footer_tag: String = "") -> void:
 	_panel.visible = true
 
 	GameState.is_dialogue_open = true
+	AudioManager.play_sfx("sfx_page_turn", 0.05, -4.5)
 	dialogue_opened.emit()
 
 
@@ -120,6 +121,7 @@ func close_dialogue() -> void:
 	_is_open = false
 	_panel.visible = false
 	GameState.is_dialogue_open = false
+	AudioManager.play_sfx("sfx_ui_cancel", 0.03, -7.5)
 	dialogue_closed.emit()
 
 

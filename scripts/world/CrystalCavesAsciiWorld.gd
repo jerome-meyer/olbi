@@ -624,8 +624,6 @@ func _add_rect_collider(pos: Vector2, size: Vector2) -> void:
 func _on_crystal_relay_changed(relay_idx: int, _new_state: int) -> void:
 	if relay_idx >= 0 and relay_idx < _relays.size():
 		var relay: CrystalRelay = _relays[relay_idx]
-		var tone_hz: float = relay.get_state_tone_hz()
-		_play_crystal_tone(tone_hz, tone_hz * 1.015, 0.38, -16.0)
 		_spawn_crystal_burst(relay.global_position + Vector2(0.0, -34.0), relay.get_state_color(), 12)
 
 	if _gate_open:
@@ -646,8 +644,6 @@ func _on_crystal_relay_changed(relay_idx: int, _new_state: int) -> void:
 func _on_crystal_relay_pinged(relay_idx: int, _state: int) -> void:
 	if relay_idx >= 0 and relay_idx < _relays.size():
 		var relay: CrystalRelay = _relays[relay_idx]
-		var tone_hz: float = relay.get_state_tone_hz()
-		_play_crystal_tone(tone_hz, tone_hz * 1.25, 0.42, -18.0)
 		_spawn_crystal_burst(relay.global_position + Vector2(0.0, -34.0), relay.get_state_color(), 8)
 
 
@@ -677,8 +673,8 @@ func _flare_gate_veins() -> void:
 func _shatter_crystal_gate() -> void:
 	_gate_shattering = true
 	_gate_crack_t = 0.0
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
 	InputHelper.rumble_unlock()
-	_play_crystal_tone(784.0, 196.0, 0.72, -13.0)
 
 	var shard_cols: Array[Color] = [COL_EMERALD, COL_AMBER, COL_CYAN, COL_TURQUOISE]
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 60, 62, 46])

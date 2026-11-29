@@ -27,12 +27,17 @@
 ├── .gitignore                        # Ignore .godot/* (sauf global_script_class_cache.cfg) et *.import
 ├── .godot/global_script_class_cache.cfg # Conservé pour lancer `godot --path` directement sans ouvrir l'éditeur
 ├── assets/
-│   ├── audio/ambient.ogg             # Musique de fond douce (believe_polar_express_cozy)
+│   ├── audio/ambient.ogg             # Musique de fond douce 15 min (conservée intacte, lecture continue sur bus Music)
+│   ├── audio/sfx/*.wav               # 28 bruitages courts & normalisés (pas par surface, énigmes, échos, UI, horloge) générés via tools/generate_sfx.py
 │   └── fonts/neo_ascii_font.tres     # SystemFont monospace (JetBrains Mono / Cascadia Mono / Consolas)
+├── default_bus_layout.tres           # 3 bus audio : Master, Music (+ LowPass cocon intérieurs), SFX (+ Reverb CrystalCaves & BellTowerSanctuary)
+├── tools/
+│   └── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
 ├── data/
 │   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes homme/femme)
 ├── autoload/
-│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live (incl. gamepad_vibration), flags, inventory, visited_zones, dialogues.json, audio
+│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live (incl. gamepad_vibration, music_volume, sfx_volume), flags, dialogues.json, lecteur Music continu
+│   ├── AudioManager.gd               # Pool SFX (8 lecteurs bus SFX), chargement WAV Windows-safe, pas par surface, réverb/cocon par zone & ducking cinématique
 │   ├── InputHelper.gd                # Détection live clavier/manette (anti-drift 0.25), prompts dynamiques [E]<->[A], anti-répétition stick menu & micro-vibrations
 │   ├── SceneManager.gd               # Transitions fondu au noir + repositionnement exact du joueur
 │   ├── PauseOverlay.gd               # Menu pause + Options graphiques/audio/vibrations en direct (Échap / Start, couche 90)
@@ -129,11 +134,11 @@
 ## 4. Flux de jeu actuel & Prochaine étape à la reprise
 - **Jeu complet jouable de bout en bout (6 biomes, 2 fins)** :
   `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23:42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
-- **Prochaine étape** : test manette en main (`feat/gamepad-support`), fusion dans `main`, puis passe audio dédiée & export Windows `v1.0` (`olbi-windows.zip`).
+- **Prochaine étape** : test en jeu (audio/SFX & manette), fusion dans `main` et génération de l'export Windows `v1.0` (`olbi-windows.zip`).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`
 - Réindexer & valider sans fenêtre :
   `godot --headless --import --quit --path /home/jerome/Documents/olbi`
-  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte, Carnet, presets graphiques, 2 fins et support manette — 527 assertions)
+  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte, Carnet, presets graphiques, 2 fins, support manette & intégrité audio/28 SFX — 572 assertions)
 - Dépôt Git privé : `https://github.com/jerome-meyer/olbi` (branche principale `main` + branches thématiques fusionnées en `--no-ff`).

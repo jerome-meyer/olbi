@@ -733,6 +733,7 @@ func _reveal_workshop_thaw(with_particles: bool) -> void:
 		_workshop_passage.set_prompt_text("[E] Entrer")
 	if not with_particles:
 		return
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
 	InputHelper.rumble_unlock()
 
 	var ws_pos: Vector2 = CHALET_DEFS[2]["pos"] as Vector2

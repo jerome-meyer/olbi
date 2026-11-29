@@ -539,11 +539,7 @@ func _add_rect_collider(pos: Vector2, size: Vector2) -> void:
 # =============================================================================
 # ÉNIGME SILENCIEUSE DES 3 CARILLONS (Grande -> Petite -> Moyenne)
 # =============================================================================
-func _on_chime_rung(chime_size: String, chime_idx: int) -> void:
-	if chime_idx >= 0 and chime_idx < _chimes.size():
-		var chime: ResonanceChime = _chimes[chime_idx]
-		_play_bell_tone(chime.get_tone_hz(), 0.95, -14.0)
-
+func _on_chime_rung(chime_size: String, _chime_idx: int) -> void:
 	if _bridge_open:
 		return
 
@@ -574,7 +570,7 @@ func _reset_chimes_silently() -> void:
 		return
 	for ch: ResonanceChime in _chimes:
 		ch.trigger_dull_reset()
-	_play_bell_tone(135.0, 0.55, -18.0)
+	AudioManager.play_sfx("sfx_brazier_fail", 0.03, -4.5)
 
 
 func _play_bridge_unlock_cinematic() -> void:
@@ -603,8 +599,8 @@ func _pulse_bridge_frost() -> void:
 func _shatter_bridge_frost() -> void:
 	_bridge_shattering = true
 	_bridge_crack_t = 0.0
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
 	InputHelper.rumble_unlock()
-	_play_bell_tone(640.0, 0.70, -13.0)
 
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 46, 126, 39])
 	for i: int in range(48):
