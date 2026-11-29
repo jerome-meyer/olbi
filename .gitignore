@@ -1,0 +1,4 @@
+# Godot 4 local cache (on garde global_script_class_cache.cfg pour pouvoir lancer `godot --path` directement sans ouvrir l'éditeur)
+.godot/*
+!.godot/global_script_class_cache.cfg
+*.import
