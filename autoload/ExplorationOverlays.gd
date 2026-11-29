@@ -29,6 +29,8 @@ func _ready() -> void:
 		GameState.settings_changed.connect(_update_minimap_visibility)
 	if not GameState.zone_changed.is_connected(_on_zone_changed):
 		GameState.zone_changed.connect(_on_zone_changed)
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
 
 
 func _exit_tree() -> void:
@@ -36,6 +38,27 @@ func _exit_tree() -> void:
 		GameState.settings_changed.disconnect(_update_minimap_visibility)
 	if GameState.zone_changed.is_connected(_on_zone_changed):
 		GameState.zone_changed.disconnect(_on_zone_changed)
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_overlay_hint()
+
+
+func _refresh_overlay_hint() -> void:
+	if _overlay_hint == null or _active_panel.is_empty():
+		return
+	if _active_panel == "map":
+		if InputHelper.is_using_gamepad:
+			_overlay_hint.text = "[*] position   ·   [x] verrouillé   ·   [LB/RB] : Carnet   ·   [Y / B] : fermer"
+		else:
+			_overlay_hint.text = "[*] position actuelle   ·   [x] passage verrouillé   ·   ? inconnu   ·   M / Échap : fermer"
+	else:
+		if InputHelper.is_using_gamepad:
+			_overlay_hint.text = "Stick / D-Pad ↑↓ : parcourir   ·   [LB/RB] : Carte   ·   [X / B] : fermer"
+		else:
+			_overlay_hint.text = "↑ / ↓ : parcourir   ·   Tab / Échap : fermer"
 
 
 func _on_zone_changed(_z: String) -> void:
@@ -48,6 +71,13 @@ func _process(delta: float) -> void:
 	_blink_t += delta
 	if _active_panel == "map":
 		_refresh_map_text()
+	elif _active_panel == "journal" and _overlay_scroll != null:
+		# Défilement analogique doux au stick / D-Pad maintenu dans le Carnet
+		var axis_y: float = Input.get_axis("move_up", "move_down")
+		if absf(axis_y) > 0.25:
+			var step_px: int = int(round(axis_y * 340.0 * minf(delta, 0.05)))
+			if step_px != 0:
+				_overlay_scroll.scroll_vertical = maxi(0, _overlay_scroll.scroll_vertical + step_px)
 	_update_minimap_content()
 
 
@@ -57,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if PauseOverlay.is_open() or GameState.is_cinematic_active or GameState.is_dialogue_open:
 		return
 
-	if event.is_action_pressed("open_map"):
+	if event.is_action_pressed("toggle_map"):
 		if _active_panel == "map":
 			close_overlay()
 		else:
@@ -65,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed("open_journal"):
+	if event.is_action_pressed("toggle_journal"):
 		if _active_panel == "journal":
 			close_overlay()
 		else:
@@ -76,7 +106,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _active_panel.is_empty():
 		return
 
-	if event.is_action_pressed("pause"):
+	# LB / RB bascule instantanément entre la Carte et le Carnet à la manette
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed and (jb.button_index == JOY_BUTTON_LEFT_SHOULDER or jb.button_index == JOY_BUTTON_RIGHT_SHOULDER):
+			open_overlay("journal" if _active_panel == "map" else "map")
+			get_viewport().set_input_as_handled()
+			return
+
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		close_overlay()
 		get_viewport().set_input_as_handled()
 	elif _active_panel == "journal" and _overlay_scroll != null:
@@ -96,22 +134,25 @@ func open_overlay(panel_name: String) -> void:
 		_overlay_scroll.scroll_vertical = 0
 	if panel_name == "map":
 		_overlay_title.text = "──  C A R T E   D E   L A   V A L L É E  ──"
-		_overlay_hint.text = "[*] position actuelle   ·   [x] passage verrouillé   ·   ? inconnu   ·   M / Échap : fermer"
 		_refresh_map_text()
 	else:
 		_overlay_title.text = "──  C A R N E T  ──"
-		_overlay_hint.text = "↑ / ↓ : parcourir   ·   Tab / Échap : fermer"
 		_refresh_journal_text()
+	_refresh_overlay_hint()
 	_overlay_root.visible = true
+	AudioManager.play_sfx("sfx_page_turn", 0.05, -3.5)
 	_update_minimap_visibility()
 
 
 func close_overlay() -> void:
+	var was_open: bool = not _active_panel.is_empty()
 	_active_panel = ""
 	GameState.is_overlay_open = false
 	_overlay_root.visible = false
 	if not PauseOverlay.is_open():
 		get_tree().paused = false
+	if was_open:
+		AudioManager.play_sfx("sfx_ui_cancel", 0.03, -6.5)
 	_update_minimap_visibility()
 
 
@@ -277,6 +318,16 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 240.0) / 480.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
 				_mm_plot(rows, 7, 6, "v")  # Descente vers le Bois Mort
+			"summit_station":
+				px_norm = clampf((p.x + 2360.0) / 4620.0, 0.0, 1.0)
+				py_norm = clampf((p.y - 114.0) / 316.0, 0.0, 1.0)
+				_mm_plot(rows, 0, 3, "<")  # Retour Ouest vers le Bois Mort
+				_mm_plot(rows, 7, 1, "+")  # Salle d'attente de la Gare
+				_mm_plot(rows, 12, 3, "o") # Bassin d'eau calme & Socle
+			"station_waiting_room":
+				px_norm = clampf((p.x + 250.0) / 500.0, 0.0, 1.0)
+				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
+				_mm_plot(rows, 7, 6, "v")  # Sortie sur le quai
 			_:
 				px_norm = clampf((p.x + 260.0) / 520.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 160.0) / 340.0, 0.0, 1.0)
@@ -310,15 +361,9 @@ func _biome_box_label(biome_id: String, short_name: String) -> String:
 	return padded.substr(0, 17)
 
 
-func _lock_glyph(flag_id: String, horizontal: bool) -> String:
-	if GameState.has_flag(flag_id):
-		return "=====" if horizontal else " | "
-	return "=[x]=" if horizontal else "[x]"
-
-
 func _refresh_map_text() -> void:
 	var n_dead: String = _biome_box_label("dead_woods", "Bois Mort")
-	var n_col: String = _biome_box_label("col_station", "Gare du Col")
+	var n_col: String = _biome_box_label("summit_station", "Gare du Col")
 	var n_forest: String = _biome_box_label("forest", "Forêt Givre")
 	var n_hamlet: String = _biome_box_label("hamlet", "Le Hameau")
 	var n_lake: String = _biome_box_label("mirror_lake", "Lac Miroir")
@@ -326,16 +371,15 @@ func _refresh_map_text() -> void:
 
 	var col_unlocked: bool = GameState.has_flag("dead_woods_chimes_solved") or GameState.has_flag("bell_tower_solved")
 	var link_col: String = "=====" if col_unlocked else "=[x]="
-	var link_nw: String = _lock_glyph("north_pass_open", false)
 	var link_south: String = " | "
 	var link_caves_l: String = " . . "
-	if GameState.has_flag("lake_caves_open") or GameState.has_visited_zone("crystal_caves"):
+	if GameState.has_flag("lake_braziers_solved") or GameState.has_flag("lake_caves_open") or GameState.has_visited_zone("crystal_caves"):
 		link_caves_l = "====="
-	elif GameState.has_flag("lake_islet_spotted") or GameState.has_flag("lake_braziers_solved"):
+	elif GameState.has_visited_zone("mirror_lake") or GameState.has_flag("lake_islet_spotted"):
 		link_caves_l = "=[x]="
 
 	var link_caves_nw: String = " . . "
-	if GameState.has_flag("cave_crystals_solved"):
+	if GameState.has_flag("cave_crystals_solved") or GameState.has_visited_zone("dead_woods"):
 		link_caves_nw = "====="
 	elif GameState.has_visited_zone("crystal_caves"):
 		link_caves_nw = "=[x]="
@@ -351,8 +395,7 @@ func _refresh_map_text() -> void:
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|======%s======|%s|    |
         '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'    |
-                %s                                                |
-                 |                                                 |
+                                                                   |
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|=================|%s|    |
         '~~~~~~~~~~~~~~~~~'      (Est)      '~~~~~~~~~~~~~~~~~'    |
@@ -365,7 +408,6 @@ func _refresh_map_text() -> void:
   Lieu actuel : %s     ·     Régions découvertes : %d / 6""" % [
 		link_caves_nw,
 		n_dead, link_col, n_col,
-		link_nw,
 		n_forest, n_hamlet,
 		link_south,
 		n_lake, link_caves_l, n_caves,

@@ -59,14 +59,28 @@ func set_crystal_state(new_state: int, save_to_state: bool = true) -> void:
 		GameState.set_flag(state_flag_id, current_state)
 
 
+func get_state_sfx_name() -> String:
+	match current_state:
+		CrystalState.CYAN:
+			return "sfx_crystal_cyan"
+		CrystalState.EMERALD:
+			return "sfx_crystal_emerald"
+		_:
+			return "sfx_crystal_amber"
+
+
 func interact(player: Node) -> void:
 	super.interact(player)
 	if is_locked_solved():
 		pulse_timer = 0.85
+		AudioManager.play_sfx(get_state_sfx_name(), 0.015, -3.5)
+		InputHelper.rumble_pulse()
 		harmonic_pinged.emit(relay_index, current_state)
 		return
 	var next_state: int = (current_state + 1) % 3
 	set_crystal_state(next_state, true)
+	AudioManager.play_sfx(get_state_sfx_name(), 0.015, -2.5)
+	InputHelper.rumble_pulse()
 	state_changed.emit(relay_index, current_state)
 
 

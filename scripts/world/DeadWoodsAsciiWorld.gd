@@ -101,13 +101,12 @@ var _ground_colors: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
-	GameState.set_current_zone("dead_woods")
-	GameState.set_flag("north_pass_open", true)
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("dead_woods")
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -453,15 +452,20 @@ func _create_portals_puzzles_and_colliders() -> void:
 	if _bridge_open:
 		_disable_bridge_blocking()
 
-	# 8. Tablier du pont suspendu au-delà du portail (prêt pour le futur Biome 6 : La Gare du Col)
-	var bridge_deck: Interactable = Interactable.new()
-	bridge_deck.name = "ColSuspensionBridgeDeck"
+	# 8. Tablier du pont suspendu au-delà du portail -> Biome 6 (L'Ascension & La Gare du Col)
+	var bridge_deck: Portal = Portal.new()
+	bridge_deck.name = "ColSuspensionBridgePortal"
 	bridge_deck.position = BRIDGE_DECK_POS
-	bridge_deck.prompt_text = "[E]"
+	bridge_deck.prompt_text = "[E] Traverser"
 	bridge_deck.prompt_offset = Vector2(0.0, -82.0)
 	bridge_deck.warm_theme = false
 	bridge_deck.interaction_radius = 78.0
-	bridge_deck.interacted.connect(_on_bridge_deck_interacted)
+	bridge_deck.target_scene = "res://scenes/SummitStation.tscn"
+	bridge_deck.target_zone = "summit_station"
+	bridge_deck.save_current_zone = "dead_woods"
+	bridge_deck.return_position = Vector2(1840.0, 250.0)
+	bridge_deck.fallback_spawn_position = Vector2(-2160.0, 260.0)
+	bridge_deck.fade_duration = 0.55
 	add_child(bridge_deck)
 
 
@@ -535,11 +539,7 @@ func _add_rect_collider(pos: Vector2, size: Vector2) -> void:
 # =============================================================================
 # ÉNIGME SILENCIEUSE DES 3 CARILLONS (Grande -> Petite -> Moyenne)
 # =============================================================================
-func _on_chime_rung(chime_size: String, chime_idx: int) -> void:
-	if chime_idx >= 0 and chime_idx < _chimes.size():
-		var chime: ResonanceChime = _chimes[chime_idx]
-		_play_bell_tone(chime.get_tone_hz(), 0.95, -14.0)
-
+func _on_chime_rung(chime_size: String, _chime_idx: int) -> void:
 	if _bridge_open:
 		return
 
@@ -570,7 +570,7 @@ func _reset_chimes_silently() -> void:
 		return
 	for ch: ResonanceChime in _chimes:
 		ch.trigger_dull_reset()
-	_play_bell_tone(135.0, 0.55, -18.0)
+	AudioManager.play_sfx("sfx_brazier_fail", 0.03, -4.5)
 
 
 func _play_bridge_unlock_cinematic() -> void:
@@ -599,7 +599,8 @@ func _pulse_bridge_frost() -> void:
 func _shatter_bridge_frost() -> void:
 	_bridge_shattering = true
 	_bridge_crack_t = 0.0
-	_play_bell_tone(640.0, 0.70, -13.0)
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
+	InputHelper.rumble_unlock()
 
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 46, 126, 39])
 	for i: int in range(48):
@@ -709,7 +710,7 @@ func _update_echo_and_bird(dt: float) -> void:
 func _on_sawmill_echo_triggered(_echo_id: String) -> void:
 	if _thought_overlay != null:
 		_thought_overlay.show_thought(
-			"« ...regarde la neige autour de lui... elle tombe moins vite... »",
+			"« ...regarde la neige autour de sa flamme... elle tombe moins vite... »",
 			4.8
 		)
 
@@ -732,12 +733,6 @@ func _on_bridge_sign_interacted(_player_node: Node) -> void:
 		GameState.get_dialogue_lines(BRIDGE_SIGN_CLUE_ID),
 		GameState.get_dialogue_tag(BRIDGE_SIGN_CLUE_ID, is_new)
 	)
-
-
-func _on_bridge_deck_interacted(_player_node: Node) -> void:
-	if _thought_overlay != null:
-		_thought_overlay.hide_immediately()
-	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("dead_woods_bridge_open"), "")
 
 
 func _update_contextual_thoughts() -> void:

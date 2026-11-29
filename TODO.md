@@ -1,7 +1,7 @@
 # TODO.md — Feuille de route du projet OLBI (Jeu long 1h30–2h · 6 Biomes)
 
-> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1 à 5 complets et jouables** (7 intérieurs, 20 indices narratifs, 4 énigmes silencieuses distinctes : 2 braseros Hameau, 3 braseros `~ -> ^ -> o` Lac, 3 cristaux `EMERAUDE/AMBRE/CYAN` Grottes, 3 carillons `Grande -> Petite -> Moyenne` Bois Mort, 4 cinématiques d'intro, 4 `EchoSilhouette`), **Passe Confort Visuel & Repos de l'œil respectée** (0 erreur sur les 14 scènes).
-> **Prochaine étape directe à la reprise** : connecter le Pont Suspendu Est du Bois Mort et construire le **Biome 6 : L'Ascension & La Gare du Col (`ColStation.tscn`, révélation finale & 2 fins)**.
+> **État au point d'arrêt actuel** : **Les 6 biomes complets d'OLBI sont jouables de bout en bout** (8 intérieurs, 23 indices narratifs, 4 énigmes environnementales silencieuses distinctes, 5 cinématiques in-engine dont la révélation devant le bassin d'eau claire, 5 `EchoSilhouette`, **2 fins jouables** + générique Pure-ASCII `EndingCredits.tscn`), **Passe Confort Visuel & Repos de l'œil respectée** (0 erreur sur les 17 scènes).
+> **Prochaine étape possible** : polish final, équilibrage audio/rythme éventuel et export du package Windows (`olbi-windows.zip`) après validation en jeu.
 
 ## Fondations Techniques du Jeu Long — TERMINÉ
 - [x] Architecture narrative complète en **6 biomes interconnectés** documentée dans `WORLD.md` (progression lente « La Nuit de 23h42 », 3 règles anti-spoil, 2 fins)
@@ -53,7 +53,31 @@
 - [x] Intérieur : **Sanctuaire des Oiseaux** (`scenes/BellTowerSanctuary.tscn` + `scripts/world/BellTowerSanctuaryAsciiWorld.gd`, charpente boisée, panorama violet sur les cimes du Col, harfang des neiges + 2 oiseaux d'hiver en Pure-ASCII avec masques & `flip_x`, poutre gravée `Grande -> Petite -> Moyenne` sans texte, `sanctuary_nest_pages` & `sanctuary_bellkeeper_note`)
 - [x] Composant réutilisable `ResonanceChime` (`scripts/puzzles/ResonanceChime.gd`) & énigme silencieuse des **3 carillons de résonance** (`Grande -> Petite -> Moyenne`, ondes concentriques Pure-ASCII + son bronze synthétisé, reset silencieux gris-bleu en mauvais ordre, flag `dead_woods_chimes_solved` persisté dans `user://save.json` + micro-pan caméra 2–3s brisant le givre du Pont Suspendu Est prêt pour Biome 6)
 
-## Biome 6 — L'Ascension & La Gare du Col (Sommet — Finale) — À CONSTRUIRE (Prochaine étape)
-- [ ] Créer `scenes/ColStation.tscn` (`sky_mode="blizzard"`, rails enneigés, quai désert, horloge `23:42`, traces en boucle)
-- [ ] Ajouter le **bassin d'eau calme** (unique reflet clair du jeu) + dernier carnet accordé Homme/Femme
-- [ ] Séquence de révélation finale (cinématique `CinematicManager`) + **2 fins** (éteindre ou garder la lanterne) + effets sonores discrets & crédits Pure-ASCII
+## Biome 6 — L'Ascension & La Gare du Col (Sommet — Finale) — TERMINÉ
+- [x] Connecter le Pont Suspendu Est de `DeadWoods.tscn` à `scenes/SummitStation.tscn` (fondu au noir, sauvegarde auto `user://save.json`, retour Ouest possible tant que le choix final n'est pas validé, `BiomeProfiles.gd` & `ExplorationOverlays.gd` mis à jour pour `summit_station` et `station_waiting_room`)
+- [x] Créer `scenes/SummitStation.tscn` + `scripts/world/SummitStationAsciiWorld.gd` (`sky_mode="blizzard"`, ciel bleu-ardoise `#060a16`–`#141c30` à ~38 %, pics alpins acérés, blizzard maîtrisé avec anomalie amplifiée à -50 % dans le rayon de la lanterne, rails ferrés droits, plaque `summit_sign`, Gare du Col + grande horloge `23:42` + vieux wagon figé, Terrasse du Socle avec traces en boucle et **bassin d'eau calme** affichant l'unique reflet net du joueur)
+- [x] Intérieur : **Salle d'Attente de la Gare** (`scenes/StationWaitingRoom.tscn` + `scripts/world/StationWaitingRoomAsciiWorld.gd`, bancs, guichet fermé, valises abandonnées, poêle presque éteint, tableau `06:15 — VALLEE -> SUD — EN ATTENTE` [`station_board`], horloge `23:42`, dernier Écho `seen_station_echo` & `station_last_note` accordé Homme/Femme)
+- [x] Séquence de **révélation finale** (~12s via `CinematicManager`, flag `seen_summit_revelation`, 3 répliques `revelation_lines` accordées Homme/Femme, sauvegarde auto devant le socle) + choix minimaliste terminal au socle & **2 fins jouables** (~12s chacune : Fin A *L'Aube du 24 Décembre* avec transition palette nuit -> indigo -> rose -> or, horloge `23:42 -> 23:43 -> 06:15` et wagon illuminé ; Fin B *La Nuit de 23:42* avec blizzard apaisé, hibou/renard et retour vers la forêt)
+- [x] Générique de fin Pure-ASCII (`scenes/EndingCredits.tscn` + `scripts/ui/EndingCredits.gd`) avec logo Pure-ASCII, récapitulatif discret, enregistrement de `ending_dawn_seen` / `ending_eternal_night_seen` sans écraser la sauvegarde devant le socle, et retour propre au `MainMenu`
+
+### Phase 8 — Audit QA, Anti-Softlock & Cohérence Narrative (`fix/qa-narrative-audit`)
+- [x] Nettoyage intégral de `data/dialogues.json` (suppression des 3 clés mortes `lake_caves_arch`, `cave_north_stairs`, `dead_woods_bridge_open` + handlers morts associés ; simplification de `hamlet_closed_door`)
+- [x] Corrections d'accords Homme/Femme & orthographe française (Fin B `Seul/Seule`, écho neutre scierie `autour de sa flamme`, accents français sur `EndingCredits.gd`, harmonisation `23h42`)
+- [x] Fiabilisation des sauvegardes & transitions : téléportation joueur avant `GameState.set_current_zone()` dans les 14 scènes jouables, retours frontaliers déterministes `Hamlet/MirrorLake -> Forest`, correction de la Carte de la Vallée `M` (suppression du faux lien vertical `Forêt <-> Bois Mort` et ouverture immédiate du lien `Lac -> Grottes` dès `lake_braziers_solved`), ajout de `CinematicManager.cancel()`
+- [x] Suite de test automatisée headless (`tests/full_playthrough_test.gd` + `tests/full_playthrough_test.tscn`) : 527/527 assertions PASS (0 erreur)
+
+### Phase 9 — Support Complet des Manettes Xbox / SDL (`feat/gamepad-support`)
+- [x] `project.godot` InputMap complet (`deadzone = 0.2`) : stick gauche + D-Pad (`move_*`), `A` (`interact`/`ui_accept`), `B` (`ui_cancel`), `Start` (`pause`), `View`/`Y` (`toggle_map`), `X` (`toggle_journal`) tout en conservant 100 % du clavier ZQSD/Flèches
+- [x] Autoload `autoload/InputHelper.gd` : bascule auto clavier/manette avec filtre anti-drift (`0.25`), `get_prompt_label()` & `format_prompt_text()` en direct, debounce stick menu (`is_menu_nav_pressed`) et micro-vibrations haptiques (`rumble_pulse` 0.15s / `rumble_unlock` 0.25s)
+- [x] Mouvement analogique fluide dans `Player.gd` (`Input.get_vector()`, cadence de marche proportionnelle à l'inclinaison du stick, arrêt propre en zone morte)
+- [x] Navigation 100 % manette + légendes dynamiques sur toutes les interfaces (`InteractPrompt`, `DialogueBox`, `MainMenu`, `IntroCutscene`, `PauseOverlay` + option `Vibrations manette`, `ExplorationOverlays` avec scroll stick + bascule `LB`/`RB`, choix final au Socle et `EndingCredits`)
+- [x] Tests automatisés manette ajoutés dans `tests/full_playthrough_test.gd` (InputMap, anti-drift, prompts dynamiques, vibrations)
+
+### Phase 10 — Passe Audio & Bruitages SFX (`feat/audio-sfx-polish`)
+- [x] Piste musicale existante `assets/audio/ambient.ogg` (15 min) conservée strictement intacte, routée en continu sur le bus `Music` (zéro musique synthétique)
+- [x] Script stdlib `tools/generate_sfx.py` générant 28 WAV doux, normalisés et sans clic dans `assets/audio/sfx/` (pas neige/glace/pierre/bois ×3, dégel/brasero/échec, 3 cristaux, 3 carillons, ouverture passage, écho, UI, pages, tic horloge `23:42 -> 23:43`)
+- [x] `default_bus_layout.tres` (`Master`, `Music` + LowPass cocon intérieurs, `SFX` + Reverb `CrystalCaves` & `BellTowerSanctuary`) + autoload `autoload/AudioManager.gd` (pool 8 lecteurs, fallback WAV Windows-safe, `play_sfx` avec jitter de pitch, `duck_music`/`unduck_music`)
+- [x] Sliders Options `Volume Musique` et `Volume Effets / SFX` branchés en direct sur `AudioServer.set_bus_volume_db()` (`user://settings.cfg`)
+- [x] Intégration complète : pas synchronisés sur `Player.gd` (surface par biome + cadence analogique), puzzles (`ThermalTarget`, `CrystalRelay`, `ResonanceChime`, `LockablePassage`), `EchoSilhouette`, menus/overlays, ducking pendant la révélation Biome 6, tic horloge Fin A et `EndingCredits`
+- [x] Vérification automatisée audio ajoutée à `tests/full_playthrough_test.gd` (intégrité `ambient.ogg`, 3 bus, 28/28 WAV, acoustique par zone, sliders temps réel)
+- [ ] Export Windows `v1.0` (`olbi-windows.zip`) & validation finale sur `main`

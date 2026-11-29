@@ -41,14 +41,27 @@ func _ready() -> void:
 
 	_label = Label.new()
 	_label.name = "PromptLabel"
-	_label.text = prompt_text
+	_label.text = InputHelper.format_prompt_text(prompt_text)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var text_color: Color = AsciiPalette.WARM_TEXT if warm_theme else AsciiPalette.COLD_TEXT
 	AsciiPalette.style_label(_label, AsciiPalette.SMALL_FONT_SIZE, text_color)
 	_panel.add_child(_label)
 
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
+
 	_anchor.modulate.a = 0.0
 	_anchor.visible = false
+
+
+func _exit_tree() -> void:
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	if _label != null:
+		_label.text = InputHelper.format_prompt_text(prompt_text)
 
 
 func _process(delta: float) -> void:
@@ -66,7 +79,7 @@ func set_screen_position(screen_pos: Vector2) -> void:
 func set_prompt_text(new_text: String) -> void:
 	prompt_text = new_text
 	if _label != null:
-		_label.text = prompt_text
+		_label.text = InputHelper.format_prompt_text(prompt_text)
 
 
 func set_shown(show_prompt: bool) -> void:

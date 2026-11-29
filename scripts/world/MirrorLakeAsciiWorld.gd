@@ -113,13 +113,13 @@ var _ground_surface: PackedByteArray = PackedByteArray() # 0 = glace libre, 1 = 
 
 
 func _ready() -> void:
-	GameState.set_current_zone("mirror_lake")
-	GameState.set_flag("south_trail_open", true)
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("mirror_lake")
+	GameState.set_flag("south_trail_open", true)
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -205,7 +205,7 @@ func _check_north_zone_transition() -> void:
 		return
 	var p: Vector2 = _player.global_position
 	if p.y < PLAYABLE_MIN.y + 12.0 and p.x >= NORTH_EXIT_X_MIN and p.x <= NORTH_EXIT_X_MAX:
-		var ret_pos: Vector2 = GameState.get_return_position("forest", Vector2(0.0, 326.0))
+		var ret_pos: Vector2 = Vector2(clampf((p.x + 1835.0) * 0.6, -72.0, 72.0), 326.0)
 		SceneManager.transition_to("res://scenes/Forest.tscn", "forest", ret_pos, 0.55)
 
 
@@ -748,7 +748,7 @@ func _on_lake_brazier_melted(_flag_id: String, brazier_idx: int) -> void:
 		# Mauvais ordre : flamme bleu glacial puis extinction en nuage gris (0 texte UI)
 		_brazier_fail_timer = 0.95
 		_brazier_fail_extinguished = false
-		_play_synth_tone(420.0, 165.0, 0.55, -16.0)
+		AudioManager.play_sfx("sfx_brazier_fail", 0.03, -2.0)
 		return
 
 	# Bon ordre partiel ou complet
@@ -780,7 +780,8 @@ func _play_barrier_shatter_cinematic() -> void:
 func _shatter_frost_barrier() -> void:
 	_barrier_shattering = true
 	_barrier_crack_t = 0.0
-	_play_synth_tone(520.0, 120.0, 0.75, -14.0)
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
+	InputHelper.rumble_unlock()
 
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 46, 126, 39])
 	for i: int in range(44):

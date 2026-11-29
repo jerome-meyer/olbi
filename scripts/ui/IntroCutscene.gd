@@ -25,9 +25,11 @@ func _ready() -> void:
 	_story_label.add_theme_constant_override("line_spacing", 10)
 	_story_label.modulate.a = 0.0
 
-	_hint_label.text = "[E] Continuer   ·   [Échap] Passer"
+	_refresh_hint_label()
 	AsciiPalette.style_label(_hint_label, AsciiPalette.SMALL_FONT_SIZE, Color(0.42, 0.50, 0.64, 0.72))
 	_hint_label.modulate.a = 0.0
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
 
 	var hint_tween: Tween = create_tween()
 	hint_tween.tween_interval(1.6)
@@ -36,11 +38,29 @@ func _ready() -> void:
 	_advance_beat()
 
 
+func _exit_tree() -> void:
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_hint_label()
+
+
+func _refresh_hint_label() -> void:
+	if _hint_label == null:
+		return
+	_hint_label.text = "%s Continuer   ·   %s Passer" % [
+		InputHelper.get_prompt_label("interact"),
+		InputHelper.get_prompt_label("ui_cancel")
+	]
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _finished or SceneManager.is_transitioning:
 		return
 
-	if event.is_action_pressed("pause"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_finish_intro()
 		return

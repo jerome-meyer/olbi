@@ -85,13 +85,13 @@ var _ground_colors: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
-	GameState.set_current_zone("hamlet")
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = true
 	_player.step_taken.connect(_on_player_step_taken)
+	GameState.set_current_zone("hamlet")
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -145,7 +145,7 @@ func _check_west_zone_transition() -> void:
 		return
 	var p: Vector2 = _player.global_position
 	if p.x < PLAYABLE_MIN.x + 12.0:
-		var ret_pos: Vector2 = GameState.get_return_position("forest", Vector2(828.0, 165.0))
+		var ret_pos: Vector2 = Vector2(828.0, clampf(p.y - 15.0, 110.0, 230.0))
 		SceneManager.transition_to("res://scenes/Forest.tscn", "forest", ret_pos, 0.55)
 
 
@@ -733,6 +733,8 @@ func _reveal_workshop_thaw(with_particles: bool) -> void:
 		_workshop_passage.set_prompt_text("[E] Entrer")
 	if not with_particles:
 		return
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
+	InputHelper.rumble_unlock()
 
 	var ws_pos: Vector2 = CHALET_DEFS[2]["pos"] as Vector2
 	var frost_codes: PackedInt32Array = PackedInt32Array([42, 126, 46, 39])

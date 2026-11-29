@@ -17,6 +17,7 @@ signal melted(flag_id: String)
 var melt_progress: float = 0.0
 var is_melted: bool = false
 var is_heating: bool = false
+var _thaw_tick_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -33,6 +34,10 @@ func update_thermal(dt: float, heat_source_world_pos: Vector2) -> void:
 	var dist: float = global_position.distance_to(heat_source_world_pos)
 	if dist <= heat_radius:
 		is_heating = true
+		_thaw_tick_timer -= dt
+		if _thaw_tick_timer <= 0.0:
+			_thaw_tick_timer = 0.55
+			AudioManager.play_sfx("sfx_thaw_tick", 0.08, -7.5)
 		melt_progress = clampf(melt_progress + dt / maxf(0.2, melt_duration), 0.0, 1.0)
 		melt_progress_changed.emit(melt_progress)
 		if melt_progress >= 1.0:
@@ -40,9 +45,12 @@ func update_thermal(dt: float, heat_source_world_pos: Vector2) -> void:
 			is_heating = false
 			if not flag_id.is_empty():
 				GameState.set_flag(flag_id, true)
+			AudioManager.play_sfx("sfx_brazier_ignite", 0.04, -2.5)
+			InputHelper.rumble_pulse()
 			melted.emit(flag_id)
 	else:
 		is_heating = false
+		_thaw_tick_timer = 0.15
 		if melt_progress > 0.0:
 			melt_progress = maxf(0.0, melt_progress - dt * cool_rate)
 			melt_progress_changed.emit(melt_progress)

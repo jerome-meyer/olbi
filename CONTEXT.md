@@ -1,7 +1,7 @@
 # CONTEXT.md — Architecture, État Actuel & Conventions (OLBI)
 
 > **Guide de reprise pour toute nouvelle session** : Lis `CONTEXT.md`, `WORLD.md` et `TODO.md` avant toute modification.
-> **Point d'arrêt actuel** : **Biomes 1 à 5 complets et jouables** (Forêt de Givre + Tanière du renard + Le Hameau Endormi + Terrier des lapins + Chalet Silencieux + Ancien Atelier + Le Lac Miroir & Marais Gelés + Hutte des Castors + Les Grottes de Cristal & Galerie + Niche des Hermines + **Le Bois Mort & Le Vieux Clocher** + **Sanctuaire des Oiseaux**, énigme silencieuse des 3 carillons `Grande -> Petite -> Moyenne`, cinématique d'arrivée 6s, Écho de la scierie, Pont Suspendu libéré vers la Gare du Col), **Fondations techniques du jeu long (6 biomes)** opérationnelles, et **Passe Confort Visuel & Repos de l'œil** respectée sur les 14 scènes (0 erreur). Dépôt Git privé : `github.com/jerome-meyer/olbi`.
+> **Point d'arrêt actuel** : **Les 6 biomes complets d'OLBI sont terminés et jouables de bout en bout** (Forêt de Givre, Le Hameau Endormi, Le Lac Miroir & Marais Gelés, Les Grottes de Cristal & Galerie, Le Bois Mort & Le Vieux Clocher, **L'Ascension & La Gare du Col** + **Salle d'Attente** + **Générique Pure-ASCII**, révélation finale devant le bassin d'eau calme et **2 fins jouables**), avec **Passe Confort Visuel & Repos de l'œil** respectée sur les **17 scènes (0 erreur)**. Dépôt Git privé : `github.com/jerome-meyer/olbi`.
 
 ## 1. Vision technique & Décisions validées (À NE PAS CASSER)
 **OLBI** est un jeu d'exploration contemplatif et d'énigmes (objectif 1h30–2h, 6 biomes interconnectés) en vue 2.5D sous **Godot 4.7 (GDScript)**.
@@ -18,7 +18,7 @@
 ## 2. Arborescence exacte du projet
 ```text
 /home/jerome/Documents/olbi/
-├── project.godot                     # Godot 4.7, Forward Mobile, VSync Mailbox, HDR 2D, InputMap ZQSD/WASD/Flèches/E/M/Tab/Échap
+├── project.godot                     # Godot 4.7, Forward Mobile, VSync Mailbox, HDR 2D, InputMap Clavier (ZQSD/Flèches) + Manette Xbox/SDL (stick, D-Pad, A/B/X/Y/View/Start)
 ├── CONTEXT.md                        # Ce fichier (mémoire technique complète & état de reprise)
 ├── WORLD.md                          # Scénario « La Nuit de 23h42 », 3 règles anti-spoil & réseau des 6 biomes
 ├── TODO.md                           # Feuille de route détaillée des 6 biomes & prochaines étapes
@@ -27,15 +27,21 @@
 ├── .gitignore                        # Ignore .godot/* (sauf global_script_class_cache.cfg) et *.import
 ├── .godot/global_script_class_cache.cfg # Conservé pour lancer `godot --path` directement sans ouvrir l'éditeur
 ├── assets/
-│   ├── audio/ambient.ogg             # Musique de fond douce (believe_polar_express_cozy)
+│   ├── audio/ambient.ogg             # Musique de fond douce 15 min (conservée intacte, lecture continue sur bus Music)
+│   ├── audio/sfx/*.wav               # 28 bruitages courts & normalisés (pas par surface, énigmes, échos, UI, horloge) générés via tools/generate_sfx.py
 │   └── fonts/neo_ascii_font.tres     # SystemFont monospace (JetBrains Mono / Cascadia Mono / Consolas)
+├── default_bus_layout.tres           # 3 bus audio : Master, Music (+ LowPass cocon intérieurs), SFX (+ Reverb CrystalCaves & BellTowerSanctuary)
+├── tools/
+│   └── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
 ├── data/
 │   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes homme/femme)
 ├── autoload/
-│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live, flags, inventory, visited_zones, dialogues.json, audio
+│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live (incl. gamepad_vibration, music_volume, sfx_volume), flags, dialogues.json, lecteur Music continu
+│   ├── AudioManager.gd               # Pool SFX (8 lecteurs bus SFX), chargement WAV Windows-safe, pas par surface, réverb/cocon par zone & ducking cinématique
+│   ├── InputHelper.gd                # Détection live clavier/manette (anti-drift 0.25), prompts dynamiques [E]<->[A], anti-répétition stick menu & micro-vibrations
 │   ├── SceneManager.gd               # Transitions fondu au noir + repositionnement exact du joueur
-│   ├── PauseOverlay.gd               # Menu pause + Options graphiques/audio en direct (Échap, couche 90)
-│   └── ExplorationOverlays.gd        # Carte de la Vallée (M), Carnet (Tab) & Mini-carte 15×7 100% opaque optionnelle (couche 35)
+│   ├── PauseOverlay.gd               # Menu pause + Options graphiques/audio/vibrations en direct (Échap / Start, couche 90)
+│   └── ExplorationOverlays.gd        # Carte de la Vallée (M / Y / View), Carnet (Tab / X, défilement stick, bascule LB/RB) & Mini-carte 15×7 100% opaque optionnelle (couche 35)
 ├── scenes/
 │   ├── MainMenu.tscn                 # [ CONTINUER ], [ NOUVELLE PARTIE ] (Homme/Femme), [ OPTIONS ], [ QUITTER ]
 │   ├── IntroCutscene.tscn            # Cinématique d'intro (écran noir, texte blanc, 4 temps sans spoil)
@@ -50,8 +56,11 @@
 │   ├── BeaverLodge.tscn              # Intérieur Biome 3 : Hutte des Castors (2 castors, bassin d'eau sombre, 3 galets ~ ^ o, boussole & note)
 │   ├── CrystalCaves.tscn             # Biome 4 : Les Grottes de Cristal & Galerie (voûte rocheuse/stalactites, sol sombre, rails, cascade/écho, 3 cristaux harmoniques -> grille Est -> DeadWoods)
 │   ├── ErmineHollow.tscn             # Intérieur Biome 4 : Niche des Hermines (source chaude, vapeur, 2 hermines, indice Ambre II, ermine_tablet & ermine_note)
-│   ├── DeadWoods.tscn                # Biome 5 : Le Bois Mort & Vieux Clocher (ciel violet/ardoise 38%, bouleaux nus, scierie/écho, Vieux Clocher, 3 carillons -> Pont Suspendu)
+│   ├── DeadWoods.tscn                # Biome 5 : Le Bois Mort & Vieux Clocher (ciel violet/ardoise 38%, bouleaux nus, scierie/écho, Vieux Clocher, 3 carillons -> Pont Suspendu -> SummitStation)
 │   ├── BellTowerSanctuary.tscn       # Intérieur Biome 5 : Sanctuaire des Oiseaux (charpente, panorama Col, harfang + 2 oiseaux d'hiver, poutre Grande->Petite->Moyenne, pages & cahier)
+│   ├── SummitStation.tscn            # Biome 6 : L'Ascension & La Gare du Col (blizzard maîtrisé -50% torche, gare/horloge 23:42/wagon, bassin reflet net, socle, révélation & 2 fins)
+│   ├── StationWaitingRoom.tscn       # Intérieur Biome 6 : Salle d'Attente (guichet fermé, valises, tableau 06:15, horloge 23:42, dernier Écho, station_last_note H/F)
+│   ├── EndingCredits.tscn            # Générique de fin Pure-ASCII (FIN I / FIN II, logo Pure-ASCII, récapitulatif, retour MainMenu sans écraser la sauvegarde)
 │   └── ui/
 │       ├── DialogueBox.tscn          # Boîte terminal (couche 20) pour lecture des indices
 │       └── InteractPrompt.tscn       # Petit indicateur discret [E] (couche 20)
@@ -75,6 +84,7 @@
     ├── ui/
     │   ├── MainMenu.gd               # Menu principal complet (Continuer / Nouvelle Partie / Options / Quitter)
     │   ├── IntroCutscene.gd          # Cinématique d'ouverture accordée Homme/Femme -> lance Forest.tscn
+    │   ├── EndingCredits.gd          # Générique de fin Pure-ASCII (FIN I / FIN II, récapitulatif, retour MainMenu)
     │   ├── DialogueBox.gd            # Fenêtre terminal 3-4 lignes (couche 20)
     │   ├── InteractPrompt.gd         # Badge discret [E] flottant (couche 20)
     │   └── ThoughtOverlay.gd         # Pensées intérieures éphémères sur fond sombre lisible (couche 20)
@@ -89,9 +99,11 @@
         ├── BeaverLodgeAsciiWorld.gd  # Intérieur Biome 3 : parois bois/pierres, bassin libre de glace, 2 castors, 3 galets gravés (~ ^ o), beaver_compass & beaver_note
         ├── CrystalCavesAsciiWorld.gd # Biome 4 (Grottes de Cristal & Galerie) : cave_ceiling ~34%, sol pierre humide 15-20%, rails rouillés, gouttes/ondes/spores, wagonnet, cascade/écho, 3 CrystalRelay (I=EMERAUDE, II=AMBRE, III=CYAN) & grille Est -> DeadWoods
         ├── ErmineHollowAsciiWorld.gd # Intérieur Biome 4 : cocon rocheux chaud, source chaude + vapeur, 2 hermines (#eef4ff / queue #1b212e), indice Ambre + II, ermine_tablet & ermine_note
-        ├── DeadWoodsAsciiWorld.gd    # Biome 5 (Bois Mort & Vieux Clocher) : ciel violet/ardoise 38%, lune voilée, bouleaux nus, neige oblique (-35% torche), scierie gelée & Écho, Vieux Clocher, 3 ResonanceChime (Grande->Petite->Moyenne) & Pont Suspendu
+        ├── DeadWoodsAsciiWorld.gd    # Biome 5 (Bois Mort & Vieux Clocher) : ciel violet/ardoise 38%, lune voilée, bouleaux nus, neige oblique (-35% torche), scierie gelée & Écho, Vieux Clocher, 3 ResonanceChime (Grande->Petite->Moyenne) & Pont Suspendu -> SummitStation
         ├── BellTowerSanctuaryAsciiWorld.gd # Intérieur Biome 5 : charpente boisée, panorama cimes du Col, harfang + 2 oiseaux d'hiver, poutre gravée Grande->Petite->Moyenne, sanctuary_nest_pages & sanctuary_bellkeeper_note
-        └── SnowParallax.gd           # Neige ASCII animée utilisée par MainMenu.tscn
+        ├── SummitStationAsciiWorld.gd # Biome 6 (L'Ascension & La Gare du Col) : pics alpins, blizzard (-50% torche), rails droits, gare/horloge 23:42/wagon, bassin reflet net, socle, cinématique révélation & 2 fins (Aube / Nuit 23:42)
+        ├── StationWaitingRoomAsciiWorld.gd # Intérieur Biome 6 : bancs, guichet fermé, valises, poêle, tableau 06:15, horloge 23:42, dernier Écho & station_last_note H/F
+        └── SnowParallax.gd           # Neige ASCII animée utilisée par MainMenu.tscn et EndingCredits.tscn
 ```
 
 ## 3. Détails techniques & pièges déjà résolus (IMPORTANT)
@@ -113,20 +125,20 @@
   - **Le Hameau Endormi** : `PLAYABLE_MIN = (-1860, 96)`, `PLAYABLE_MAX = (1860, 440)`, `DEFAULT_SPAWN = (-1740, 220)`, `WARREN_WORLD_POS = (-780, 118)`, 3 chalets en `y = 104..122` (chalet central `x = 840` visitable, chalet Est `x = 1440` = Ancien Atelier déverrouillé par 2 braseros givrés à `x = 380` et `x = 1305`).
   - **Le Lac Miroir & Marais Gelés** : `PLAYABLE_MIN = (-2100, 92)`, `PLAYABLE_MAX = (2100, 440)`, `DEFAULT_SPAWN = (-1835, 148)` (arrivée Ouest + panneau d'orientation), `HORIZON_WORLD_Y = 54`, retour Nord-Ouest `x ∈ [-1940, -1730]`, ponton Ouest `x ∈ [-1920, -1345]` (`lake_pier_note`, `EchoSilhouette`, poteau `~ = 1`, barque), `LODGE_WORLD_POS = (-40, 122)` (indice `^ = 2` devant le bassin), 3 braseros `( ~ )`/`( ^ )`/`( o )` (`x = -1210, 290, 860`), plaque de fer & barrière de givre `x = 1040`, îlot central `x = 1590` (`islet_stele` + portail arche souterraine -> `CrystalCaves.tscn`).
   - **Les Grottes de Cristal & Galerie** : `PLAYABLE_MIN = (-2040, 114)`, `PLAYABLE_MAX = (2040, 420)`, `DEFAULT_SPAWN = (-1815, 255)`, `HORIZON_WORLD_Y = 30` (voûte rocheuse/stalactites ~34 %), escalier Ouest (`x = -1930` -> retour exact sur l'îlot de `MirrorLake`), wagonnet déraillé (`x = -1430`, `cave_cart_note`), indice silencieux Émeraude `I` (`x = -1285`), cascade (`x = -185`), indice silencieux Cyan `III` (`x = -36`), `EchoSilhouette` (`x = -108`, `seen_cave_echo`), alcôve tiède `ERMINE_ALCOVE_POS = (360, 134)` (-> `ErmineHollow.tscn` avec indice silencieux Ambre `II`), 3 `CrystalRelay` (`x = -880, 640, 1180`, solution `EMERAUDE / AMBRE / CYAN`, persistance `cave_crystal_0..2` + `cave_crystals_solved`), stèle (`x = 1535`, `cave_gate_stele`), grille Est (`x = 1715`) & portail escalier Est (`x = 1920` -> `DeadWoods.tscn`).
-  - **Le Bois Mort & Vieux Clocher** : `PLAYABLE_MIN = (-2040, 108)`, `PLAYABLE_MAX = (2040, 430)`, `DEFAULT_SPAWN = (-1820, 240)`, `HORIZON_WORLD_Y = 54` (~38 % ciel violet/ardoise + lune voilée), escalier Ouest (`x = -1935` -> retour exact dans `CrystalCaves`), scierie gelée (`x = -720`, `sawmill_note`, `EchoSilhouette` `seen_sawmill_echo`, planche de réglage `x = -490`), Vieux Clocher (`x = 520` -> `BellTowerSanctuary.tscn` avec poutre `Grande->Petite->Moyenne`, harfang + 2 oiseaux, `sanctuary_nest_pages` & `sanctuary_bellkeeper_note`), 3 `ResonanceChime` (`Petite x = -1460`, `Grande x = -270`, `Moyenne x = 790`, solution `Grande -> Petite -> Moyenne` -> `dead_woods_chimes_solved`), panneau (`x = 1515`, `bridge_sign`), Pont Suspendu Est (`x = 1695`, tablier `x = 1915` prêt pour Biome 6).
+  - **Le Bois Mort & Vieux Clocher** : `PLAYABLE_MIN = (-2040, 108)`, `PLAYABLE_MAX = (2040, 430)`, `DEFAULT_SPAWN = (-1820, 240)`, `HORIZON_WORLD_Y = 54` (~38 % ciel violet/ardoise + lune voilée), escalier Ouest (`x = -1935` -> retour exact dans `CrystalCaves`), scierie gelée (`x = -720`, `sawmill_note`, `EchoSilhouette` `seen_sawmill_echo`, planche de réglage `x = -490`), Vieux Clocher (`x = 520` -> `BellTowerSanctuary.tscn` avec poutre `Grande->Petite->Moyenne`, harfang + 2 oiseaux, `sanctuary_nest_pages` & `sanctuary_bellkeeper_note`), 3 `ResonanceChime` (`Petite x = -1460`, `Grande x = -270`, `Moyenne x = 790`, solution `Grande -> Petite -> Moyenne` -> `dead_woods_chimes_solved`), panneau (`x = 1515`, `bridge_sign`), Pont Suspendu Est (`x = 1695`, portail `x = 1915` -> `SummitStation.tscn`).
+  - **L'Ascension & La Gare du Col** : `PLAYABLE_MIN = (-2360, 114)`, `PLAYABLE_MAX = (2260, 430)`, `DEFAULT_SPAWN = (-2160, 260)`, `HORIZON_WORLD_Y = 54` (~38 % ciel bleu-ardoise + pics alpins), retour Ouest (`x = -2280` -> `DeadWoods.tscn`), plaque d'altitude (`x = -1550`, `summit_sign`), Gare du Col (`x = -80`, grande horloge `23:42` -> `StationWaitingRoom.tscn` [`station_board`, `station_last_note` H/F, `seen_station_echo`]), wagon figé (`x = 230`), Terrasse du Socle (`x >= 1340`), bassin d'eau calme à reflet net (`x = 1590`) & socle (`x = 1795`, sauvegarde `PEDESTAL_SAVE_POS = (1660, 268)`), cinématique de révélation (`seen_summit_revelation`), choix terminal & **2 fins** (`ending_dawn_seen` / `ending_eternal_night_seen`) -> `EndingCredits.tscn`.
 - **Compatibilité Windows & partage** :
   - Polices Windows en fallback (`Cascadia Mono`, `Consolas`, `Courier New`), chargement tolérant de `ambient.ogg`, et `.godot/global_script_class_cache.cfg` conservé dans le dépôt.
 - **Glow (`WorldEnvironment`)** : `BG_CANVAS`, `hdr_2d = true`, seuil `glow_hdr_threshold = 1.02` piloté dynamiquement par `GameState.glow_mode` (`off` / `subtle` / `intense`).
 
 ## 4. Flux de jeu actuel & Prochaine étape à la reprise
-- **Jouable dès maintenant** :
-  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`, 3 braseros → îlot) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`, 3 cristaux harmoniques → grille Est) ⇄ `DeadWoods.tscn` (cinématique 6s + oiseau, scierie & Écho `seen_sawmill_echo`, ⇄ `BellTowerSanctuary.tscn` [harfang + 2 oiseaux, poutre gravée, `sanctuary_nest_pages`, `sanctuary_bellkeeper_note`], 3 carillons `Grande -> Petite -> Moyenne` → Pont Suspendu Est libéré vers la Gare du Col).
-- **Prochaine étape recommandée à la reprise** (voir `TODO.md`) :
-  - Connecter le Pont Suspendu Est de `DeadWoods.tscn` et construire le **Biome 6 : L'Ascension & La Gare du Col** (`ColStation.tscn`, blizzard oblique, horloge `23:42`, traces en boucle, bassin d'eau calme avec seul reflet intact, révélation finale & **2 fins**).
+- **Jeu complet jouable de bout en bout (6 biomes, 2 fins)** :
+  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23:42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
+- **Prochaine étape** : test en jeu (audio/SFX & manette), fusion dans `main` et génération de l'export Windows `v1.0` (`olbi-windows.zip`).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`
 - Réindexer & valider sans fenêtre :
   `godot --headless --import --quit --path /home/jerome/Documents/olbi`
-  `godot --headless --quit-after 15 --path /home/jerome/Documents/olbi res://scenes/Forest.tscn`
+  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte, Carnet, presets graphiques, 2 fins, support manette & intégrité audio/28 SFX — 572 assertions)
 - Dépôt Git privé : `https://github.com/jerome-meyer/olbi` (branche principale `main` + branches thématiques fusionnées en `--no-ff`).

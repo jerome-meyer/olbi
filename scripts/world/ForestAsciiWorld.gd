@@ -77,13 +77,13 @@ var _ground_colors: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
-	GameState.set_current_zone("forest")
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = true
 	_player.step_taken.connect(_on_player_step_taken)
+	GameState.set_current_zone("forest")
 
 	if _camera != null:
 		_camera.limit_left = -int(WORLD_LIMIT.x)

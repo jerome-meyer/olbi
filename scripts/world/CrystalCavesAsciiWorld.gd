@@ -124,13 +124,13 @@ var _ground_kind: PackedByteArray = PackedByteArray() # 0 = roche, 1 = rail, 2 =
 
 
 func _ready() -> void:
-	GameState.set_current_zone("crystal_caves")
-	GameState.set_flag("lake_caves_open", true)
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("crystal_caves")
+	GameState.set_flag("lake_caves_open", true)
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -624,8 +624,6 @@ func _add_rect_collider(pos: Vector2, size: Vector2) -> void:
 func _on_crystal_relay_changed(relay_idx: int, _new_state: int) -> void:
 	if relay_idx >= 0 and relay_idx < _relays.size():
 		var relay: CrystalRelay = _relays[relay_idx]
-		var tone_hz: float = relay.get_state_tone_hz()
-		_play_crystal_tone(tone_hz, tone_hz * 1.015, 0.38, -16.0)
 		_spawn_crystal_burst(relay.global_position + Vector2(0.0, -34.0), relay.get_state_color(), 12)
 
 	if _gate_open:
@@ -646,8 +644,6 @@ func _on_crystal_relay_changed(relay_idx: int, _new_state: int) -> void:
 func _on_crystal_relay_pinged(relay_idx: int, _state: int) -> void:
 	if relay_idx >= 0 and relay_idx < _relays.size():
 		var relay: CrystalRelay = _relays[relay_idx]
-		var tone_hz: float = relay.get_state_tone_hz()
-		_play_crystal_tone(tone_hz, tone_hz * 1.25, 0.42, -18.0)
 		_spawn_crystal_burst(relay.global_position + Vector2(0.0, -34.0), relay.get_state_color(), 8)
 
 
@@ -677,7 +673,8 @@ func _flare_gate_veins() -> void:
 func _shatter_crystal_gate() -> void:
 	_gate_shattering = true
 	_gate_crack_t = 0.0
-	_play_crystal_tone(784.0, 196.0, 0.72, -13.0)
+	AudioManager.play_sfx("sfx_passage_unlock", 0.02, -1.5)
+	InputHelper.rumble_unlock()
 
 	var shard_cols: Array[Color] = [COL_EMERALD, COL_AMBER, COL_CYAN, COL_TURQUOISE]
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 60, 62, 46])
@@ -824,12 +821,6 @@ func _on_gate_stele_interacted(_player_node: Node) -> void:
 		GameState.get_dialogue_lines(GATE_STELE_CLUE_ID),
 		GameState.get_dialogue_tag(GATE_STELE_CLUE_ID, is_new)
 	)
-
-
-func _on_north_stairs_interacted(_player_node: Node) -> void:
-	if _thought_overlay != null:
-		_thought_overlay.hide_immediately()
-	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("cave_north_stairs"), "")
 
 
 func _update_contextual_thoughts() -> void:

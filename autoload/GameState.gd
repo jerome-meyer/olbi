@@ -25,7 +25,8 @@ const INTERIOR_ZONES: PackedStringArray = [
 	"beaver_lodge",
 	"ermine_hollow",
 	"bell_tower_sanctuary",
-	"bird_sanctuary"
+	"bird_sanctuary",
+	"station_waiting_room"
 ]
 
 const ZONE_SCENE_PATHS: Dictionary = {
@@ -40,7 +41,9 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"crystal_caves": "res://scenes/CrystalCaves.tscn",
 	"ermine_hollow": "res://scenes/ErmineHollow.tscn",
 	"dead_woods": "res://scenes/DeadWoods.tscn",
-	"bell_tower_sanctuary": "res://scenes/BellTowerSanctuary.tscn"
+	"bell_tower_sanctuary": "res://scenes/BellTowerSanctuary.tscn",
+	"summit_station": "res://scenes/SummitStation.tscn",
+	"station_waiting_room": "res://scenes/StationWaitingRoom.tscn"
 }
 
 const CLUE_TITLES: Dictionary = {
@@ -63,7 +66,10 @@ const CLUE_TITLES: Dictionary = {
 	"sawmill_note": "Feuille du 23 déc., 23h35 (Scierie gelée)",
 	"sanctuary_nest_pages": "Pages arrachées d'un carnet (Sanctuaire des oiseaux)",
 	"sanctuary_bellkeeper_note": "Cahier du sonneur de cloches (Sanctuaire des oiseaux)",
-	"bridge_sign": "Panneau du Pont Suspendu (Vers la Gare du Col)"
+	"bridge_sign": "Panneau du Pont Suspendu (Vers la Gare du Col)",
+	"summit_sign": "Plaque d'altitude 1 840 m (Col de la Vallée)",
+	"station_board": "Panneau des départs 06h15 (Gare du Col)",
+	"station_last_note": "Dernière page du carnet (Salle d'attente du Col)"
 }
 
 const ITEM_LABELS: Dictionary = {
@@ -91,6 +97,7 @@ var pending_spawn_position: Vector2 = Vector2.ZERO
 var is_dialogue_open: bool = false
 var is_cinematic_active: bool = false
 var is_overlay_open: bool = false
+var active_ending_id: String = "" # "dawn" | "eternal_night"
 
 # --- Options graphiques & audio (sauvegardées dans user://settings.cfg) ---
 var ascii_density: String = "standard" # "fine" | "standard" | "retro"
@@ -98,8 +105,10 @@ var bg_mode: String = "polar"          # "polar" (#050916) | "amoled" (#000000)
 var glow_mode: String = "subtle"       # "off" | "subtle" | "intense"
 var weather_density: String = "normal" # "low" | "normal" | "dense"
 var minimap_mode: String = "off"       # "off" | "subtle"
-var music_volume: float = 0.75         # 0.0 .. 1.0
-var ambient_volume: float = 0.75       # 0.0 .. 1.0
+var gamepad_vibration: bool = true     # Vibrations manette (activées par défaut)
+var music_volume: float = 0.75         # 0.0 .. 1.0 (bus Music)
+var sfx_volume: float = 0.75           # 0.0 .. 1.0 (bus SFX)
+var ambient_volume: float = 0.75       # Alias rétro-compatible synchronisé avec sfx_volume
 
 var _ambient_player: AudioStreamPlayer = null
 var _volume_tween: Tween = null
@@ -338,14 +347,15 @@ func has_save_file() -> bool:
 	return FileAccess.file_exists(SAVE_FILE_PATH)
 
 
-func save_game() -> void:
+func save_game(capture_player_pos: bool = true) -> void:
 	if current_zone == "menu" or current_zone.is_empty():
 		return
 
 	# Capture la position courante du joueur si disponible dans la scène active
-	var player_node: Node = get_tree().get_first_node_in_group("player")
-	if player_node is Node2D:
-		last_player_pos = (player_node as Node2D).global_position
+	if capture_player_pos:
+		var player_node: Node = get_tree().get_first_node_in_group("player")
+		if player_node is Node2D:
+			last_player_pos = (player_node as Node2D).global_position
 
 	var ret_serialized: Dictionary = {}
 	for k: Variant in return_positions.keys():
@@ -372,6 +382,17 @@ func save_game() -> void:
 		return
 	f.store_string(JSON.stringify(payload, "\t"))
 	f.close()
+
+
+func record_ending_unlocked(flag_id: String, preserve_scene: String, preserve_zone: String, preserve_pos: Vector2) -> void:
+	if flag_id.is_empty():
+		return
+	flags[flag_id] = true
+	current_zone = preserve_zone
+	last_scene_path = preserve_scene
+	last_player_pos = preserve_pos
+	flag_changed.emit(flag_id, true)
+	save_game(false)
 
 
 func load_game() -> bool:
@@ -441,8 +462,11 @@ func load_settings() -> void:
 	glow_mode = str(cfg.get_value("graphics", "glow_mode", "subtle"))
 	weather_density = str(cfg.get_value("graphics", "weather_density", "normal"))
 	minimap_mode = str(cfg.get_value("hud", "minimap_mode", "off"))
+	gamepad_vibration = bool(cfg.get_value("controls", "gamepad_vibration", true))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 0.75)), 0.0, 1.0)
-	ambient_volume = clampf(float(cfg.get_value("audio", "ambient_volume", 0.75)), 0.0, 1.0)
+	var fallback_sfx: float = float(cfg.get_value("audio", "ambient_volume", 0.75))
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", fallback_sfx)), 0.0, 1.0)
+	ambient_volume = sfx_volume
 
 
 func save_settings() -> void:
@@ -452,8 +476,10 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "glow_mode", glow_mode)
 	cfg.set_value("graphics", "weather_density", weather_density)
 	cfg.set_value("hud", "minimap_mode", minimap_mode)
+	cfg.set_value("controls", "gamepad_vibration", gamepad_vibration)
 	cfg.set_value("audio", "music_volume", music_volume)
-	cfg.set_value("audio", "ambient_volume", ambient_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "ambient_volume", sfx_volume)
 	cfg.save(SETTINGS_FILE_PATH)
 
 
@@ -469,10 +495,13 @@ func apply_setting(key: String, value: Variant) -> void:
 			weather_density = str(value)
 		"minimap_mode":
 			minimap_mode = str(value)
+		"gamepad_vibration":
+			gamepad_vibration = bool(value)
 		"music_volume":
 			music_volume = clampf(float(value), 0.0, 1.0)
-		"ambient_volume":
-			ambient_volume = clampf(float(value), 0.0, 1.0)
+		"sfx_volume", "ambient_volume":
+			sfx_volume = clampf(float(value), 0.0, 1.0)
+			ambient_volume = sfx_volume
 	save_settings()
 	_update_ambient_volume_for_zone(current_zone)
 	settings_changed.emit()
@@ -528,6 +557,7 @@ func apply_glow_to_environment(env: Environment) -> void:
 func _setup_ambient_audio() -> void:
 	_ambient_player = AudioStreamPlayer.new()
 	_ambient_player.name = "AmbientAudioPlayer"
+	_ambient_player.bus = &"Music"
 	_ambient_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ambient_player.volume_db = _compute_ambient_db(current_zone)
 	add_child(_ambient_player)
@@ -553,11 +583,9 @@ func _setup_ambient_audio() -> void:
 
 
 func _compute_ambient_db(zone_name: String) -> float:
-	var vol: float = clampf(music_volume * 0.7 + ambient_volume * 0.3, 0.0, 1.0)
-	if vol <= 0.01:
-		return -80.0
-	var base_db: float = INTERIOR_AMBIENT_DB if INTERIOR_ZONES.has(zone_name) else DEFAULT_AMBIENT_DB
-	return base_db + linear_to_db(vol / 0.75)
+	# Le volume global de la musique est piloté directement par le bus Music dans AudioManager ;
+	# ici on applique uniquement le niveau nominal + l'atténuation douce cocon (-2.5 dB) dans les intérieurs.
+	return INTERIOR_AMBIENT_DB if INTERIOR_ZONES.has(zone_name) else DEFAULT_AMBIENT_DB
 
 
 func _update_ambient_volume_for_zone(zone_name: String) -> void:

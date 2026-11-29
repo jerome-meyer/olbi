@@ -45,6 +45,7 @@ func update_echo(dt: float, player_world_pos: Vector2) -> void:
 				_state = "appearing"
 				_age = 0.0
 				_alpha = 0.0
+				AudioManager.play_sfx("sfx_echo_whisper", 0.04, -3.5)
 				echo_triggered.emit(echo_id)
 		"appearing":
 			_age += dt

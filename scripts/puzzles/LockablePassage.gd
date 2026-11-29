@@ -24,6 +24,7 @@ func interact(player: Node) -> void:
 		return
 
 	locked_attempted.emit(name)
+	AudioManager.play_sfx("sfx_ui_cancel", 0.04, -5.5)
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		return
