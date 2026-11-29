@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/Player.gd" id="1_player"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
+radius = 9.0
+
+[node name="Player" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_feet")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+position_smoothing_speed = 9.0
+drag_horizontal_enabled = true
+drag_vertical_enabled = true
+drag_left_margin = 0.06
+drag_right_margin = 0.06
+drag_top_margin = 0.05
+drag_bottom_margin = 0.05
