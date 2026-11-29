@@ -1,42 +1,61 @@
-# OLBI — Exploration Contemplative Pure-ASCII (Godot 4.7)
+# OLBI — La Nuit de 23h42 (v1.0)
 
-Jeu d'exploration hivernale et d'énigmes en **Pure-ASCII TrueColor natif** (rendu GPU 1 draw call + couche flottante sous-pixel 165 Hz), conçu sans HUD permanent ni horreur, autour du mystère silencieux de *La Nuit de 23h42*.
+Jeu d'exploration hivernale contemplatif et d'énigmes en **Pure-ASCII TrueColor natif** (moteur Godot 4.7 GPU 1 draw call + couche flottante sous-pixel 165 Hz), conçu sans HUD permanent ni horreur, autour du mystère silencieux de *La Nuit de 23h42*.
 
-## État actuel du projet
-- **Jouable** : Menu principal complet (`Continuer`, `Nouvelle Partie` Homme/Femme, `Options`, `Quitter`), cinématique d'ouverture, **Biome 1 — Forêt de Givre** (+ *Tanière du renard*), **Biome 2 — Le Hameau Endormi** (+ *Terrier des lapins* & *Chalet Silencieux*), sauvegarde automatique JSON (`user://save.json`), options graphiques/audio en direct (`user://settings.cfg`), Carte de la Vallée (`M`), Carnet (`Tab`) et passe confort visuel validée.
-- **Suite prévue** : consulter [TODO.md](TODO.md), [WORLD.md](WORLD.md) et [CONTEXT.md](CONTEXT.md) pour la feuille de route des Biomes 3 à 6.
+## Contenu de la version v1.0
+- **6 biomes interconnectés & 8 refuges/intérieurs** :
+  1. *Forêt de Givre* & Tanière du renard
+  2. *Le Hameau Endormi* (Terrier des lapins, Chalet Silencieux, Ancien Atelier — énigme des 2 braseros)
+  3. *Le Lac Miroir & Marais Gelés* (Hutte des castors — énigme silencieuse des 3 braseros `~ -> ^ -> o`)
+  4. *Les Grottes de Cristal & Galerie* (Niche des hermines — énigme harmonique des 3 cristaux `I / II / III`)
+  5. *Le Bois Mort & Le Vieux Clocher* (Sanctuaire des oiseaux — énigme des 3 carillons)
+  6. *L'Ascension & La Gare du Col* (Salle d'attente, révélation devant le bassin d'eau claire, **2 fins jouables** et générique Pure-ASCII)
+- **23 souvenirs & notes** accordés Homme/Femme, sauvegarde automatique JSON (`user://save.json`), Carte de la Vallée (`M` / `Y` / `View`), Carnet (`Tab` / `X`), options graphiques/audio/vibrations en direct (`user://settings.cfg`).
+- **Support complet Clavier + Manette Xbox/SDL** (déplacement analogique fluide, bascule automatique des prompts `[E]` ↔ `[A]`, micro-vibrations optionnelles).
+- **Bande-son & SFX** : piste musicale continue de 15 min sur le bus `Music` (avec effet cocon en intérieur et ducking pendant la révélation) + 28 bruitages WAV sur le bus `SFX` (pas par surface, énigmes, échos, UI, réverbération en grotte et au clocher).
 
-## Lancer le jeu
+## Installer ou lancer le jeu
 
-### Linux
+### Via les installateurs autonomes (aucun prérequis)
+Générer les deux installateurs `v1.0` dans `dist/` :
 ```bash
+./tools/build_installers.sh --all
+```
+- **Linux (Fedora KDE Plasma / GNOME / CLI, sans `sudo`) :**
+  ```bash
+  ./dist/OLBI-v1.0-Linux-Installer.sh
+  ```
+- **Windows 10/11 (64-bit, sans droits admin) :**
+  Lancer `dist/OLBI-v1.0-Windows-Setup.exe` *(si Windows SmartScreen s'affiche : « Informations complémentaires » → « Exécuter quand même »)*.
+
+### Depuis les sources (Godot 4.7)
+```bash
+# Linux
 godot --path /home/jerome/Documents/olbi
+
+# Windows (ou double-clic sur jouer.bat)
+godot --path .
 ```
 
-### Windows
-1. Installer **Godot 4** (PowerShell / Terminal Windows) :
-   ```powershell
-   winget install GodotEngine.GodotEngine
-   ```
-   *(Fermer puis rouvrir le terminal après l'installation pour que `godot` soit reconnu.)*
-2. Lancer le jeu :
-   ```powershell
-   cd C:\chemin\vers\olbi
-   godot --path .
-   ```
-   *(Ou double-cliquer sur `jouer.bat`.)*
-
-> **Premier lancement après clonage** : si Godot doit réindexer le projet sans ouvrir l'éditeur :
-> ```bash
-> godot --headless --import --quit --path .
-> godot --path .
-> ```
+### Tests automatisés (headless — 573 assertions)
+```bash
+godot --headless --import --quit --path .
+godot --headless --path . res://tests/full_playthrough_test.tscn
+```
 
 ## Contrôles
-- **Z Q S D** ou **Flèches** : se déplacer (8 directions)
-- **Souris** : orienter la lanterne / torche
-- **E** : entrer / sortir / examiner un indice
-- **M** : ouvrir / fermer la **Carte de la Vallée**
-- **Tab** : ouvrir / fermer le **Carnet** (indices & objets)
-- **F1 / F2** : ajuster la densité de la grille ASCII (`Fin` / `Standard` / `Rétro`)
-- **Échap** : pause & options graphiques / audio en direct
+
+| Action | Clavier / Souris | Manette (Xbox / SDL) |
+|---|---|---|
+| Se déplacer | `Z Q S D` ou `Flèches` | Stick gauche (analogique) ou Croix directionnelle |
+| Interagir / Confirmer | `E` / `Entrée` | `A` (bouton bas) |
+| Retour / Annuler | `Échap` | `B` (bouton droite) |
+| Carte de la Vallée | `M` | `Y` ou `View / Back` (`LB`/`RB` bascule Carte ↔ Carnet) |
+| Carnet (notes & souvenirs) | `Tab` | `X` |
+| Pause & Options en direct | `Échap` | `Start` |
+| Densité grille ASCII | `F1` / `F2` (ou Options) | Options (`Start`) |
+
+## Documentation projet
+- [CONTEXT.md](CONTEXT.md) — Architecture technique, moteur Pure-ASCII et commandes de test
+- [WORLD.md](WORLD.md) — Géographie des 6 biomes, trame narrative et règles anti-spoil
+- [TODO.md](TODO.md) — Historique complet des phases réalisées (Phases 1 à 11)

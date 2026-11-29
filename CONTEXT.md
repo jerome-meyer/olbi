@@ -29,10 +29,18 @@
 ├── assets/
 │   ├── audio/ambient.ogg             # Musique de fond douce 15 min (conservée intacte, lecture continue sur bus Music)
 │   ├── audio/sfx/*.wav               # 28 bruitages courts & normalisés (pas par surface, énigmes, échos, UI, horloge) générés via tools/generate_sfx.py
+│   ├── branding/olbi_logo.jpeg       # Logo officiel source (exclu du .pck final, utilisé pour générer les icônes)
+│   ├── icons/                        # olbi_256.png, olbi_512.png, olbi.ico (6 tailles 16..256 px)
 │   └── fonts/neo_ascii_font.tres     # SystemFont monospace (JetBrains Mono / Cascadia Mono / Consolas)
 ├── default_bus_layout.tres           # 3 bus audio : Master, Music (+ LowPass cocon intérieurs), SFX (+ Reverb CrystalCaves & BellTowerSanctuary)
+├── export_presets.cfg                # Presets Godot 4 Release autonome (embed_pck=true) : Linux x86_64 & Windows Desktop x86_64
+├── packaging/
+│   ├── linux/                        # installer_template.sh (kdialog/zenity/CLI, sans sudo) & build_linux_installer.sh
+│   └── windows/olbi.nsi              # Installateur Windows 64-bit NSIS MUI2 français (RequestExecutionLevel user)
 ├── tools/
-│   └── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
+│   ├── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
+│   ├── prepare_icons.py              # Génère assets/icons/olbi.{ico,_256.png,_512.png} (recadrage carré centré)
+│   └── build_installers.sh           # Build unifié --linux / --windows / --all -> dist/OLBI-v1.0-*
 ├── data/
 │   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes homme/femme)
 ├── autoload/
@@ -127,18 +135,21 @@
   - **Les Grottes de Cristal & Galerie** : `PLAYABLE_MIN = (-2040, 114)`, `PLAYABLE_MAX = (2040, 420)`, `DEFAULT_SPAWN = (-1815, 255)`, `HORIZON_WORLD_Y = 30` (voûte rocheuse/stalactites ~34 %), escalier Ouest (`x = -1930` -> retour exact sur l'îlot de `MirrorLake`), wagonnet déraillé (`x = -1430`, `cave_cart_note`), indice silencieux Émeraude `I` (`x = -1285`), cascade (`x = -185`), indice silencieux Cyan `III` (`x = -36`), `EchoSilhouette` (`x = -108`, `seen_cave_echo`), alcôve tiède `ERMINE_ALCOVE_POS = (360, 134)` (-> `ErmineHollow.tscn` avec indice silencieux Ambre `II`), 3 `CrystalRelay` (`x = -880, 640, 1180`, solution `EMERAUDE / AMBRE / CYAN`, persistance `cave_crystal_0..2` + `cave_crystals_solved`), stèle (`x = 1535`, `cave_gate_stele`), grille Est (`x = 1715`) & portail escalier Est (`x = 1920` -> `DeadWoods.tscn`).
   - **Le Bois Mort & Vieux Clocher** : `PLAYABLE_MIN = (-2040, 108)`, `PLAYABLE_MAX = (2040, 430)`, `DEFAULT_SPAWN = (-1820, 240)`, `HORIZON_WORLD_Y = 54` (~38 % ciel violet/ardoise + lune voilée), escalier Ouest (`x = -1935` -> retour exact dans `CrystalCaves`), scierie gelée (`x = -720`, `sawmill_note`, `EchoSilhouette` `seen_sawmill_echo`, planche de réglage `x = -490`), Vieux Clocher (`x = 520` -> `BellTowerSanctuary.tscn` avec poutre `Grande->Petite->Moyenne`, harfang + 2 oiseaux, `sanctuary_nest_pages` & `sanctuary_bellkeeper_note`), 3 `ResonanceChime` (`Petite x = -1460`, `Grande x = -270`, `Moyenne x = 790`, solution `Grande -> Petite -> Moyenne` -> `dead_woods_chimes_solved`), panneau (`x = 1515`, `bridge_sign`), Pont Suspendu Est (`x = 1695`, portail `x = 1915` -> `SummitStation.tscn`).
   - **L'Ascension & La Gare du Col** : `PLAYABLE_MIN = (-2360, 114)`, `PLAYABLE_MAX = (2260, 430)`, `DEFAULT_SPAWN = (-2160, 260)`, `HORIZON_WORLD_Y = 54` (~38 % ciel bleu-ardoise + pics alpins), retour Ouest (`x = -2280` -> `DeadWoods.tscn`), plaque d'altitude (`x = -1550`, `summit_sign`), Gare du Col (`x = -80`, grande horloge `23:42` -> `StationWaitingRoom.tscn` [`station_board`, `station_last_note` H/F, `seen_station_echo`]), wagon figé (`x = 230`), Terrasse du Socle (`x >= 1340`), bassin d'eau calme à reflet net (`x = 1590`) & socle (`x = 1795`, sauvegarde `PEDESTAL_SAVE_POS = (1660, 268)`), cinématique de révélation (`seen_summit_revelation`), choix terminal & **2 fins** (`ending_dawn_seen` / `ending_eternal_night_seen`) -> `EndingCredits.tscn`.
-- **Compatibilité Windows & partage** :
-  - Polices Windows en fallback (`Cascadia Mono`, `Consolas`, `Courier New`), chargement tolérant de `ambient.ogg`, et `.godot/global_script_class_cache.cfg` conservé dans le dépôt.
+- **Compatibilité Windows, exports `.pck` & partage** :
+  - Polices Windows en fallback (`Cascadia Mono`, `Consolas`, `Courier New`), et `.godot/global_script_class_cache.cfg` conservé dans le dépôt.
+  - **Piège `.pck` exporté (résolu)** : dans un binaire Godot 4 exporté, les ressources importées (`ambient.ogg`, `.wav`) existent via `ResourceLoader.exists()` (et non `FileAccess.file_exists()`). `GameState.gd` et `AudioManager.gd` vérifient donc systématiquement `ResourceLoader.exists()` en priorité avant tout repli `FileAccess`.
+  - **NSIS 64-bit sur Fedora (`mingw64-nsis`)** : `tools/build_installers.sh` gère automatiquement l'initialisation `NSISDIR` lorsque `zlib-x86-unicode` est absent pour compiler un véritable installateur natif `amd64-unicode`.
 - **Glow (`WorldEnvironment`)** : `BG_CANVAS`, `hdr_2d = true`, seuil `glow_hdr_threshold = 1.02` piloté dynamiquement par `GameState.glow_mode` (`off` / `subtle` / `intense`).
 
-## 4. Flux de jeu actuel & Prochaine étape à la reprise
-- **Jeu complet jouable de bout en bout (6 biomes, 2 fins)** :
-  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23:42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
-- **Prochaine étape** : test en jeu (audio/SFX & manette), fusion dans `main` et génération de l'export Windows `v1.0` (`olbi-windows.zip`).
+## 4. Flux de jeu actuel & État v1.0
+- **Jeu complet `v1.0` jouable et distribuable (6 biomes, 2 fins, manette, audio/SFX, installateurs Linux & Windows)** :
+  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23h42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
+- **Installateurs locaux (`dist/`, non trackés Git)** : `./tools/build_installers.sh --all` génère `dist/OLBI-v1.0-Linux-Installer.sh` (~42 Mo) et `dist/OLBI-v1.0-Windows-Setup.exe` (~40 Mo, PE32+ x86-64).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`
+- Construire les 2 installateurs `v1.0` : `./tools/build_installers.sh --all`
 - Réindexer & valider sans fenêtre :
   `godot --headless --import --quit --path /home/jerome/Documents/olbi`
-  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte, Carnet, presets graphiques, 2 fins, support manette & intégrité audio/28 SFX — 572 assertions)
+  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte, Carnet, presets graphiques, 2 fins, support manette & intégrité audio/28 SFX — 573 assertions)
 - Dépôt Git privé : `https://github.com/jerome-meyer/olbi` (branche principale `main` + branches thématiques fusionnées en `--no-ff`).

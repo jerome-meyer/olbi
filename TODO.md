@@ -80,4 +80,14 @@
 - [x] Sliders Options `Volume Musique` et `Volume Effets / SFX` branchés en direct sur `AudioServer.set_bus_volume_db()` (`user://settings.cfg`)
 - [x] Intégration complète : pas synchronisés sur `Player.gd` (surface par biome + cadence analogique), puzzles (`ThermalTarget`, `CrystalRelay`, `ResonanceChime`, `LockablePassage`), `EchoSilhouette`, menus/overlays, ducking pendant la révélation Biome 6, tic horloge Fin A et `EndingCredits`
 - [x] Vérification automatisée audio ajoutée à `tests/full_playthrough_test.gd` (intégrité `ambient.ogg`, 3 bus, 28/28 WAV, acoustique par zone, sliders temps réel)
-- [ ] Export Windows `v1.0` (`olbi-windows.zip`) & validation finale sur `main`
+
+### Phase 11 — Export Godot 4 & Installateurs v1.0 Linux + Windows (`feat/packaging-installers`)
+- [x] Export Templates Godot `4.7.2.stable` installés dans `~/.local/share/godot/export_templates/4.7.2.stable/`
+- [x] Logo officiel (`assets/branding/olbi_logo.jpeg`) & générateur `tools/prepare_icons.py` (recadrage carré centré sans déformation -> `assets/icons/olbi_256.png`, `olbi_512.png`, `olbi.ico` 6 tailles + `application/config/icon` dans `project.godot`)
+- [x] `export_presets.cfg` configuré avec `binary_format/embed_pck=true` pour `"Linux"` (`build/linux/OLBI.x86_64`) et `"Windows Desktop"` (`build/windows/OLBI.exe`)
+- [x] Installateur Linux 1-fichier (`packaging/linux/installer_template.sh` + `build_linux_installer.sh`) : `kdialog` (KDE Plasma) → `zenity` → terminal, sans `sudo`, icônes `hicolor`, entrée `.desktop`, rafraîchissement Plasma (`update-desktop-database` + `kbuildsycoca6`), `uninstall.sh`
+- [x] Installateur Windows 64-bit NSIS MUI2 (`packaging/windows/olbi.nsi`) : français, `RequestExecutionLevel user` (`$LOCALAPPDATA\OLBI`), raccourcis Menu Démarrer + Bureau optionnel, désinstalleur `HKCU` + `Uninstall.exe`
+- [x] Orchestrateur unifié `tools/build_installers.sh` (`--linux` / `--windows` / `--all` / menu interactif) + `build/` & `dist/` dans `.gitignore`
+- [x] Génération et validation des 2 installateurs finaux dans `dist/` (`OLBI-v1.0-Linux-Installer.sh` & `OLBI-v1.0-Windows-Setup.exe`)
+- [x] Correctif chargement `ambient.ogg` via `ResourceLoader.exists()` prioritaire en binaire `.pck` exporté + validation directe du binaire `OLBI.x86_64` et des 573 assertions headless
+- [x] Documentation (`README.md`, `CONTEXT.md`, `WORLD.md`, `TODO.md`) synchronisée sur l'état `v1.0` et poussée sur `main`

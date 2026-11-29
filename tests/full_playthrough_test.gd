@@ -736,6 +736,7 @@ func _test_audio_buses_music_and_sfx() -> void:
 		music_file.close()
 	var amb_player: AudioStreamPlayer = GameState.get("_ambient_player") as AudioStreamPlayer
 	_assert(amb_player != null and amb_player.bus == &"Music", "Le lecteur de la piste musicale doit router sur le bus 'Music'")
+	_assert(amb_player != null and amb_player.stream != null and amb_player.playing, "La piste musicale ambient.ogg doit être chargée et en cours de lecture")
 
 	# 2. Bus Master, Music et SFX présents dans AudioServer
 	var master_idx: int = AudioServer.get_bus_index(&"Master")
