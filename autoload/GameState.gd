@@ -15,8 +15,8 @@ const DIALOGUES_JSON_PATH: String = "res://data/dialogues.json"
 const SAVE_FILE_PATH: String = "user://save.json"
 const SETTINGS_FILE_PATH: String = "user://settings.cfg"
 
-const DEFAULT_AMBIENT_DB: float = -18.0
-const INTERIOR_AMBIENT_DB: float = -21.0
+const DEFAULT_AMBIENT_DB: float = -14.5
+const INTERIOR_AMBIENT_DB: float = -17.0
 const INTERIOR_ZONES: PackedStringArray = [
 	"fox_burrow",
 	"rabbit_warren",
@@ -562,21 +562,21 @@ func _setup_ambient_audio() -> void:
 	_ambient_player.volume_db = _compute_ambient_db(current_zone)
 	add_child(_ambient_player)
 
-	if not FileAccess.file_exists(AMBIENT_AUDIO_PATH):
-		return
-
+	# Dans un export Godot (.pck), les ressources importées passent par ResourceLoader.exists()
+	# (FileAccess.file_exists() renvoie false sur le .ogg brut, remplacé par .ogg.import).
 	var stream: AudioStream = null
 	if ResourceLoader.exists(AMBIENT_AUDIO_PATH):
 		stream = ResourceLoader.load(AMBIENT_AUDIO_PATH) as AudioStream
-	if stream == null:
+	if stream == null and FileAccess.file_exists(AMBIENT_AUDIO_PATH):
 		stream = AudioStreamOggVorbis.load_from_file(AMBIENT_AUDIO_PATH)
 	if stream == null:
+		push_warning("GameState: piste musicale introuvable : %s" % AMBIENT_AUDIO_PATH)
 		return
 
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
 	_ambient_player.stream = stream
-	_ambient_player.volume_db = -38.0
+	_ambient_player.volume_db = -34.0
 	_ambient_player.play()
 	_volume_tween = create_tween()
 	_volume_tween.tween_property(_ambient_player, "volume_db", _compute_ambient_db(current_zone), 1.8)
