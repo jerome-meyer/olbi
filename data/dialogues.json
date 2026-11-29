@@ -139,5 +139,22 @@
 	},
 	"dead_woods_bridge_open": {
 		"default": "Le givre a cédé : les planches et les câbles du pont oscillent au-dessus du vide.\nAu-delà des bouleaux, les câbles plongent dans le blizzard vers les rails du Col.\nLa dernière ascension attend encore d'être tracée."
+	},
+	"summit_sign": {
+		"default": "Une plaque métallique rongée par le givre au bord des rails.\n« Col de la Vallée — Alt. 1 840 m — Gare terminale. »",
+		"tag_new": "[ inscription conservée ]"
+	},
+	"station_board": {
+		"default": "Le grand panneau des départs, silencieux sous une couche de poussière.\n« 24 décembre — 06h15 — Dernier train avant fermeture hivernale.\nStatut : EN ATTENTE. »",
+		"tag_new": "[ indice conservé ]"
+	},
+	"station_last_note": {
+		"homme": "La dernière page du carnet, glissée sous un caillou près de la porte.\n« J'étais seul sur ce quai à regarder l'horloge approcher minuit.\nJe voulais juste qu'ils restent une nuit de plus. »",
+		"femme": "La dernière page du carnet, glissée sous un caillou près de la porte.\n« J'étais seule sur ce quai à regarder l'horloge approcher minuit.\nJe voulais juste qu'ils restent une nuit de plus. »",
+		"tag_new": "[ dernière page conservée ]"
+	},
+	"revelation_lines": {
+		"homme": "Dans l'eau calme du bassin, ton reflet est net pour la première fois : la même silhouette, la même lanterne de verre prise dans la galerie.\nIl n'y a jamais eu de Veilleur au Col — c'est toi qui es monté ici à 23h42, incapable de les laisser partir au matin.\nLe souffle du mécanisme a tout figé sous le givre, jusqu'à ton propre souvenir... mais la flamme est toujours entre tes mains.",
+		"femme": "Dans l'eau calme du bassin, ton reflet est net pour la première fois : la même silhouette, la même lanterne de verre prise dans la galerie.\nIl n'y a jamais eu de Veilleur au Col — c'est toi qui es montée ici à 23h42, incapable de les laisser partir au matin.\nLe souffle du mécanisme a tout figé sous le givre, jusqu'à ton propre souvenir... mais la flamme est toujours entre tes mains."
 	}
 }

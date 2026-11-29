@@ -277,6 +277,16 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 240.0) / 480.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
 				_mm_plot(rows, 7, 6, "v")  # Descente vers le Bois Mort
+			"summit_station":
+				px_norm = clampf((p.x + 2360.0) / 4620.0, 0.0, 1.0)
+				py_norm = clampf((p.y - 114.0) / 316.0, 0.0, 1.0)
+				_mm_plot(rows, 0, 3, "<")  # Retour Ouest vers le Bois Mort
+				_mm_plot(rows, 7, 1, "+")  # Salle d'attente de la Gare
+				_mm_plot(rows, 12, 3, "o") # Bassin d'eau calme & Socle
+			"station_waiting_room":
+				px_norm = clampf((p.x + 250.0) / 500.0, 0.0, 1.0)
+				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
+				_mm_plot(rows, 7, 6, "v")  # Sortie sur le quai
 			_:
 				px_norm = clampf((p.x + 260.0) / 520.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 160.0) / 340.0, 0.0, 1.0)
@@ -318,7 +328,7 @@ func _lock_glyph(flag_id: String, horizontal: bool) -> String:
 
 func _refresh_map_text() -> void:
 	var n_dead: String = _biome_box_label("dead_woods", "Bois Mort")
-	var n_col: String = _biome_box_label("col_station", "Gare du Col")
+	var n_col: String = _biome_box_label("summit_station", "Gare du Col")
 	var n_forest: String = _biome_box_label("forest", "Forêt Givre")
 	var n_hamlet: String = _biome_box_label("hamlet", "Le Hameau")
 	var n_lake: String = _biome_box_label("mirror_lake", "Lac Miroir")

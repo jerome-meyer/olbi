@@ -10,7 +10,7 @@ const BIOME_ORDER: PackedStringArray = [
 	"mirror_lake",
 	"crystal_caves",
 	"dead_woods",
-	"col_station"
+	"summit_station"
 ]
 
 static var _cache: Dictionary = {}
@@ -49,8 +49,10 @@ static func get_biome_display_name(zone_id: String) -> String:
 			return "Bois Mort & Vieux Clocher"
 		"bell_tower_sanctuary", "bird_sanctuary":
 			return "Sanctuaire des Oiseaux"
-		"col_station":
+		"summit_station", "col_station":
 			return "L'Ascension & La Gare du Col"
+		"station_waiting_room":
+			return "Salle d'Attente de la Gare"
 		_:
 			return "Vallée d'Hiver"
 
@@ -67,8 +69,8 @@ static func get_parent_biome(zone_id: String) -> String:
 			return "crystal_caves"
 		"dead_woods", "bell_tower_sanctuary", "bird_sanctuary":
 			return "dead_woods"
-		"col_station":
-			return "col_station"
+		"summit_station", "station_waiting_room", "col_station":
+			return "summit_station"
 		_:
 			return "forest"
 
@@ -247,39 +249,41 @@ static func _ensure_profiles() -> void:
 		}
 	}
 
-	# 6. L'ASCENSION & LA GARE DU COL (Sommet — Finale)
-	_cache["col_station"] = {
-		"id": "col_station",
+	# 6. L'ASCENSION & LA GARE DU COL (Sommet — Finale : haute montagne bleu-ardoise #060a16 -> #141c30, blizzard maîtrisé)
+	var summit_profile: Dictionary = {
+		"id": "summit_station",
 		"name": "L'Ascension & La Gare du Col",
 		"sky_mode": "blizzard",
 		"palette": {
-			"bg": Color(0.022, 0.032, 0.064, 1.0),
-			"aurora_lo": Color(0.090, 0.145, 0.245, 1.0),
-			"aurora_hi": Color(0.145, 0.195, 0.315, 1.0),
-			"aurora_a": Color(0.550, 0.720, 0.940, 1.0),
-			"aurora_b": Color(0.720, 0.820, 0.980, 1.0),
-			"ridge_far": Color(0.320, 0.415, 0.585, 1.0),
-			"ridge_mid": Color(0.235, 0.325, 0.485, 1.0),
-			"ground_valley": Color(0.485, 0.585, 0.745, 1.0),
-			"ground_mid": Color(0.755, 0.835, 0.945, 1.0),
-			"ground_crest": Color(0.985, 0.992, 1.000, 1.0),
-			"trail": Color(0.335, 0.390, 0.505, 1.0), # quais & rails enneigés
-			"tree_dark": Color(0.130, 0.220, 0.285, 1.0),
-			"tree_mid": Color(0.230, 0.340, 0.425, 1.0),
-			"tree_snow": Color(0.910, 0.955, 1.000, 1.0),
-			"fog": Color(0.450, 0.560, 0.730, 1.0),
-			"ambient_tint": Color(0.88, 0.94, 1.0, 1.0)
+			"bg": Color(0.024, 0.039, 0.086, 1.0), # #060a16 haute montagne nocturne
+			"aurora_lo": Color(0.055, 0.086, 0.155, 1.0),
+			"aurora_hi": Color(0.078, 0.110, 0.188, 1.0), # #141c30 nuages d'altitude
+			"aurora_a": Color(0.245, 0.340, 0.505, 1.0),  # voile nuageux bleu-ardoise
+			"aurora_b": Color(0.320, 0.425, 0.610, 1.0),
+			"ridge_far": Color(0.210, 0.285, 0.435, 1.0), # pics alpins acérés
+			"ridge_mid": Color(0.145, 0.210, 0.340, 1.0),
+			"ground_valley": Color(0.105, 0.150, 0.245, 1.0), # neige calme faible densité
+			"ground_mid": Color(0.165, 0.225, 0.350, 1.0),
+			"ground_crest": Color(0.255, 0.335, 0.485, 1.0),
+			"trail": Color(0.230, 0.265, 0.345, 1.0), # quais & rails ferrés
+			"tree_dark": Color(0.120, 0.185, 0.265, 1.0),
+			"tree_mid": Color(0.205, 0.285, 0.390, 1.0),
+			"tree_snow": Color(0.760, 0.840, 0.945, 1.0),
+			"fog": Color(0.220, 0.305, 0.445, 1.0),
+			"ambient_tint": Color(0.84, 0.90, 1.0, 1.0)
 		},
 		"weather": {
 			"type": "blizzard",
-			"count": 280,
-			"wind_base": 4.20,
-			"speed_scale": 1.85,
-			"c0": Color(0.58, 0.68, 0.86, 0.82),
-			"c1": Color(0.82, 0.89, 0.98, 0.92),
-			"c2": Color(0.98, 0.99, 1.00, 0.98)
+			"count": 118,
+			"wind_base": 3.15,
+			"speed_scale": 1.25,
+			"c0": Color(0.46, 0.56, 0.74, 0.72),
+			"c1": Color(0.72, 0.82, 0.94, 0.84),
+			"c2": Color(0.92, 0.96, 1.00, 0.92)
 		}
 	}
+	_cache["summit_station"] = summit_profile
+	_cache["col_station"] = summit_profile
 
 
 static func render_sky_backdrop(
@@ -404,9 +408,16 @@ static func render_sky_backdrop(
 
 	for x: int in range(c_count):
 		var wx_p: float = float(x) + par_x
-		var ridge_scale: float = 0.45 if sky_mode == "misty_lake" else 1.0
-		var ridge_far_y: int = horizon_row - 2 - int(round((2.6 + sin(wx_p * 0.040) * 2.0 + cos(wx_p * 0.095 + 0.7) * 1.1) * ridge_scale))
-		var ridge_mid_y: int = horizon_row - 1 - int(round((1.1 + sin(wx_p * 0.062 + 2.0) * 0.9) * ridge_scale))
+		var ridge_scale: float = 0.45 if sky_mode == "misty_lake" else (1.55 if sky_mode == "blizzard" else 1.0)
+		var ridge_far_y: int
+		if sky_mode == "blizzard":
+			# Pics alpins acérés de haute montagne découpés sur le ciel sombre
+			var peak_a: float = absf(sin(wx_p * 0.055 + 0.3)) * 5.2
+			var peak_b: float = absf(cos(wx_p * 0.118 + 1.1)) * 2.8
+			ridge_far_y = horizon_row - 2 - int(round(2.4 + peak_a + peak_b))
+		else:
+			ridge_far_y = horizon_row - 2 - int(round((2.6 + sin(wx_p * 0.040) * 2.0 + cos(wx_p * 0.095 + 0.7) * 1.1) * ridge_scale))
+		var ridge_mid_y: int = horizon_row - 1 - int(round((1.1 + sin(wx_p * 0.062 + 2.0) * 0.9) * minf(1.2, ridge_scale)))
 
 		var wave: float = sin(wx_p * 0.036 + sim_time * 0.07 * speed_mult) * 2.4 + cos(wx_p * 0.070 - sim_time * 0.04 * speed_mult) * 1.4
 		var band_y: float = aurora_center + wave
@@ -435,7 +446,12 @@ static func render_sky_backdrop(
 
 		if ridge_far_y >= 0 and ridge_far_y < sky_rows:
 			var df: int = ridge_far_y * c_count + x
-			canvas.chars[df] = 95 if ((x + origin_cx) & 1) == 0 else 45
+			if sky_mode == "blizzard":
+				var slope_next: float = absf(sin((wx_p + 1.0) * 0.055 + 0.3)) * 5.2 + absf(cos((wx_p + 1.0) * 0.118 + 1.1)) * 2.8
+				var slope_curr: float = absf(sin(wx_p * 0.055 + 0.3)) * 5.2 + absf(cos(wx_p * 0.118 + 1.1)) * 2.8
+				canvas.chars[df] = 47 if slope_next > slope_curr + 0.08 else (92 if slope_next < slope_curr - 0.08 else 94) # / \ ^
+			else:
+				canvas.chars[df] = 95 if ((x + origin_cx) & 1) == 0 else 45
 			canvas.fg[df] = ridge_far_col
 		if ridge_mid_y >= 0 and ridge_mid_y < sky_rows and ((x + origin_cx) % 4) == 0:
 			var dm: int = ridge_mid_y * c_count + x

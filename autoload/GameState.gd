@@ -25,7 +25,8 @@ const INTERIOR_ZONES: PackedStringArray = [
 	"beaver_lodge",
 	"ermine_hollow",
 	"bell_tower_sanctuary",
-	"bird_sanctuary"
+	"bird_sanctuary",
+	"station_waiting_room"
 ]
 
 const ZONE_SCENE_PATHS: Dictionary = {
@@ -40,7 +41,9 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"crystal_caves": "res://scenes/CrystalCaves.tscn",
 	"ermine_hollow": "res://scenes/ErmineHollow.tscn",
 	"dead_woods": "res://scenes/DeadWoods.tscn",
-	"bell_tower_sanctuary": "res://scenes/BellTowerSanctuary.tscn"
+	"bell_tower_sanctuary": "res://scenes/BellTowerSanctuary.tscn",
+	"summit_station": "res://scenes/SummitStation.tscn",
+	"station_waiting_room": "res://scenes/StationWaitingRoom.tscn"
 }
 
 const CLUE_TITLES: Dictionary = {
@@ -63,7 +66,10 @@ const CLUE_TITLES: Dictionary = {
 	"sawmill_note": "Feuille du 23 déc., 23h35 (Scierie gelée)",
 	"sanctuary_nest_pages": "Pages arrachées d'un carnet (Sanctuaire des oiseaux)",
 	"sanctuary_bellkeeper_note": "Cahier du sonneur de cloches (Sanctuaire des oiseaux)",
-	"bridge_sign": "Panneau du Pont Suspendu (Vers la Gare du Col)"
+	"bridge_sign": "Panneau du Pont Suspendu (Vers la Gare du Col)",
+	"summit_sign": "Plaque d'altitude 1 840 m (Col de la Vallée)",
+	"station_board": "Panneau des départs 06h15 (Gare du Col)",
+	"station_last_note": "Dernière page du carnet (Salle d'attente du Col)"
 }
 
 const ITEM_LABELS: Dictionary = {
@@ -91,6 +97,7 @@ var pending_spawn_position: Vector2 = Vector2.ZERO
 var is_dialogue_open: bool = false
 var is_cinematic_active: bool = false
 var is_overlay_open: bool = false
+var active_ending_id: String = "" # "dawn" | "eternal_night"
 
 # --- Options graphiques & audio (sauvegardées dans user://settings.cfg) ---
 var ascii_density: String = "standard" # "fine" | "standard" | "retro"
@@ -338,14 +345,15 @@ func has_save_file() -> bool:
 	return FileAccess.file_exists(SAVE_FILE_PATH)
 
 
-func save_game() -> void:
+func save_game(capture_player_pos: bool = true) -> void:
 	if current_zone == "menu" or current_zone.is_empty():
 		return
 
 	# Capture la position courante du joueur si disponible dans la scène active
-	var player_node: Node = get_tree().get_first_node_in_group("player")
-	if player_node is Node2D:
-		last_player_pos = (player_node as Node2D).global_position
+	if capture_player_pos:
+		var player_node: Node = get_tree().get_first_node_in_group("player")
+		if player_node is Node2D:
+			last_player_pos = (player_node as Node2D).global_position
 
 	var ret_serialized: Dictionary = {}
 	for k: Variant in return_positions.keys():
@@ -372,6 +380,17 @@ func save_game() -> void:
 		return
 	f.store_string(JSON.stringify(payload, "\t"))
 	f.close()
+
+
+func record_ending_unlocked(flag_id: String, preserve_scene: String, preserve_zone: String, preserve_pos: Vector2) -> void:
+	if flag_id.is_empty():
+		return
+	flags[flag_id] = true
+	current_zone = preserve_zone
+	last_scene_path = preserve_scene
+	last_player_pos = preserve_pos
+	flag_changed.emit(flag_id, true)
+	save_game(false)
 
 
 func load_game() -> bool:
