@@ -1,0 +1,50 @@
+# WORLD.md — Architecture Narrative & 6 Biomes « La Nuit de 23h42 » (OLBI)
+
+## 1. Vision & Ambition (Jeu d'exploration & énigmes de 1h30 à 2h)
+**OLBI** est un voyage contemplatif, mélancolique et silencieux en Pure-ASCII TrueColor, sans horreur ni violence : personne ne s'est battu, la vallée s'est simplement figée dans une nuit hivernale éternelle. Le monde forme un **réseau non linéaire de 6 biomes visuellement très distincts**, reliés par des passages naturels et des énigmes environnementales organiques (sans aucun texte d'aide ni marqueur de quête).
+
+## 2. Le Scénario — « La Nuit de 23h42 » & Progression Lente
+### La Vérité (indécelable avant le Biome 6)
+Le **23 décembre à 23h42**, incapable d'accepter le départ définitif des derniers habitants de la vallée par le train unique du **24 décembre à 06h15**, le protagoniste a activé un ancien mécanisme de lanterne à **La Gare du Col** pour figer cette nuit d'hiver pour toujours. L'accident a doucement effacé toute présence humaine, laissant les feux allumés, les horloges arrêtées à `23:42`, les animaux vivants et le protagoniste amnésique dans la forêt, sa lanterne encore à la main.
+
+### Courbe de révélation lente et continue
+1. **Biome 1 (`Forêt de Givre`)** — *Le doute pur* : ne révèle presque rien. Solitude paisible, une lanterne qui attend, une écharpe familière et une note du 23 décembre. Le joueur réalise seulement qu'il y avait des gens ici récemment.
+2. **Biomes 2 & 3 (`Le Hameau Endormi`, `Le Lac Miroir & Marais Gelés`)** — *L'enquête & la fausse piste* : maisons encore tièdes, montre figée à `23h42`, billet du 24 décembre, premiers Échos instables dans la brume. Les fragments parlent d'un **« Veilleur »** ou d'une **« lueur descendue du Col »** : le joueur croit enquêter sur une présence extérieure.
+3. **Biomes 4 & 5 (`Les Grottes de Cristal`, `Le Bois Mort & Vieux Clocher`)** — *Le mécanisme de la nuit figée* : vieux rails souterrains, cristaux résonants, carnet déchiré dans le sanctuaire d'oiseaux. On comprend *comment* la nuit a été figée, pourquoi les animaux n'ont pas disparu (ils n'appartiennent pas au bruit humain), et que la clé du mécanisme est liée au feu/chaleur qui réveille le givre.
+4. **Biome 6 (`L'Ascension & La Gare du Col`)** — *La révélation & les 2 fins* : blizzard, quai enneigé, traces formant une boucle vers la Forêt de Givre, unique bassin d'eau claire du jeu (seul reflet intact) et dernier carnet accordé Homme/Femme. Le joueur comprend que ses micro-anomalies (neige ralentie de ~35 % autour de sa flamme, lanternes vacillantes, animaux qui se figent) sont la signature même de la nuit de 23h42 — **il est l'origine du Silence**.
+   - **Fin A (Éteindre la lanterne)** : accepter l'adieu, laisser le givre fondre et l'aube du 24 décembre se lever.
+   - **Fin B (Garder la lanterne allumée)** : préserver pour toujours cette nuit paisible et figée, seul avec les animaux et les feux tièdes.
+
+### Les 3 règles anti-spoil non négociables
+- **Fausse piste solide** (« Le Veilleur » / lueur du Col) jusqu'au Biome 5.
+- **Micro-anomalies déguisées en direction artistique** dès la minute 1, jamais expliquées avant le Biome 6.
+- **Zéro miroir intact** dans les Biomes 1 à 5 (fenêtres givrées, glace trouble ou reflétant uniquement le ciel) ; seul le bassin d'eau calme du Biome 6 montre le vrai reflet.
+
+## 3. Réseau des 6 Biomes interconnectés
+
+```text
+         [5. Bois Mort & Vieux Clocher] ───────> [6. L'Ascension & La Gare du Col]
+                       │                                        ▲
+                       │ (NO)                                   │ (rails / accès)
+                       ▼                                        │
+         [1. Forêt de Givre] ◄──────────────► [2. Le Hameau Endormi]
+              (Hub central)          (Est)             │
+                       │                               │ (puits / galerie)
+                       │ (Sud)                         ▼
+                       ▼                      [4. Les Grottes de Cristal]
+         [3. Lac Miroir & Marais Gelés] ◄──────────────┘
+```
+
+| # | Biome | Statut | `sky_mode` & Identité visuelle | Lieux, Habitats & Énigmes |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **Forêt de Givre** *(Hub central)* | **Jouable** (`Forest`, `FoxBurrow`) | `night_aurora` — Horizon bas 37 %, lune, sapins aérés, neige lente | Tanière du renard (`fox_scarf`, `fox_note`), lanterne du sentier, micro-cinématique de réveil, passage Est (Hameau) actif ; Sud (Lac) & NO (Bois Mort) à relier. |
+| **2** | **Le Hameau Endormi** *(Est)* | **Base jouable** (`Hamlet`, `RabbitWarren`, `HamletHouse`) | `night_aurora` — Horizon bas 37 %, aurore boréale, crêtes, 3 chalets enneigés | **Terrier des lapins** (`rabbit_watch`, `rabbit_ticket`), **Chalet Silencieux** (`hamlet_table`, `hamlet_diary`, horloge `23:42`, fenêtre givrée) ; énigme `ThermalTarget` vers les Grottes à ajouter. |
+| **3** | **Le Lac Miroir & Marais Gelés** *(Sud)* | **À construire** | `misty_lake` — Horizon bas, glace reflétant ciel/étoiles, brouillard bas | **Hutte de castors**, pontons brisés, premiers **Échos** (`EchoSilhouette`), passage gelé vers les Grottes. |
+| **4** | **Les Grottes de Cristal** *(Sous-sol)* | **À construire** | `cave_ceiling` — Zéro ciel, voûte rocheuse + stalactites, bioluminescence cyan/émeraude, spores | Obscurité profonde, vieux rails miniers menant vers le Col, énigmes thermiques sur mécanismes givrés (`ThermalTarget` + `LockablePassage`). |
+| **5** | **Le Bois Mort & Vieux Clocher** *(Nord-Ouest)* | **À construire** | `dead_woods` — Bouleaux nus pâles, vent fort, cendres/brume glacée | Scierie gelée, **Sanctuaire d'oiseaux / hiboux** (nid de pages de carnet), énigme sonore/visuelle des cloches déverrouillant le Col. |
+| **6** | **L'Ascension & La Gare du Col** *(Sommet — Finale)* | **À construire** | `blizzard` — Blizzard oblique intense, rails enneigés, quai désert | Horloge `23:42`, boucle de traces de pas, bassin d'eau calme (unique reflet intact), révélation finale et **2 fins**. |
+
+## 4. Indices narratifs déjà implémentés (`data/dialogues.json`)
+- **Biome 1 — Tanière du renard** : `fox_scarf` (écharpe sombre familière), `fox_note` (note du 23 décembre), `fox_observe`.
+- **Biome 2 — Terrier des lapins** : `rabbit_watch` (montre figée à `23h42`), `rabbit_ticket` (billet du 24 décembre `06h15`), `rabbit_observe`.
+- **Biome 2 — Chalet Silencieux** : `hamlet_table` (soupe encore tiède), `hamlet_diary` (fausse piste du « Veilleur » descendu du Col), `hamlet_clock` (`23:42`), `hamlet_window` (vitre givrée opaque), `hamlet_closed_door`.
