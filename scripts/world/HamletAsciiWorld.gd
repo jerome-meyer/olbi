@@ -58,6 +58,7 @@ var _breath_puffs: Array[Dictionary] = []
 var _footprints: Array[Dictionary] = []
 var _braziers: Array[ThermalTarget] = []
 var _workshop_passage: LockablePassage = null
+var _workshop_visual_unlocked: bool = false
 var _main_road: PackedVector2Array = PackedVector2Array()
 var _warren_branch: PackedVector2Array = PackedVector2Array()
 
@@ -666,6 +667,7 @@ func _create_portals_and_colliders() -> void:
 		_braziers.append(target)
 		_add_circle_collider(b_pos, 12.0)
 
+	_workshop_visual_unlocked = _is_workshop_unlocked()
 	_sync_workshop_unlock_state(false)
 
 
@@ -682,23 +684,69 @@ func _sync_workshop_unlock_state(show_feedback: bool) -> void:
 	var all_melted: bool = melted_count >= BRAZIER_DEFS.size()
 	if all_melted and not GameState.has_flag(WORKSHOP_UNLOCK_FLAG):
 		GameState.set_flag(WORKSHOP_UNLOCK_FLAG, true)
-		if _workshop_passage != null:
-			_workshop_passage.set_prompt_text("[E] Entrer")
-		if show_feedback and _thought_overlay != null:
-			_thought_overlay.show_thought(
-				"« Un déclic sourd résonne vers l'est… Le givre vient de lâcher la porte de l'atelier. »",
-				5.0
-			)
+		if show_feedback and not GameState.has_flag("cinematic_hamlet_workshop_unlock_seen"):
+			_play_workshop_unlock_cinematic()
+		else:
+			_reveal_workshop_thaw(false)
 		return
 
+	if _is_workshop_unlocked():
+		_workshop_visual_unlocked = true
 	if _workshop_passage != null:
-		_workshop_passage.set_prompt_text("[E] Entrer" if _is_workshop_unlocked() else "[E]")
+		_workshop_passage.set_prompt_text("[E] Entrer" if _workshop_visual_unlocked else "[E]")
 
 	if show_feedback and melted_count == 1 and _thought_overlay != null:
 		_thought_overlay.show_thought(
 			"« La flamme reprend dans le brasero… Une vieille conduite craque doucement sous la neige. »",
 			4.6
 		)
+
+
+func _play_workshop_unlock_cinematic() -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+
+	var vp_size: Vector2 = get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		vp_size = Vector2(1280.0, 720.0)
+	var start_cam: Vector2 = _camera.get_screen_center_position() if _camera != null else _player.global_position
+	var ws_pos: Vector2 = CHALET_DEFS[2]["pos"] as Vector2
+	var cam_target: Vector2 = Vector2(ws_pos.x, ws_pos.y + 42.0)
+	if _camera != null:
+		var half_w: float = vp_size.x * 0.5
+		var half_h: float = vp_size.y * 0.5
+		cam_target.x = clampf(cam_target.x, float(_camera.limit_left) + half_w, float(_camera.limit_right) - half_w)
+		cam_target.y = clampf(cam_target.y, float(_camera.limit_top) + half_h, float(_camera.limit_bottom) - half_h)
+
+	var steps: Array[Dictionary] = [
+		{"type": "pan", "target": cam_target, "duration": 0.70},
+		{"type": "call", "callable": Callable(self, "_reveal_workshop_thaw").bind(true)},
+		{"type": "wait", "duration": 0.65},
+		{"type": "pan", "target": start_cam, "duration": 0.65}
+	]
+	CinematicManager.play_sequence("hamlet_workshop_unlock", start_cam, steps, "cinematic_hamlet_workshop_unlock_seen")
+
+
+func _reveal_workshop_thaw(with_particles: bool) -> void:
+	_workshop_visual_unlocked = true
+	if _workshop_passage != null:
+		_workshop_passage.set_prompt_text("[E] Entrer")
+	if not with_particles:
+		return
+
+	var ws_pos: Vector2 = CHALET_DEFS[2]["pos"] as Vector2
+	var frost_codes: PackedInt32Array = PackedInt32Array([42, 126, 46, 39])
+	for i: int in range(24):
+		_brazier_sparks.append({
+			"x": ws_pos.x + randf_range(-28.0, 28.0),
+			"y": ws_pos.y - randf_range(4.0, 44.0),
+			"vx": randf_range(-24.0, 24.0),
+			"vy": randf_range(-28.0, 14.0),
+			"age": 0.0,
+			"life": randf_range(0.65, 1.35),
+			"code": frost_codes[randi_range(0, frost_codes.size() - 1)],
+			"is_thaw": true
+		})
 
 
 func _on_brazier_melted(_flag_id: String) -> void:
@@ -848,7 +896,7 @@ func _update_particles(dt: float) -> void:
 		vp_size = Vector2(1280.0, 720.0)
 	var cam_center: Vector2 = _player.visual_position
 	if _camera != null:
-		cam_center = _camera.get_screen_center_position()
+		cam_center = CinematicManager.get_camera_position(_camera.get_screen_center_position())
 		if _has_last_cam:
 			var diff: Vector2 = cam_center - _last_cam_pos
 			cam_delta_cells = Vector2(diff.x / _canvas.cell_w, diff.y / _canvas.cell_h)
@@ -1193,7 +1241,7 @@ func _draw_snow_ground(
 		if c_kind == "house":
 			boost = 0.95
 		elif c_kind == "workshop":
-			boost = 0.92 if _is_workshop_unlocked() else 0.36
+			boost = 0.92 if _workshop_visual_unlocked else 0.36
 		_apply_ground_radial_light(
 			origin_cx, origin_cy, x_start, x_end, y_start, y_end, base_src_x,
 			c_pos.x / _canvas.cell_w, (c_pos.y + 18.0) / _canvas.cell_h,
@@ -1570,7 +1618,7 @@ func _draw_chalet(chalet_idx: int, origin_cx: int, origin_cy: int) -> void:
 	var c_def: Dictionary = CHALET_DEFS[chalet_idx]
 	var c_pos: Vector2 = c_def["pos"] as Vector2
 	var c_kind: String = str(c_def["kind"])
-	var is_open: bool = (c_kind == "house") or (c_kind == "workshop" and _is_workshop_unlocked())
+	var is_open: bool = (c_kind == "house") or (c_kind == "workshop" and _workshop_visual_unlocked)
 	var is_frozen_workshop: bool = (c_kind == "workshop" and not is_open)
 	var cx: int = int(round(c_pos.x / _canvas.cell_w)) - origin_cx
 	var base_y: int = int(round(c_pos.y / _canvas.cell_h)) - origin_cy
