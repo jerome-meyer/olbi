@@ -1,0 +1,5 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("JetBrains Mono", "Cascadia Mono", "Consolas", "Fira Code", "Hack", "DejaVu Sans Mono", "Courier New", "monospace")
+subpixel_positioning = 0
