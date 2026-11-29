@@ -1,0 +1,236 @@
+extends Control
+
+## Menu principal Neo-ASCII : [ CONTINUER ] (si sauvegarde), [ NOUVELLE PARTIE ] (Homme/Femme), [ OPTIONS ], [ QUITTER ].
+
+const TITLE_ART: String = """   ██████╗ ██╗     ██████╗ ██╗
+  ██╔═══██╗██║     ██╔══██╗██║
+  ██║   ██║██║     ██████╔╝██║
+  ██║   ██║██║     ██╔══██╗██║
+  ╚██████╔╝███████╗██████╔╝██║
+   ╚═════╝ ╚══════╝╚═════╝ ╚═╝"""
+
+const GENDERS: Array[String] = ["homme", "femme"]
+const GENDER_LABELS: Array[String] = ["HOMME", "FEMME"]
+
+var _mode: String = "main" # "main" | "gender"
+var _main_actions: Array[Dictionary] = []
+var _selected_index: int = 0
+var _gender_index: int = 0
+var _pulse_time: float = 0.0
+var _launched: bool = false
+
+var _prompt_label: Label = null
+var _main_menu_box: VBoxContainer = null
+var _choice_row: HBoxContainer = null
+var _main_buttons: Array[Button] = []
+var _gender_buttons: Array[Button] = []
+
+
+func _ready() -> void:
+	GameState.set_current_zone("menu")
+	_gender_index = 0 if GameState.player_gender == "homme" else 1
+	_setup_ui()
+	_apply_live_settings()
+	if not GameState.settings_changed.is_connected(_apply_live_settings):
+		GameState.settings_changed.connect(_apply_live_settings)
+	_refresh_view()
+
+
+func _exit_tree() -> void:
+	if GameState.settings_changed.is_connected(_apply_live_settings):
+		GameState.settings_changed.disconnect(_apply_live_settings)
+
+
+func _apply_live_settings() -> void:
+	var bg: ColorRect = $Background
+	if bg != null:
+		bg.color = GameState.resolve_bg_color(Color(0.024, 0.039, 0.075, 1.0))
+	var we: WorldEnvironment = $WorldEnvironment
+	if we != null and we.environment != null:
+		GameState.apply_glow_to_environment(we.environment)
+
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	var pulse: float = 1.0 + sin(_pulse_time * 2.8) * 0.07
+	if _mode == "main":
+		for i: int in range(_main_buttons.size()):
+			var b: Button = _main_buttons[i]
+			b.modulate = Color(1.16 * pulse, 1.30 * pulse, 1.52 * pulse, 1.0) if i == _selected_index else Color.WHITE
+	else:
+		for i: int in range(_gender_buttons.size()):
+			var b: Button = _gender_buttons[i]
+			b.modulate = Color(1.18 * pulse, 1.32 * pulse, 1.56 * pulse, 1.0) if i == _gender_index else Color.WHITE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _launched or SceneManager.is_transitioning or PauseOverlay.is_open():
+		return
+
+	if _mode == "main":
+		if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+			_selected_index = posmod(_selected_index - 1, _main_actions.size())
+			_refresh_main_buttons()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+			_selected_index = posmod(_selected_index + 1, _main_actions.size())
+			_refresh_main_buttons()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			_activate_main_action(_selected_index)
+			get_viewport().set_input_as_handled()
+	else:
+		if event.is_action_pressed("pause"):
+			_mode = "main"
+			_refresh_view()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_left") or event.is_action_pressed("ui_left"):
+			_gender_index = 0
+			_refresh_gender_buttons()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
+			_gender_index = 1
+			_refresh_gender_buttons()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_focus_next"):
+			_gender_index = 1 - _gender_index
+			_refresh_gender_buttons()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			_start_new_game(_gender_index)
+			get_viewport().set_input_as_handled()
+
+
+func _setup_ui() -> void:
+	var vbox: VBoxContainer = $CenterContainer/VBoxContainer
+
+	var title_label: Label = $CenterContainer/VBoxContainer/TitleLabel
+	title_label.text = TITLE_ART
+	AsciiPalette.style_label(title_label, AsciiPalette.LARGE_FONT_SIZE, AsciiPalette.COLD_GLOW_ACCENT)
+
+	var subtitle_label: Label = $CenterContainer/VBoxContainer/SubtitleLabel
+	subtitle_label.text = "·   l a   n u i t   d e   2 3 h 4 2   ·"
+	AsciiPalette.style_label(subtitle_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
+
+	_prompt_label = $CenterContainer/VBoxContainer/PromptLabel
+	AsciiPalette.style_label(_prompt_label, AsciiPalette.DEFAULT_FONT_SIZE, AsciiPalette.COLD_TEXT)
+
+	# Construction de la liste d'actions du menu principal
+	_main_actions.clear()
+	if GameState.has_save_file():
+		_main_actions.append({"id": "continue", "label": "CONTINUER"})
+	_main_actions.append({"id": "new_game", "label": "NOUVELLE PARTIE"})
+	_main_actions.append({"id": "options", "label": "OPTIONS"})
+	_main_actions.append({"id": "quit", "label": "QUITTER"})
+
+	_main_menu_box = VBoxContainer.new()
+	_main_menu_box.name = "MainActionsBox"
+	_main_menu_box.add_theme_constant_override("separation", 12)
+	_main_menu_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(_main_menu_box)
+
+	for i: int in range(_main_actions.size()):
+		var btn: Button = Button.new()
+		btn.flat = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.add_theme_font_override("font", AsciiPalette.get_font())
+		btn.add_theme_font_size_override("font_size", AsciiPalette.DEFAULT_FONT_SIZE + 2)
+		btn.mouse_entered.connect(_on_main_hovered.bind(i))
+		btn.pressed.connect(_activate_main_action.bind(i))
+		_main_menu_box.add_child(btn)
+		_main_buttons.append(btn)
+
+	_choice_row = $CenterContainer/VBoxContainer/ChoiceRow
+	var btn_homme: Button = $CenterContainer/VBoxContainer/ChoiceRow/HommeButton
+	var btn_femme: Button = $CenterContainer/VBoxContainer/ChoiceRow/FemmeButton
+	_gender_buttons = [btn_homme, btn_femme]
+
+	for i: int in range(_gender_buttons.size()):
+		var btn: Button = _gender_buttons[i]
+		btn.flat = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.add_theme_font_override("font", AsciiPalette.get_font())
+		btn.add_theme_font_size_override("font_size", AsciiPalette.LARGE_FONT_SIZE)
+		btn.mouse_entered.connect(_on_gender_hovered.bind(i))
+		btn.pressed.connect(_start_new_game.bind(i))
+
+	var hint_label: Label = $BottomHint
+	hint_label.text = "ZQSD / Flèches : naviguer   ·   E : confirmer   ·   M : carte   ·   Tab : carnet   ·   Échap : options"
+	AsciiPalette.style_label(hint_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
+
+
+func _refresh_view() -> void:
+	var is_main: bool = _mode == "main"
+	_main_menu_box.visible = is_main
+	_choice_row.visible = not is_main
+	_prompt_label.text = "" if is_main else "Qui s'éveille dans la neige ?   (Échap : retour)"
+	_prompt_label.visible = not is_main
+	if is_main:
+		_refresh_main_buttons()
+	else:
+		_refresh_gender_buttons()
+
+
+func _refresh_main_buttons() -> void:
+	for i: int in range(_main_buttons.size()):
+		var btn: Button = _main_buttons[i]
+		var active: bool = i == _selected_index
+		btn.text = ("▸ [  %s  ] ◂" if active else "  [  %s  ]  ") % (_main_actions[i]["label"] as String)
+		var col: Color = AsciiPalette.COLD_TEXT if active else AsciiPalette.COLD_MUTED
+		btn.add_theme_color_override("font_color", col)
+		btn.add_theme_color_override("font_hover_color", AsciiPalette.COLD_TEXT)
+		btn.add_theme_color_override("font_pressed_color", AsciiPalette.COLD_TEXT)
+
+
+func _refresh_gender_buttons() -> void:
+	for i: int in range(_gender_buttons.size()):
+		var btn: Button = _gender_buttons[i]
+		var active: bool = i == _gender_index
+		btn.text = ("▸ [  %s  ] ◂" if active else "  [  %s  ]  ") % GENDER_LABELS[i]
+		var col: Color = AsciiPalette.COLD_TEXT if active else AsciiPalette.COLD_MUTED
+		btn.add_theme_color_override("font_color", col)
+		btn.add_theme_color_override("font_hover_color", AsciiPalette.COLD_TEXT)
+		btn.add_theme_color_override("font_pressed_color", AsciiPalette.COLD_TEXT)
+
+
+func _on_main_hovered(index: int) -> void:
+	if _launched or _mode != "main":
+		return
+	_selected_index = index
+	_refresh_main_buttons()
+
+
+func _on_gender_hovered(index: int) -> void:
+	if _launched or _mode != "gender":
+		return
+	_gender_index = index
+	_refresh_gender_buttons()
+
+
+func _activate_main_action(index: int) -> void:
+	if _launched or SceneManager.is_transitioning:
+		return
+	var action_id: String = _main_actions[index]["id"] as String
+	match action_id:
+		"continue":
+			_launched = true
+			if not GameState.continue_saved_game():
+				_launched = false
+		"new_game":
+			_mode = "gender"
+			_refresh_view()
+		"options":
+			PauseOverlay.open_options_standalone()
+		"quit":
+			get_tree().quit()
+
+
+func _start_new_game(index: int) -> void:
+	if _launched or SceneManager.is_transitioning:
+		return
+	_launched = true
+	GameState.reset_run()
+	GameState.set_player_gender(GENDERS[index])
+	SceneManager.transition_to("res://scenes/IntroCutscene.tscn", "menu", null, 0.6)

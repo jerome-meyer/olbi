@@ -1,0 +1,42 @@
+{
+	"fox_scarf": {
+		"default": "Une écharpe en laine sombre, roulée contre le flanc du renard.\nElle sent encore la fumée de bois... et quelque chose d'étrangement familier.",
+		"tag_new": "[ souvenir conservé ]"
+	},
+	"fox_note": {
+		"default": "« Je laisse la lanterne allumée près du sentier.\nNe rentre pas trop tard, la neige ne s'arrête plus depuis ce matin.\n— 23 décembre »",
+		"tag_new": "[ note conservée ]"
+	},
+	"fox_observe": {
+		"default": "Un renard roulé en boule respire lentement dans les feuilles tièdes.\nSa fourrure sent la résine, la mousse sèche et le calme.\nIl ne semble pas craindre ta présence... du moins dans son sommeil."
+	},
+	"rabbit_watch": {
+		"default": "Une vieille montre à gousset, glissée dans la mousse tiède.\nSes aiguilles sont figées sur 23h42. La vitre est intacte.",
+		"tag_new": "[ indice conservé ]"
+	},
+	"rabbit_ticket": {
+		"default": "Un billet de train froissé, à moitié grignoté sur les bords.\n« Vallée -> Sud — Départ unique : 24 décembre, 06h15. »",
+		"tag_new": "[ indice conservé ]"
+	},
+	"rabbit_observe": {
+		"default": "Deux lapins d'hiver blottis l'un contre l'autre dans la paille tiède.\nLeurs oreilles tressaillent doucement, puis ils se figent un instant\navant de refermer les yeux sur le silence."
+	},
+	"hamlet_table": {
+		"default": "Deux bols encore tièdes, une chaise poussée à la hâte.\nLe feu crépite dans l'âtre, comme si quelqu'un venait de sortir.",
+		"tag_new": "[ indice conservé ]"
+	},
+	"hamlet_diary": {
+		"default": "« 23 déc. — Une lueur étrange clignote là-haut, vers la gare du Col.\nDepuis ce soir, le vent ne fait presque plus de bruit.\nQuelqu'un rôde près des rails... j'espère que le train passera demain. »",
+		"tag_new": "[ fragment conservé ]"
+	},
+	"hamlet_clock": {
+		"default": "Une vieille horloge murale en bois sombre, parfaitement muette.\nLe balancier ne bouge plus. Les aiguilles restent posées sur 23h42."
+	},
+	"hamlet_window": {
+		"default": "Une épaisse fleur de givre opaque recouvre tout le carreau.\nÀ travers la glace, on ne distingue dehors que la neige qui tombe."
+	},
+	"hamlet_closed_door": {
+		"homme": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes.",
+		"femme": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes."
+	}
+}
