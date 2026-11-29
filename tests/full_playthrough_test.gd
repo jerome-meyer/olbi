@@ -107,10 +107,12 @@ func _run_all_tests() -> void:
 	await _test_full_playthrough_puzzles_and_saves()
 	await _test_overlays_genders_and_graphic_presets()
 	await _test_revelation_and_both_endings()
+	await _test_gamepad_support_and_input_helper()
 
 	# Nettoyage final des singletons et restauration de la sauvegarde utilisateur
 	CinematicManager.cancel()
 	ExplorationOverlays.close_overlay()
+	InputHelper.set_using_gamepad(false)
 	_restore_user_files()
 
 	print("\n=================================================================")
@@ -601,3 +603,119 @@ func _test_revelation_and_both_endings() -> void:
 	_assert(GameState.last_player_pos.distance_to(expected_pedestal_pos) < 1.0, "[ CONTINUER ] après Fin B doit toujours recharger devant le socle")
 
 	print("  -> Révélation, Fin A, Fin B, EndingCredits et rechargements [ CONTINUER ] validés.")
+
+
+# =============================================================================
+# 7. SUPPORT MANETTE (INPUT MAP, INPUTHELPER, PROMPTS DYNAMIQUES & VIBRATIONS)
+# =============================================================================
+func _action_has_joy_button(action_name: String, btn_idx: int) -> bool:
+	for ev: InputEvent in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == btn_idx:
+			return true
+	return false
+
+
+func _action_has_joy_axis(action_name: String, axis_idx: int, sign_val: float) -> bool:
+	for ev: InputEvent in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadMotion:
+			var jm: InputEventJoypadMotion = ev as InputEventJoypadMotion
+			if jm.axis == axis_idx and ((sign_val < 0.0 and jm.axis_value < 0.0) or (sign_val > 0.0 and jm.axis_value > 0.0)):
+				return true
+	return false
+
+
+func _action_has_key(action_name: String) -> bool:
+	for ev: InputEvent in InputMap.action_get_events(action_name):
+		if ev is InputEventKey:
+			return true
+	return false
+
+
+func _test_gamepad_support_and_input_helper() -> void:
+	_section("7. Support manette (InputMap, InputHelper, prompts dynamiques & vibrations)")
+
+	var required_actions: Array[String] = [
+		"move_left", "move_right", "move_up", "move_down",
+		"interact", "ui_accept", "ui_cancel", "pause",
+		"toggle_map", "toggle_journal"
+	]
+	for act: String in required_actions:
+		_assert(InputMap.has_action(act), "Action manquante dans InputMap : %s" % act)
+		_assert(_action_has_key(act), "Touche clavier manquante sur l'action : %s" % act)
+		_assert(is_equal_approx(InputMap.action_get_deadzone(act), 0.2), "Deadzone != 0.2 sur %s" % act)
+
+	# Stick gauche + Croix directionnelle
+	_assert(_action_has_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0), "Stick gauche X- manquant sur move_left")
+	_assert(_action_has_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0), "Stick gauche X+ manquant sur move_right")
+	_assert(_action_has_joy_axis("move_up", JOY_AXIS_LEFT_Y, -1.0), "Stick gauche Y- manquant sur move_up")
+	_assert(_action_has_joy_axis("move_down", JOY_AXIS_LEFT_Y, 1.0), "Stick gauche Y+ manquant sur move_down")
+	_assert(_action_has_joy_button("move_left", JOY_BUTTON_DPAD_LEFT), "D-Pad gauche manquant sur move_left")
+	_assert(_action_has_joy_button("move_right", JOY_BUTTON_DPAD_RIGHT), "D-Pad droite manquant sur move_right")
+	_assert(_action_has_joy_button("move_up", JOY_BUTTON_DPAD_UP), "D-Pad haut manquant sur move_up")
+	_assert(_action_has_joy_button("move_down", JOY_BUTTON_DPAD_DOWN), "D-Pad bas manquant sur move_down")
+
+	# Boutons Xbox / SDL (A, B, X, Y, Back/View, Start)
+	_assert(_action_has_joy_button("interact", JOY_BUTTON_A), "Bouton A manquant sur interact")
+	_assert(_action_has_joy_button("ui_accept", JOY_BUTTON_A), "Bouton A manquant sur ui_accept")
+	_assert(_action_has_joy_button("ui_cancel", JOY_BUTTON_B), "Bouton B manquant sur ui_cancel")
+	_assert(_action_has_joy_button("pause", JOY_BUTTON_START), "Bouton Start manquant sur pause")
+	_assert(_action_has_joy_button("toggle_map", JOY_BUTTON_BACK), "Bouton Back/View manquant sur toggle_map")
+	_assert(_action_has_joy_button("toggle_map", JOY_BUTTON_Y), "Bouton Y manquant sur toggle_map")
+	_assert(_action_has_joy_button("toggle_journal", JOY_BUTTON_X), "Bouton X manquant sur toggle_journal")
+
+	# Bascule périphérique + filtre anti-drift (< 0.25 ignoré)
+	InputHelper.set_using_gamepad(false)
+	var drift_ev: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	drift_ev.axis = JOY_AXIS_LEFT_X
+	drift_ev.axis_value = 0.15
+	InputHelper._input(drift_ev)
+	_assert(not InputHelper.is_using_gamepad, "Un micro-drift de stick (0.15) ne doit pas basculer en mode manette")
+
+	var tilt_ev: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	tilt_ev.axis = JOY_AXIS_LEFT_X
+	tilt_ev.axis_value = 0.65
+	InputHelper._input(tilt_ev)
+	_assert(InputHelper.is_using_gamepad, "Un mouvement franc de stick (0.65) doit basculer en mode manette")
+
+	# Vérification get_prompt_label() & format_prompt_text() en mode manette
+	_assert(InputHelper.get_prompt_label("interact") == "[A]", "Prompt interact manette attendu : [A]")
+	_assert(InputHelper.get_prompt_label("ui_cancel") == "[B]", "Prompt ui_cancel manette attendu : [B]")
+	_assert(InputHelper.get_prompt_label("pause") == "[Start]", "Prompt pause manette attendu : [Start]")
+	_assert(InputHelper.get_prompt_label("toggle_map") == "[Y / View]", "Prompt toggle_map manette attendu : [Y / View]")
+	_assert(InputHelper.get_prompt_label("toggle_journal") == "[X]", "Prompt toggle_journal manette attendu : [X]")
+	_assert(InputHelper.format_prompt_text("[E] Entrer") == "[A] Entrer", "format_prompt_text('[E] Entrer') doit devenir '[A] Entrer'")
+
+	# Vérification bascule retour clavier
+	var key_ev: InputEventKey = InputEventKey.new()
+	key_ev.keycode = KEY_E
+	key_ev.pressed = true
+	InputHelper._input(key_ev)
+	_assert(not InputHelper.is_using_gamepad, "Une touche clavier doit rebasculer en mode clavier")
+	_assert(InputHelper.get_prompt_label("interact") == "[E]", "Prompt interact clavier attendu : [E]")
+	_assert(InputHelper.get_prompt_label("ui_cancel") == "[Échap]", "Prompt ui_cancel clavier attendu : [Échap]")
+	_assert(InputHelper.format_prompt_text("[E] Entrer") == "[E] Entrer", "format_prompt_text clavier doit conserver '[E] Entrer'")
+
+	# Option vibrations manette & appels haptiques sans erreur en headless
+	GameState.apply_setting("gamepad_vibration", false)
+	GameState.load_settings()
+	_assert(not GameState.gamepad_vibration, "Option gamepad_vibration=false doit persister dans user://settings.cfg")
+	GameState.apply_setting("gamepad_vibration", true)
+	GameState.load_settings()
+	_assert(GameState.gamepad_vibration, "Option gamepad_vibration=true doit persister dans user://settings.cfg")
+	InputHelper.set_using_gamepad(true)
+	InputHelper.rumble_pulse()
+	InputHelper.rumble_unlock()
+
+	# Vérifie l'adaptation en direct d'InteractPrompt
+	var prompt: InteractPrompt = InteractPrompt.new()
+	prompt.prompt_text = "[E] Descendre"
+	add_child(prompt)
+	await get_tree().process_frame
+	var lbl: Label = prompt.get("_label") as Label
+	_assert(lbl != null and lbl.text == "[A] Descendre", "InteractPrompt doit afficher '[A] Descendre' à la manette")
+	InputHelper.set_using_gamepad(false)
+	_assert(lbl != null and lbl.text == "[E] Descendre", "InteractPrompt doit revenir à '[E] Descendre' au clavier")
+	prompt.queue_free()
+	await get_tree().process_frame
+
+	print("  -> InputMap manette/clavier, anti-drift, prompts dynamiques et vibrations validés.")

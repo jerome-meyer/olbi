@@ -32,6 +32,7 @@ func interact(player: Node) -> void:
 	super.interact(player)
 	swing_timer = 1.65
 	_spawn_resonance_waves(false)
+	InputHelper.rumble_pulse()
 	chime_rung.emit(chime_size, chime_index)
 
 

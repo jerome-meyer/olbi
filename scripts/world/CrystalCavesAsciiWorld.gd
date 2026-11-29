@@ -677,6 +677,7 @@ func _flare_gate_veins() -> void:
 func _shatter_crystal_gate() -> void:
 	_gate_shattering = true
 	_gate_crack_t = 0.0
+	InputHelper.rumble_unlock()
 	_play_crystal_tone(784.0, 196.0, 0.72, -13.0)
 
 	var shard_cols: Array[Color] = [COL_EMERALD, COL_AMBER, COL_CYAN, COL_TURQUOISE]

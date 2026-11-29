@@ -32,6 +32,8 @@ func _ready() -> void:
 	_apply_live_settings()
 	if not GameState.settings_changed.is_connected(_apply_live_settings):
 		GameState.settings_changed.connect(_apply_live_settings)
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
 
 	# Apparition douce
 	var vbox: Control = $CenterContainer/VBoxContainer
@@ -46,6 +48,21 @@ func _exit_tree() -> void:
 	GameState.is_cinematic_active = false
 	if GameState.settings_changed.is_connected(_apply_live_settings):
 		GameState.settings_changed.disconnect(_apply_live_settings)
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_prompt_text()
+
+
+func _refresh_prompt_text() -> void:
+	if _prompt_label == null:
+		return
+	if InputHelper.is_using_gamepad:
+		_prompt_label.text = "[ Appuyez sur A pour revenir au menu ]"
+	else:
+		_prompt_label.text = "[ Appuyez sur Entrée pour revenir au menu ]"
 
 
 func _apply_live_settings() -> void:
@@ -68,7 +85,12 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _can_return or _returning or SceneManager.is_transitioning:
 		return
-	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or event.is_action_pressed("pause"):
+	if (
+		event.is_action_pressed("ui_accept")
+		or event.is_action_pressed("interact")
+		or event.is_action_pressed("ui_cancel")
+		or event.is_action_pressed("pause")
+	):
 		_return_to_main_menu()
 		get_viewport().set_input_as_handled()
 
@@ -119,6 +141,6 @@ func _setup_content() -> void:
 	_credits_label.text = "\nMoteur Pure-ASCII TrueColor  ·  Godot 4\nMerci d'avoir traversé le silence de la vallée.\n"
 	AsciiPalette.style_label(_credits_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
 
-	_prompt_label.text = "[ Appuyez sur Entrée pour revenir au menu ]"
+	_refresh_prompt_text()
 	AsciiPalette.style_label(_prompt_label, AsciiPalette.DEFAULT_FONT_SIZE, AsciiPalette.COLD_TEXT)
 	_prompt_label.modulate.a = 0.0

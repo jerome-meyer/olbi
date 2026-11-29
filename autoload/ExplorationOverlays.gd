@@ -29,6 +29,8 @@ func _ready() -> void:
 		GameState.settings_changed.connect(_update_minimap_visibility)
 	if not GameState.zone_changed.is_connected(_on_zone_changed):
 		GameState.zone_changed.connect(_on_zone_changed)
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
 
 
 func _exit_tree() -> void:
@@ -36,6 +38,27 @@ func _exit_tree() -> void:
 		GameState.settings_changed.disconnect(_update_minimap_visibility)
 	if GameState.zone_changed.is_connected(_on_zone_changed):
 		GameState.zone_changed.disconnect(_on_zone_changed)
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_overlay_hint()
+
+
+func _refresh_overlay_hint() -> void:
+	if _overlay_hint == null or _active_panel.is_empty():
+		return
+	if _active_panel == "map":
+		if InputHelper.is_using_gamepad:
+			_overlay_hint.text = "[*] position   ·   [x] verrouillé   ·   [LB/RB] : Carnet   ·   [Y / B] : fermer"
+		else:
+			_overlay_hint.text = "[*] position actuelle   ·   [x] passage verrouillé   ·   ? inconnu   ·   M / Échap : fermer"
+	else:
+		if InputHelper.is_using_gamepad:
+			_overlay_hint.text = "Stick / D-Pad ↑↓ : parcourir   ·   [LB/RB] : Carte   ·   [X / B] : fermer"
+		else:
+			_overlay_hint.text = "↑ / ↓ : parcourir   ·   Tab / Échap : fermer"
 
 
 func _on_zone_changed(_z: String) -> void:
@@ -48,6 +71,13 @@ func _process(delta: float) -> void:
 	_blink_t += delta
 	if _active_panel == "map":
 		_refresh_map_text()
+	elif _active_panel == "journal" and _overlay_scroll != null:
+		# Défilement analogique doux au stick / D-Pad maintenu dans le Carnet
+		var axis_y: float = Input.get_axis("move_up", "move_down")
+		if absf(axis_y) > 0.25:
+			var step_px: int = int(round(axis_y * 340.0 * minf(delta, 0.05)))
+			if step_px != 0:
+				_overlay_scroll.scroll_vertical = maxi(0, _overlay_scroll.scroll_vertical + step_px)
 	_update_minimap_content()
 
 
@@ -57,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if PauseOverlay.is_open() or GameState.is_cinematic_active or GameState.is_dialogue_open:
 		return
 
-	if event.is_action_pressed("open_map"):
+	if event.is_action_pressed("toggle_map"):
 		if _active_panel == "map":
 			close_overlay()
 		else:
@@ -65,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed("open_journal"):
+	if event.is_action_pressed("toggle_journal"):
 		if _active_panel == "journal":
 			close_overlay()
 		else:
@@ -76,7 +106,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _active_panel.is_empty():
 		return
 
-	if event.is_action_pressed("pause"):
+	# LB / RB bascule instantanément entre la Carte et le Carnet à la manette
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed and (jb.button_index == JOY_BUTTON_LEFT_SHOULDER or jb.button_index == JOY_BUTTON_RIGHT_SHOULDER):
+			open_overlay("journal" if _active_panel == "map" else "map")
+			get_viewport().set_input_as_handled()
+			return
+
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		close_overlay()
 		get_viewport().set_input_as_handled()
 	elif _active_panel == "journal" and _overlay_scroll != null:
@@ -96,12 +134,11 @@ func open_overlay(panel_name: String) -> void:
 		_overlay_scroll.scroll_vertical = 0
 	if panel_name == "map":
 		_overlay_title.text = "──  C A R T E   D E   L A   V A L L É E  ──"
-		_overlay_hint.text = "[*] position actuelle   ·   [x] passage verrouillé   ·   ? inconnu   ·   M / Échap : fermer"
 		_refresh_map_text()
 	else:
 		_overlay_title.text = "──  C A R N E T  ──"
-		_overlay_hint.text = "↑ / ↓ : parcourir   ·   Tab / Échap : fermer"
 		_refresh_journal_text()
+	_refresh_overlay_hint()
 	_overlay_root.visible = true
 	_update_minimap_visibility()
 

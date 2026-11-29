@@ -64,5 +64,12 @@
 - [x] Nettoyage intégral de `data/dialogues.json` (suppression des 3 clés mortes `lake_caves_arch`, `cave_north_stairs`, `dead_woods_bridge_open` + handlers morts associés ; simplification de `hamlet_closed_door`)
 - [x] Corrections d'accords Homme/Femme & orthographe française (Fin B `Seul/Seule`, écho neutre scierie `autour de sa flamme`, accents français sur `EndingCredits.gd`, harmonisation `23h42`)
 - [x] Fiabilisation des sauvegardes & transitions : téléportation joueur avant `GameState.set_current_zone()` dans les 14 scènes jouables, retours frontaliers déterministes `Hamlet/MirrorLake -> Forest`, correction de la Carte de la Vallée `M` (suppression du faux lien vertical `Forêt <-> Bois Mort` et ouverture immédiate du lien `Lac -> Grottes` dès `lake_braziers_solved`), ajout de `CinematicManager.cancel()`
-- [x] Suite de test automatisée headless (`tests/full_playthrough_test.gd` + `tests/full_playthrough_test.tscn`) : 466/466 assertions PASS (0 erreur)
+- [x] Suite de test automatisée headless (`tests/full_playthrough_test.gd` + `tests/full_playthrough_test.tscn`) : 527/527 assertions PASS (0 erreur)
+
+### Phase 9 — Support Complet des Manettes Xbox / SDL (`feat/gamepad-support`)
+- [x] `project.godot` InputMap complet (`deadzone = 0.2`) : stick gauche + D-Pad (`move_*`), `A` (`interact`/`ui_accept`), `B` (`ui_cancel`), `Start` (`pause`), `View`/`Y` (`toggle_map`), `X` (`toggle_journal`) tout en conservant 100 % du clavier ZQSD/Flèches
+- [x] Autoload `autoload/InputHelper.gd` : bascule auto clavier/manette avec filtre anti-drift (`0.25`), `get_prompt_label()` & `format_prompt_text()` en direct, debounce stick menu (`is_menu_nav_pressed`) et micro-vibrations haptiques (`rumble_pulse` 0.15s / `rumble_unlock` 0.25s)
+- [x] Mouvement analogique fluide dans `Player.gd` (`Input.get_vector()`, cadence de marche proportionnelle à l'inclinaison du stick, arrêt propre en zone morte)
+- [x] Navigation 100 % manette + légendes dynamiques sur toutes les interfaces (`InteractPrompt`, `DialogueBox`, `MainMenu`, `IntroCutscene`, `PauseOverlay` + option `Vibrations manette`, `ExplorationOverlays` avec scroll stick + bascule `LB`/`RB`, choix final au Socle et `EndingCredits`)
+- [x] Tests automatisés manette ajoutés dans `tests/full_playthrough_test.gd` (InputMap, anti-drift, prompts dynamiques, vibrations)
 - [ ] Passe audio dédiée & export Windows `v1.0` (`olbi-windows.zip`)

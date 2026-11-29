@@ -603,6 +603,7 @@ func _pulse_bridge_frost() -> void:
 func _shatter_bridge_frost() -> void:
 	_bridge_shattering = true
 	_bridge_crack_t = 0.0
+	InputHelper.rumble_unlock()
 	_play_bell_tone(640.0, 0.70, -13.0)
 
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 46, 126, 39])

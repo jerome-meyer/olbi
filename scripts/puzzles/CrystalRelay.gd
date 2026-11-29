@@ -63,10 +63,12 @@ func interact(player: Node) -> void:
 	super.interact(player)
 	if is_locked_solved():
 		pulse_timer = 0.85
+		InputHelper.rumble_pulse()
 		harmonic_pinged.emit(relay_index, current_state)
 		return
 	var next_state: int = (current_state + 1) % 3
 	set_crystal_state(next_state, true)
+	InputHelper.rumble_pulse()
 	state_changed.emit(relay_index, current_state)
 
 

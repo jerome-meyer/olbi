@@ -733,6 +733,7 @@ func _reveal_workshop_thaw(with_particles: bool) -> void:
 		_workshop_passage.set_prompt_text("[E] Entrer")
 	if not with_particles:
 		return
+	InputHelper.rumble_unlock()
 
 	var ws_pos: Vector2 = CHALET_DEFS[2]["pos"] as Vector2
 	var frost_codes: PackedInt32Array = PackedInt32Array([42, 126, 46, 39])

@@ -105,6 +105,7 @@ var bg_mode: String = "polar"          # "polar" (#050916) | "amoled" (#000000)
 var glow_mode: String = "subtle"       # "off" | "subtle" | "intense"
 var weather_density: String = "normal" # "low" | "normal" | "dense"
 var minimap_mode: String = "off"       # "off" | "subtle"
+var gamepad_vibration: bool = true     # Vibrations manette (activées par défaut)
 var music_volume: float = 0.75         # 0.0 .. 1.0
 var ambient_volume: float = 0.75       # 0.0 .. 1.0
 
@@ -460,6 +461,7 @@ func load_settings() -> void:
 	glow_mode = str(cfg.get_value("graphics", "glow_mode", "subtle"))
 	weather_density = str(cfg.get_value("graphics", "weather_density", "normal"))
 	minimap_mode = str(cfg.get_value("hud", "minimap_mode", "off"))
+	gamepad_vibration = bool(cfg.get_value("controls", "gamepad_vibration", true))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 0.75)), 0.0, 1.0)
 	ambient_volume = clampf(float(cfg.get_value("audio", "ambient_volume", 0.75)), 0.0, 1.0)
 
@@ -471,6 +473,7 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "glow_mode", glow_mode)
 	cfg.set_value("graphics", "weather_density", weather_density)
 	cfg.set_value("hud", "minimap_mode", minimap_mode)
+	cfg.set_value("controls", "gamepad_vibration", gamepad_vibration)
 	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("audio", "ambient_volume", ambient_volume)
 	cfg.save(SETTINGS_FILE_PATH)
@@ -488,6 +491,8 @@ func apply_setting(key: String, value: Variant) -> void:
 			weather_density = str(value)
 		"minimap_mode":
 			minimap_mode = str(value)
+		"gamepad_vibration":
+			gamepad_vibration = bool(value)
 		"music_volume":
 			music_volume = clampf(float(value), 0.0, 1.0)
 		"ambient_volume":

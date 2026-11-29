@@ -77,6 +77,7 @@ var _ending_fox_pos: Vector2 = Vector2(1495.0, 246.0)
 var _choice_layer: CanvasLayer = null
 var _choice_root: Control = null
 var _choice_buttons: Array[Button] = []
+var _choice_hint_label: Label = null
 var _choice_selected: int = 0
 var _choice_open: bool = false
 
@@ -130,14 +131,22 @@ func _ready() -> void:
 	_thought_overlay.name = "ThoughtOverlay"
 	add_child(_thought_overlay)
 	_thought_overlay.set_theme_mode("cold")
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
 
 
 func _exit_tree() -> void:
 	if _choice_open:
 		GameState.is_overlay_open = false
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
 	if _sfx_player != null:
 		_sfx_player.stop()
 		_sfx_player.stream = null
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_choice_hint()
 
 
 func _process(delta: float) -> void:
@@ -158,18 +167,18 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _choice_open or _ending_started:
 		return
-	if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+	if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 		_choice_selected = posmod(_choice_selected - 1, _choice_buttons.size())
 		_refresh_choice_buttons()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+	elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 		_choice_selected = posmod(_choice_selected + 1, _choice_buttons.size())
 		_refresh_choice_buttons()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		_confirm_final_choice(_choice_selected)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("pause"):
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		_close_final_choice()
 		get_viewport().set_input_as_handled()
 
@@ -469,12 +478,17 @@ func _start_revelation_cinematic() -> void:
 		{"type": "pan", "target": basin_cam, "duration": 1.3},
 		{"type": "caption", "text": l0, "duration": 3.4},
 		{"type": "pan", "target": pedestal_cam, "duration": 1.4},
+		{"type": "call", "callable": Callable(self, "_revelation_climax_haptic")},
 		{"type": "caption", "text": l1, "duration": 3.4},
 		{"type": "pan", "target": basin_cam, "duration": 1.2},
 		{"type": "caption", "text": l2, "duration": 3.2},
 		{"type": "call", "callable": Callable(self, "_on_revelation_completed")}
 	]
 	CinematicManager.play_sequence("summit_revelation", start_cam, steps, REVELATION_FLAG)
+
+
+func _revelation_climax_haptic() -> void:
+	InputHelper.rumble_unlock()
 
 
 func _on_revelation_completed() -> void:
@@ -576,11 +590,20 @@ func _build_final_choice_ui() -> void:
 		vbox.add_child(btn)
 		_choice_buttons.append(btn)
 
-	var hint: Label = Label.new()
-	hint.text = "Z / S ou ↑ / ↓ : choisir   ·   Entrée / E : confirmer   ·   Échap : reculer"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	AsciiPalette.style_label(hint, AsciiPalette.SMALL_FONT_SIZE - 1, AsciiPalette.COLD_MUTED)
-	vbox.add_child(hint)
+	_choice_hint_label = Label.new()
+	_choice_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	AsciiPalette.style_label(_choice_hint_label, AsciiPalette.SMALL_FONT_SIZE - 1, AsciiPalette.COLD_MUTED)
+	vbox.add_child(_choice_hint_label)
+	_refresh_choice_hint()
+
+
+func _refresh_choice_hint() -> void:
+	if _choice_hint_label == null:
+		return
+	if InputHelper.is_using_gamepad:
+		_choice_hint_label.text = "Stick / D-Pad ↑↓ : choisir   ·   [A] : confirmer   ·   [B] : reculer"
+	else:
+		_choice_hint_label.text = "Z / S ou ↑ / ↓ : choisir   ·   Entrée / E : confirmer   ·   Échap : reculer"
 
 
 func _open_final_choice() -> void:

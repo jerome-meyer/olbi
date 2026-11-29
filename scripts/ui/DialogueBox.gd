@@ -24,6 +24,27 @@ func _ready() -> void:
 	layer = 20
 	_build_ui()
 	_panel.visible = false
+	_refresh_hint_label()
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
+
+
+func _exit_tree() -> void:
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_hint_label()
+
+
+func _refresh_hint_label() -> void:
+	if _hint_label == null:
+		return
+	if InputHelper.is_using_gamepad:
+		_hint_label.text = "%s / %s Fermer" % [InputHelper.get_prompt_label("interact"), InputHelper.get_prompt_label("ui_cancel")]
+	else:
+		_hint_label.text = "%s Fermer" % InputHelper.get_prompt_label("interact")
 
 
 func _process(delta: float) -> void:
@@ -44,7 +65,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
 		return
 
-	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("pause"):
+	if (
+		event.is_action_pressed("interact")
+		or event.is_action_pressed("ui_accept")
+		or event.is_action_pressed("ui_cancel")
+		or event.is_action_pressed("pause")
+	):
 		get_viewport().set_input_as_handled()
 		if not _is_fully_revealed:
 			_text_label.visible_characters = -1

@@ -37,6 +37,17 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	_root.visible = false
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
+
+
+func _exit_tree() -> void:
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_hint_text()
 
 
 func is_open() -> bool:
@@ -70,6 +81,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("pause"):
 		if _mode == "options" and not _standalone_options:
+			if InputHelper.is_using_gamepad:
+				close_pause()
+			else:
+				_mode = "pause"
+				_selected_index = 1
+				_sync_mode_visibility()
+				_refresh_pause_ui()
+		else:
+			close_pause()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("ui_cancel"):
+		if _mode == "options" and not _standalone_options:
 			_mode = "pause"
 			_selected_index = 1
 			_sync_mode_visibility()
@@ -80,11 +105,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _mode == "pause":
-		if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+		if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 			_selected_index = posmod(_selected_index - 1, PAUSE_ACTIONS.size())
 			_refresh_pause_ui()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 			_selected_index = posmod(_selected_index + 1, PAUSE_ACTIONS.size())
 			_refresh_pause_ui()
 			get_viewport().set_input_as_handled()
@@ -93,18 +118,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	else:
 		var opt_count: int = _option_buttons.size()
-		if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+		if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 			_selected_index = posmod(_selected_index - 1, opt_count)
 			_refresh_options_ui()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 			_selected_index = posmod(_selected_index + 1, opt_count)
 			_refresh_options_ui()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_left") or event.is_action_pressed("ui_left"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_left", "ui_left"):
 			_step_option(_selected_index, -1)
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_right", "ui_right"):
 			_step_option(_selected_index, 1)
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
@@ -154,7 +179,17 @@ func _sync_mode_visibility() -> void:
 	_status_label.visible = not is_opt
 	_pause_box.visible = not is_opt
 	_options_box.visible = is_opt
-	_hint_label.text = "← / → ou clic : modifier en direct   ·   Échap : retour" if is_opt else "M : carte   ·   Tab : carnet   ·   Échap : reprendre"
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label == null:
+		return
+	var is_opt: bool = _mode == "options"
+	if InputHelper.is_using_gamepad:
+		_hint_label.text = "Stick / D-Pad ←→ : modifier   ·   [A] : basculer   ·   [B] : retour" if is_opt else "[A] : choisir   ·   [Y / View] : carte   ·   [X] : carnet   ·   [B / Start] : reprendre"
+	else:
+		_hint_label.text = "← / → ou clic : modifier en direct   ·   Échap : retour" if is_opt else "M : carte   ·   Tab : carnet   ·   Échap : reprendre"
 
 
 func _build_ui() -> void:
@@ -215,13 +250,13 @@ func _build_ui() -> void:
 		_pause_box.add_child(btn)
 		_pause_buttons.append(btn)
 
-	# --- Sous-menu Options (7 paramètres + Retour) ---
+	# --- Sous-menu Options (8 paramètres + Retour) ---
 	_options_box = VBoxContainer.new()
 	_options_box.add_theme_constant_override("separation", 8)
 	vbox.add_child(_options_box)
 
-	for i: int in range(8):
-		var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER if i == 7 else HORIZONTAL_ALIGNMENT_LEFT
+	for i: int in range(9):
+		var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER if i == 8 else HORIZONTAL_ALIGNMENT_LEFT
 		var btn: Button = _make_terminal_button(AsciiPalette.SMALL_FONT_SIZE + 1, align)
 		btn.mouse_entered.connect(_on_option_hovered.bind(i))
 		btn.pressed.connect(_on_option_clicked.bind(i))
@@ -268,20 +303,23 @@ func _refresh_pause_ui() -> void:
 
 
 func _refresh_options_ui() -> void:
+	var vib_label: String = "Activées" if GameState.gamepad_vibration else "Désactivées"
 	var rows: Array[String] = [
 		"Densité ASCII       : < %s >" % _label_for(DENSITY_VALUES, DENSITY_LABELS, GameState.ascii_density),
 		"Fond d'écran        : < %s >" % _label_for(BG_VALUES, BG_LABELS, GameState.bg_mode),
 		"Effet Glow / Lueur  : < %s >" % _label_for(GLOW_VALUES, GLOW_LABELS, GameState.glow_mode),
 		"Densité météo       : < %s >" % _label_for(WEATHER_VALUES, WEATHER_LABELS, GameState.weather_density),
 		"Mini-carte en coin  : < %s >" % _label_for(MINIMAP_VALUES, MINIMAP_LABELS, GameState.minimap_mode),
+		"Vibrations manette  : < %s >" % vib_label,
 		"Volume Musique      : %s %3d%%" % [_vol_bar(GameState.music_volume), int(round(GameState.music_volume * 100.0))],
 		"Volume Ambiance     : %s %3d%%" % [_vol_bar(GameState.ambient_volume), int(round(GameState.ambient_volume * 100.0))],
 		"[ RETOUR ]"
 	]
+	var last_idx: int = _option_buttons.size() - 1
 	for i: int in range(_option_buttons.size()):
 		var btn: Button = _option_buttons[i]
 		var active: bool = i == _selected_index
-		if i == 7:
+		if i == last_idx:
 			btn.text = "▸ [ RETOUR ] ◂" if active else "  [ RETOUR ]  "
 		else:
 			btn.text = ("▸ " if active else "  ") + rows[i]
@@ -321,9 +359,14 @@ func _step_option(index: int, dir: int) -> void:
 			var next_i: int = posmod(MINIMAP_VALUES.find(GameState.minimap_mode) + dir, MINIMAP_VALUES.size())
 			GameState.apply_setting("minimap_mode", MINIMAP_VALUES[next_i])
 		5:
+			var next_vib: bool = not GameState.gamepad_vibration
+			GameState.apply_setting("gamepad_vibration", next_vib)
+			if next_vib:
+				InputHelper.rumble_pulse()
+		6:
 			var nv: float = clampf(snappedf(GameState.music_volume + float(dir) * 0.1, 0.05), 0.0, 1.0)
 			GameState.apply_setting("music_volume", nv)
-		6:
+		7:
 			var nv: float = clampf(snappedf(GameState.ambient_volume + float(dir) * 0.1, 0.05), 0.0, 1.0)
 			GameState.apply_setting("ambient_volume", nv)
 	_refresh_options_ui()

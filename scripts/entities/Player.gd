@@ -55,7 +55,7 @@ func _process(_delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		if not GameState.is_gameplay_locked():
+		if not GameState.is_gameplay_locked() and not InputHelper.is_using_gamepad:
 			_mouse_aim_timer = 3.0
 
 
@@ -63,8 +63,11 @@ func _physics_process(delta: float) -> void:
 	var input_vec: Vector2 = Vector2.ZERO
 	if not GameState.is_gameplay_locked():
 		input_vec = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		if input_vec.length() > 1.0:
+			input_vec = input_vec.normalized()
 
-	if input_vec.length_squared() > 0.001:
+	var input_mag: float = input_vec.length()
+	if input_mag > 0.01:
 		velocity = velocity.move_toward(input_vec * move_speed, acceleration * delta)
 		if absf(input_vec.x) > 0.12:
 			facing_right = input_vec.x > 0.0
@@ -77,14 +80,17 @@ func _physics_process(delta: float) -> void:
 	var moved_vec: Vector2 = _curr_physics_pos - _prev_physics_pos
 	var moved_dist: float = moved_vec.length()
 
-	is_moving = moved_dist > 0.12
+	is_moving = moved_dist > 0.12 and (input_mag > 0.01 or velocity.length() > 14.0)
 	if is_moving:
-		# Cadence fluide à 6 frames inspirée de winterfall.py
-		_walk_timer += delta * 6.5
+		# Cadence fluide à 6 frames proportionnelle à la vitesse (marche lente analogique au stick)
+		var speed_ratio: float = clampf(velocity.length() / maxf(1.0, move_speed), 0.0, 1.0)
+		var cadence: float = lerpf(3.0, 6.5, speed_ratio)
+		_walk_timer += delta * cadence
 		walk_frame_idx = int(_walk_timer) % 6
 		_handle_steps(moved_vec, moved_dist)
 	else:
 		_walk_timer = 0.0
+		walk_frame_idx = 0
 
 	_update_aim(delta, input_vec)
 	_update_active_interactable()
@@ -116,6 +122,8 @@ func unregister_interactable(node: Node) -> void:
 
 func _update_aim(delta: float, input_vec: Vector2) -> void:
 	var target_dir: Vector2 = aim_dir
+	if InputHelper.is_using_gamepad:
+		_mouse_aim_timer = 0.0
 	if _mouse_aim_timer > 0.0:
 		_mouse_aim_timer = maxf(0.0, _mouse_aim_timer - delta)
 		var to_mouse: Vector2 = get_global_mouse_position() - (global_position + Vector2(0.0, -48.0))

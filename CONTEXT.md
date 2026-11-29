@@ -18,7 +18,7 @@
 ## 2. Arborescence exacte du projet
 ```text
 /home/jerome/Documents/olbi/
-├── project.godot                     # Godot 4.7, Forward Mobile, VSync Mailbox, HDR 2D, InputMap ZQSD/WASD/Flèches/E/M/Tab/Échap
+├── project.godot                     # Godot 4.7, Forward Mobile, VSync Mailbox, HDR 2D, InputMap Clavier (ZQSD/Flèches) + Manette Xbox/SDL (stick, D-Pad, A/B/X/Y/View/Start)
 ├── CONTEXT.md                        # Ce fichier (mémoire technique complète & état de reprise)
 ├── WORLD.md                          # Scénario « La Nuit de 23h42 », 3 règles anti-spoil & réseau des 6 biomes
 ├── TODO.md                           # Feuille de route détaillée des 6 biomes & prochaines étapes
@@ -32,10 +32,11 @@
 ├── data/
 │   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes homme/femme)
 ├── autoload/
-│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live, flags, inventory, visited_zones, dialogues.json, audio
+│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live (incl. gamepad_vibration), flags, inventory, visited_zones, dialogues.json, audio
+│   ├── InputHelper.gd                # Détection live clavier/manette (anti-drift 0.25), prompts dynamiques [E]<->[A], anti-répétition stick menu & micro-vibrations
 │   ├── SceneManager.gd               # Transitions fondu au noir + repositionnement exact du joueur
-│   ├── PauseOverlay.gd               # Menu pause + Options graphiques/audio en direct (Échap, couche 90)
-│   └── ExplorationOverlays.gd        # Carte de la Vallée (M), Carnet (Tab) & Mini-carte 15×7 100% opaque optionnelle (couche 35)
+│   ├── PauseOverlay.gd               # Menu pause + Options graphiques/audio/vibrations en direct (Échap / Start, couche 90)
+│   └── ExplorationOverlays.gd        # Carte de la Vallée (M / Y / View), Carnet (Tab / X, défilement stick, bascule LB/RB) & Mini-carte 15×7 100% opaque optionnelle (couche 35)
 ├── scenes/
 │   ├── MainMenu.tscn                 # [ CONTINUER ], [ NOUVELLE PARTIE ] (Homme/Femme), [ OPTIONS ], [ QUITTER ]
 │   ├── IntroCutscene.tscn            # Cinématique d'intro (écran noir, texte blanc, 4 temps sans spoil)
@@ -128,11 +129,11 @@
 ## 4. Flux de jeu actuel & Prochaine étape à la reprise
 - **Jeu complet jouable de bout en bout (6 biomes, 2 fins)** :
   `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23:42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
-- **Prochaine étape** : validation de l'audit QA & narratif (`fix/qa-narrative-audit`), puis passe audio / polish et génération de l'export `v1.0` (`olbi-windows.zip`).
+- **Prochaine étape** : test manette en main (`feat/gamepad-support`), fusion dans `main`, puis passe audio dédiée & export Windows `v1.0` (`olbi-windows.zip`).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`
 - Réindexer & valider sans fenêtre :
   `godot --headless --import --quit --path /home/jerome/Documents/olbi`
-  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte `M`, Carnet `Tab`, presets graphiques et 2 fins — 466 assertions)
+  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte, Carnet, presets graphiques, 2 fins et support manette — 527 assertions)
 - Dépôt Git privé : `https://github.com/jerome-meyer/olbi` (branche principale `main` + branches thématiques fusionnées en `--no-ff`).

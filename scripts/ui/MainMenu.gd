@@ -20,6 +20,7 @@ var _pulse_time: float = 0.0
 var _launched: bool = false
 
 var _prompt_label: Label = null
+var _hint_label: Label = null
 var _main_menu_box: VBoxContainer = null
 var _choice_row: HBoxContainer = null
 var _main_buttons: Array[Button] = []
@@ -33,12 +34,20 @@ func _ready() -> void:
 	_apply_live_settings()
 	if not GameState.settings_changed.is_connected(_apply_live_settings):
 		GameState.settings_changed.connect(_apply_live_settings)
+	if not InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.connect(_on_input_device_changed)
 	_refresh_view()
 
 
 func _exit_tree() -> void:
 	if GameState.settings_changed.is_connected(_apply_live_settings):
 		GameState.settings_changed.disconnect(_apply_live_settings)
+	if InputHelper.input_device_changed.is_connected(_on_input_device_changed):
+		InputHelper.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_view()
 
 
 func _apply_live_settings() -> void:
@@ -68,11 +77,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _mode == "main":
-		if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+		if InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
 			_selected_index = posmod(_selected_index - 1, _main_actions.size())
 			_refresh_main_buttons()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
 			_selected_index = posmod(_selected_index + 1, _main_actions.size())
 			_refresh_main_buttons()
 			get_viewport().set_input_as_handled()
@@ -80,15 +89,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_activate_main_action(_selected_index)
 			get_viewport().set_input_as_handled()
 	else:
-		if event.is_action_pressed("pause"):
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 			_mode = "main"
 			_refresh_view()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_left") or event.is_action_pressed("ui_left"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_left", "ui_left"):
 			_gender_index = 0
 			_refresh_gender_buttons()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
+		elif InputHelper.is_menu_nav_pressed(event, "move_right", "ui_right"):
 			_gender_index = 1
 			_refresh_gender_buttons()
 			get_viewport().set_input_as_handled()
@@ -156,17 +165,27 @@ func _setup_ui() -> void:
 		btn.mouse_entered.connect(_on_gender_hovered.bind(i))
 		btn.pressed.connect(_start_new_game.bind(i))
 
-	var hint_label: Label = $BottomHint
-	hint_label.text = "ZQSD / Flèches : naviguer   ·   E : confirmer   ·   M : carte   ·   Tab : carnet   ·   Échap : options"
-	AsciiPalette.style_label(hint_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
+	_hint_label = $BottomHint
+	AsciiPalette.style_label(_hint_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
+	_refresh_hints()
+
+
+func _refresh_hints() -> void:
+	if _hint_label == null:
+		return
+	if InputHelper.is_using_gamepad:
+		_hint_label.text = "Stick / D-Pad : naviguer   ·   [A] : confirmer   ·   [Y / View] : carte   ·   [X] : carnet   ·   [Start] : options"
+	else:
+		_hint_label.text = "ZQSD / Flèches : naviguer   ·   E : confirmer   ·   M : carte   ·   Tab : carnet   ·   Échap : options"
 
 
 func _refresh_view() -> void:
 	var is_main: bool = _mode == "main"
 	_main_menu_box.visible = is_main
 	_choice_row.visible = not is_main
-	_prompt_label.text = "" if is_main else "Qui s'éveille dans la neige ?   (Échap : retour)"
+	_prompt_label.text = "" if is_main else ("Qui s'éveille dans la neige ?   (%s : retour)" % InputHelper.get_prompt_label("ui_cancel"))
 	_prompt_label.visible = not is_main
+	_refresh_hints()
 	if is_main:
 		_refresh_main_buttons()
 	else:

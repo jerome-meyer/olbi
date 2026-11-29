@@ -40,6 +40,7 @@ func update_thermal(dt: float, heat_source_world_pos: Vector2) -> void:
 			is_heating = false
 			if not flag_id.is_empty():
 				GameState.set_flag(flag_id, true)
+			InputHelper.rumble_pulse()
 			melted.emit(flag_id)
 	else:
 		is_heating = false

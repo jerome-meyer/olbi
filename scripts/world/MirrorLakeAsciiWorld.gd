@@ -780,6 +780,7 @@ func _play_barrier_shatter_cinematic() -> void:
 func _shatter_frost_barrier() -> void:
 	_barrier_shattering = true
 	_barrier_crack_t = 0.0
+	InputHelper.rumble_unlock()
 	_play_synth_tone(520.0, 120.0, 0.75, -14.0)
 
 	var shard_codes: PackedInt32Array = PackedInt32Array([47, 92, 42, 46, 126, 39])
