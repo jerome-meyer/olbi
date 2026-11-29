@@ -635,18 +635,22 @@ func _create_portals_puzzles_and_colliders() -> void:
 	stele_interact.interacted.connect(_on_stele_interacted)
 	add_child(stele_interact)
 
-	# 8. Arche en pierre descendant vers le futur Biome 4 (Les Grottes de Cristal)
+	# 8. Arche en pierre descendant vers le Biome 4 (Les Grottes de Cristal & Galerie)
 	_add_rect_collider(CAVES_ARCH_POS + Vector2(0.0, -26.0), Vector2(146.0, 46.0))
-	var caves_arch: LockablePassage = LockablePassage.new()
-	caves_arch.name = "CrystalCavesArchPassage"
+	var caves_arch: Portal = Portal.new()
+	caves_arch.name = "CrystalCavesArchPortal"
 	caves_arch.position = CAVES_ARCH_POS + Vector2(0.0, 22.0)
-	caves_arch.prompt_text = "[E]"
+	caves_arch.prompt_text = "[E] Descendre"
 	caves_arch.prompt_offset = Vector2(0.0, -138.0)
 	caves_arch.warm_theme = false
 	caves_arch.interaction_radius = 78.0
-	caves_arch.required_flag = "lake_caves_open"
-	caves_arch.locked_dialogue_id = "lake_caves_arch"
-	caves_arch.locked_attempted.connect(_on_caves_arch_inspected)
+	caves_arch.target_scene = "res://scenes/CrystalCaves.tscn"
+	caves_arch.target_zone = "crystal_caves"
+	caves_arch.save_current_zone = "mirror_lake"
+	caves_arch.return_position = CAVES_ARCH_POS + Vector2(0.0, 56.0)
+	caves_arch.fallback_spawn_position = Vector2(-1815.0, 255.0)
+	caves_arch.fade_duration = 0.55
+	caves_arch.interacted.connect(_on_caves_arch_entered)
 	add_child(caves_arch)
 
 
@@ -909,8 +913,9 @@ func _on_barrier_locked_attempted(_passage_name: String) -> void:
 	GameState.set_flag(ISLET_SPOTTED_FLAG, true)
 
 
-func _on_caves_arch_inspected(_passage_name: String) -> void:
+func _on_caves_arch_entered(_player_node: Node) -> void:
 	GameState.set_flag(ISLET_SPOTTED_FLAG, true)
+	GameState.set_flag("lake_caves_open", true)
 
 
 func _on_direction_sign_interacted(_player_node: Node) -> void:

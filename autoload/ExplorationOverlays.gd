@@ -257,6 +257,16 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 250.0) / 500.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 130.0) / 300.0, 0.0, 1.0)
 				_mm_plot(rows, 7, 6, "v")  # Sortie vers le Lac Miroir
+			"crystal_caves":
+				px_norm = clampf((p.x + 2040.0) / 4080.0, 0.0, 1.0)
+				py_norm = clampf((p.y - 108.0) / 312.0, 0.0, 1.0)
+				_mm_plot(rows, 0, 3, "<")  # Escalier Ouest vers l'îlot du Lac Miroir
+				_mm_plot(rows, 8, 1, "+")  # Niche des hermines
+				_mm_plot(rows, 14, 3, ">" if GameState.has_flag("cave_crystals_solved") else "x") # Grille Est -> Biome 5
+			"ermine_hollow":
+				px_norm = clampf((p.x + 240.0) / 480.0, 0.0, 1.0)
+				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
+				_mm_plot(rows, 7, 6, "v")  # Sortie vers les Grottes de Cristal
 			_:
 				px_norm = clampf((p.x + 260.0) / 520.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 160.0) / 340.0, 0.0, 1.0)
@@ -308,10 +318,16 @@ func _refresh_map_text() -> void:
 	var link_nw: String = _lock_glyph("north_pass_open", false)
 	var link_south: String = " | "
 	var link_caves_l: String = " . . "
-	if GameState.has_flag("lake_caves_open"):
+	if GameState.has_flag("lake_caves_open") or GameState.has_visited_zone("crystal_caves"):
 		link_caves_l = "====="
 	elif GameState.has_flag("lake_islet_spotted") or GameState.has_flag("lake_braziers_solved"):
 		link_caves_l = "=[x]="
+
+	var link_caves_nw: String = " . . "
+	if GameState.has_flag("cave_crystals_solved"):
+		link_caves_nw = "====="
+	elif GameState.has_visited_zone("crystal_caves"):
+		link_caves_nw = "=[x]="
 
 	var current_name: String = BiomeProfiles.get_biome_display_name(GameState.current_zone)
 	var visited_biomes: int = 0
@@ -319,21 +335,24 @@ func _refresh_map_text() -> void:
 		if GameState.has_visited_zone(b):
 			visited_biomes += 1
 
-	var sketch: String = """        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.
-        |%s|======%s======|%s|<<==.
+	var sketch: String = """                 .======================%s======================.
+                 v  (galerie -> Bois Mort)                        |
+        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
+        |%s|======%s======|%s|    |
         '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'    |
-                 %s                                                | (rails)
-                  |                                                |
+                %s                                                |
+                 |                                                 |
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|=================|%s|    |
         '~~~~~~~~~~~~~~~~~'      (Est)      '~~~~~~~~~~~~~~~~~'    |
-                 %s                                                |
-                  |  (Sud)                                         |
+                %s                                                |
+                 |  (Sud)                                          |
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|======%s======|%s|===='
-        '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'
+        '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'     
 
   Lieu actuel : %s     ·     Régions découvertes : %d / 6""" % [
+		link_caves_nw,
 		n_dead, link_col, n_col,
 		link_nw,
 		n_forest, n_hamlet,

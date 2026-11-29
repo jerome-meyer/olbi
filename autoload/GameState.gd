@@ -23,6 +23,7 @@ const INTERIOR_ZONES: PackedStringArray = [
 	"hamlet_house",
 	"hamlet_workshop",
 	"beaver_lodge",
+	"ermine_hollow",
 	"bird_sanctuary"
 ]
 
@@ -34,7 +35,9 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"hamlet_house": "res://scenes/HamletHouse.tscn",
 	"hamlet_workshop": "res://scenes/HamletWorkshop.tscn",
 	"mirror_lake": "res://scenes/MirrorLake.tscn",
-	"beaver_lodge": "res://scenes/BeaverLodge.tscn"
+	"beaver_lodge": "res://scenes/BeaverLodge.tscn",
+	"crystal_caves": "res://scenes/CrystalCaves.tscn",
+	"ermine_hollow": "res://scenes/ErmineHollow.tscn"
 }
 
 const CLUE_TITLES: Dictionary = {
@@ -49,7 +52,11 @@ const CLUE_TITLES: Dictionary = {
 	"lake_pier_note": "Note du 23 décembre au soir (Ponton du Lac Miroir)",
 	"beaver_compass": "Boussole en laiton figée (Hutte des castors)",
 	"beaver_note": "Feuillet humide sur la galerie de cristal (Hutte des castors)",
-	"islet_stele": "Stèle rongée par le givre (Îlot du Lac Miroir)"
+	"islet_stele": "Stèle rongée par le givre (Îlot du Lac Miroir)",
+	"cave_cart_note": "Carnet d'entretien du 19 décembre (Wagonnet des Grottes)",
+	"ermine_tablet": "Dalle ancienne tiédie par la source (Niche des hermines)",
+	"ermine_note": "Fragment de lettre sous un galet (Niche des hermines)",
+	"cave_gate_stele": "Linteau de pierre sombre (Grille Est des Grottes)"
 }
 
 const ITEM_LABELS: Dictionary = {
