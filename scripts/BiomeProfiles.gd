@@ -42,7 +42,9 @@ static func get_biome_display_name(zone_id: String) -> String:
 		"beaver_lodge":
 			return "Hutte des Castors"
 		"crystal_caves":
-			return "Grottes de Cristal"
+			return "Grottes de Cristal & Galerie"
+		"ermine_hollow":
+			return "Niche des Hermines"
 		"dead_woods":
 			return "Bois Mort & Vieux Clocher"
 		"col_station":
@@ -59,7 +61,7 @@ static func get_parent_biome(zone_id: String) -> String:
 			return "hamlet"
 		"mirror_lake", "beaver_lodge":
 			return "mirror_lake"
-		"crystal_caves":
+		"crystal_caves", "ermine_hollow":
 			return "crystal_caves"
 		"dead_woods", "bird_sanctuary":
 			return "dead_woods"
@@ -175,37 +177,37 @@ static func _ensure_profiles() -> void:
 		}
 	}
 
-	# 4. LES GROTTES DE CRISTAL (Sous-sol : zéro ciel, voûte rocheuse, bioluminescence cyan/émeraude)
+	# 4. LES GROTTES DE CRISTAL & GALERIE (Sous-sol : zéro ciel, voûte rocheuse, bioluminescence turquoise/émeraude/ambre)
 	_cache["crystal_caves"] = {
 		"id": "crystal_caves",
-		"name": "Grottes de Cristal",
+		"name": "Grottes de Cristal & Galerie",
 		"sky_mode": "cave_ceiling",
 		"palette": {
-			"bg": Color(0.012, 0.022, 0.036, 1.0),
-			"aurora_lo": Color(0.040, 0.120, 0.145, 1.0),
-			"aurora_hi": Color(0.030, 0.085, 0.115, 1.0),
-			"aurora_a": Color(0.120, 0.840, 0.760, 1.0), # cristaux cyan-émeraude
-			"aurora_b": Color(0.180, 0.660, 0.920, 1.0), # reflets minéraux
-			"ridge_far": Color(0.160, 0.195, 0.250, 1.0), # stalactites fond
-			"ridge_mid": Color(0.220, 0.265, 0.335, 1.0), # voûte rocheuse
-			"ground_valley": Color(0.155, 0.195, 0.255, 1.0), # pierre humide sombre
-			"ground_mid": Color(0.255, 0.320, 0.405, 1.0),    # roche polie
-			"ground_crest": Color(0.360, 0.640, 0.690, 1.0),  # reflets cristallins
-			"trail": Color(0.330, 0.285, 0.260, 1.0),         # vieux rails & traverses
-			"tree_dark": Color(0.140, 0.220, 0.260, 1.0),     # piliers rocheux
-			"tree_mid": Color(0.150, 0.720, 0.680, 1.0),      # veines bioluminescentes
-			"tree_snow": Color(0.480, 0.950, 0.920, 1.0),     # pointes de cristaux
-			"fog": Color(0.070, 0.160, 0.195, 1.0),
-			"ambient_tint": Color(0.55, 0.92, 0.88, 1.0)
+			"bg": Color(0.012, 0.024, 0.048, 1.0), # #03060c fond souterrain profond
+			"aurora_lo": Color(0.047, 0.071, 0.125, 1.0), # #0c1220 roche voûte sombre
+			"aurora_hi": Color(0.094, 0.141, 0.220, 1.0), # #182438 arête rocheuse
+			"aurora_a": Color(0.180, 0.902, 0.839, 1.0),  # #2ee6d6 turquoise bioluminescent
+			"aurora_b": Color(0.204, 0.827, 0.600, 1.0),  # #34d399 émeraude bioluminescent
+			"ridge_far": Color(0.047, 0.071, 0.125, 1.0), # #0c1220 stalactites fond
+			"ridge_mid": Color(0.094, 0.141, 0.220, 1.0), # #182438 voûte rocheuse
+			"ground_valley": Color(0.020, 0.039, 0.078, 1.0), # #050a14 pierre humide très sombre
+			"ground_mid": Color(0.071, 0.118, 0.188, 1.0),    # #121e30 pierre humide calme
+			"ground_crest": Color(0.135, 0.230, 0.315, 1.0),  # reflets humides discrets
+			"trail": Color(0.265, 0.190, 0.155, 1.0),         # vieux rails de mine rouillés
+			"tree_dark": Color(0.070, 0.105, 0.165, 1.0),     # piliers rocheux sombres
+			"tree_mid": Color(0.180, 0.902, 0.839, 1.0),      # veines turquoise
+			"tree_snow": Color(0.961, 0.620, 0.043, 1.0),     # ambre pâle (#f59e0b)
+			"fog": Color(0.045, 0.115, 0.145, 1.0),
+			"ambient_tint": Color(0.55, 0.90, 0.88, 1.0)
 		},
 		"weather": {
 			"type": "cave_spores",
-			"count": 115,
-			"wind_base": 0.18,
-			"speed_scale": 0.42,
-			"c0": Color(0.16, 0.62, 0.66, 0.72),
-			"c1": Color(0.24, 0.88, 0.78, 0.86),
-			"c2": Color(0.62, 1.00, 0.95, 0.96)
+			"count": 44,
+			"wind_base": 0.10,
+			"speed_scale": 0.34,
+			"c0": Color(0.180, 0.902, 0.839, 0.68),
+			"c1": Color(0.204, 0.827, 0.600, 0.78),
+			"c2": Color(0.961, 0.620, 0.043, 0.72)
 		}
 	}
 
@@ -301,22 +303,74 @@ static func render_sky_backdrop(
 	var par_x: float = world_tl.x * 0.018
 
 	if sky_mode == "cave_ceiling":
-		# Voûte rocheuse + stalactites + cristaux bioluminescents (zéro ciel ni lune)
-		var rock_lo: Color = pal["ridge_far"] as Color
-		var rock_hi: Color = pal["ridge_mid"] as Color
-		var crys_a: Color = pal["aurora_a"] as Color
-		var crys_b: Color = pal["aurora_b"] as Color
+		# Voûte rocheuse organique sombre (#0c1220 -> #182438) + stalactites de longueurs variées (zéro ciel/étoiles/lune)
+		var rock_lo: Color = pal["ridge_far"] as Color # #0c1220
+		var rock_hi: Color = pal["ridge_mid"] as Color # #182438
+		var rock_edge: Color = rock_hi.lerp(Color(0.14, 0.22, 0.34, 1.0), 0.35)
+		var crys_a: Color = pal["aurora_a"] as Color   # turquoise #2ee6d6
+		var crys_b: Color = pal["aurora_b"] as Color   # émeraude #34d399
+		var max_vault: int = maxi(4, sky_rows)
 		for x: int in range(c_count):
 			var wx: int = origin_cx + x
-			var stal_len: int = 2 + int(absf(sin(float(wx) * 0.17) * 3.2 + cos(float(wx) * 0.43) * 2.1))
-			for y: int in range(mini(sky_rows, stal_len + 2)):
+			var wf: float = float(wx)
+			# Profil de voûte organique + stalactites espacées de longueurs variées (100% déterministe par wx)
+			var arch_wave: float = sin(wf * 0.042) * 2.4 + cos(wf * 0.115 + 0.9) * 1.6
+			var base_roof: int = clampi(int(round(float(max_vault) * 0.38 + arch_wave)), 3, maxi(4, max_vault - 5))
+			var stal_spike: float = maxf(0.0, sin(wf * 0.29 + cos(wf * 0.08) * 1.4))
+			var stal_narrow: float = maxf(0.0, cos(wf * 0.67 + 0.4))
+			var spike_extra: int = int(round((stal_spike * stal_spike * 5.2) + (stal_narrow * stal_narrow * stal_spike * 3.4)))
+			var stal_len: int = clampi(base_roof + spike_extra, 3, max_vault)
+
+			var prev_arch: float = sin((wf - 1.0) * 0.042) * 2.4 + cos((wf - 1.0) * 0.115 + 0.9) * 1.6
+			var prev_spike: float = maxf(0.0, sin((wf - 1.0) * 0.29 + cos((wf - 1.0) * 0.08) * 1.4))
+			var prev_len: int = clampi(int(round(float(max_vault) * 0.38 + prev_arch + prev_spike * prev_spike * 5.2)), 3, max_vault)
+			var next_arch: float = sin((wf + 1.0) * 0.042) * 2.4 + cos((wf + 1.0) * 0.115 + 0.9) * 1.6
+			var next_spike: float = maxf(0.0, sin((wf + 1.0) * 0.29 + cos((wf + 1.0) * 0.08) * 1.4))
+			var next_len: int = clampi(int(round(float(max_vault) * 0.38 + next_arch + next_spike * next_spike * 5.2)), 3, max_vault)
+
+			for y: int in range(mini(sky_rows, stal_len)):
 				var h: int = ((wx * 73856093) ^ (y * 19349663)) & 31
-				var code: int = 35 if y < stal_len - 1 else (86 if y == stal_len - 1 else 118) # # V v
+				var dist_tip: int = stal_len - 1 - y
+				var code: int = 32
 				var col: Color = rock_lo.lerp(rock_hi, float(h) / 31.0)
-				if y == stal_len - 1 and h < 5:
-					var pulse: float = 0.55 + 0.45 * sin(sim_time * 2.2 + float(wx) * 0.3)
-					col = crys_a.lerp(crys_b, pulse) * 1.15
-					code = 42 # * cristal lumineux
+
+				if dist_tip == 0:
+					# Pointe de stalactite : v, V, / ou \ selon la pente locale
+					if stal_len > prev_len and stal_len > next_len:
+						code = 118 if (h & 1) == 0 else 86 # v ou V
+					elif prev_len > next_len + 1:
+						code = 47 # /
+					elif next_len > prev_len + 1:
+						code = 92 # \
+					else:
+						code = 86 if (h < 18) else 118 # V ou v
+					col = rock_edge
+					# Rares éclats minéraux discrets accrochés à quelques pointes
+					if h == 3 and ((wx * 5) & 7) == 0:
+						var pulse: float = 0.55 + 0.45 * sin(sim_time * 1.6 + wf * 0.22)
+						col = crys_a.lerp(crys_b, pulse) * 0.92
+				elif dist_tip == 1:
+					if prev_len < y:
+						code = 47 # /
+					elif next_len < y:
+						code = 92 # \
+					else:
+						code = 77 if (h < 16) else 86 # M ou V
+					col = rock_lo.lerp(rock_edge, 0.65)
+				else:
+					# Voûte supérieure sobre et peu bruyante (alternance calme # / M / vide pour le confort visuel)
+					if y < 2:
+						code = 35 if (h < 19) else 77 # # ou M
+					elif h < 12:
+						code = 35 # #
+					elif h < 19:
+						code = 77 # M
+					elif h < 22:
+						code = 86 # V
+					else:
+						continue
+					col = rock_lo.lerp(rock_hi, clampf(float(y) / float(maxi(1, stal_len)) * 0.85 + float(h) / 64.0, 0.0, 1.0))
+
 				var di: int = y * c_count + x
 				canvas.chars[di] = code
 				canvas.fg[di] = col

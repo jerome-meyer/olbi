@@ -184,6 +184,24 @@ static var _beaver_sit_left: Array = []
 static var _beaver_sleep_right: Array = []
 static var _beaver_sleep_left: Array = []
 
+# =============================================================================
+# 3c. HERMINES D'HIVER (Niche des Hermines : pelage blanc #eef4ff, bout de queue noir #1b212e, yeux sombres vifs)
+# =============================================================================
+const ERMINE_PALETTE: Dictionary = {
+	"W": Color(0.933, 0.957, 1.000, 1.0), # #eef4ff pelage blanc pur d'hiver
+	"w": Color(0.755, 0.815, 0.915, 1.0), # duvet & ombres douces du pelage
+	"K": Color(0.106, 0.129, 0.180, 1.0), # #1b212e bout de queue noir typique
+	"k": Color(0.220, 0.265, 0.355, 1.0), # transition queue sombre lisible sur fond noir
+	"E": Color(0.245, 0.305, 0.420, 1.0), # yeux sombres vifs
+	"D": Color(0.175, 0.215, 0.300, 1.0), # truffe / yeux fermés
+	"P": Color(0.925, 0.720, 0.765, 1.0)  # intérieur d'oreilles discret
+}
+
+static var _ermine_rest_right: Array = []
+static var _ermine_rest_left: Array = []
+static var _ermine_curious_right: Array = []
+static var _ermine_curious_left: Array = []
+
 const OWL_FRAMES: Array = [
 	[
 		"\\   .-.   /",
@@ -1016,6 +1034,122 @@ static func get_beaver_frame(facing_right: bool, sleeping: bool, frame_idx: int)
 
 static func get_beaver_palette() -> Dictionary:
 	return BEAVER_PALETTE
+
+
+static func _ensure_ermine_frames() -> void:
+	if not _ermine_rest_right.is_empty():
+		return
+
+	# Hermine 1 : allongée près de la source chaude, respirant lentement (corps fin + queue à bout noir)
+	var rest_raw: Array = [
+		[
+			[
+				"                    ",
+				"          (\\ (\\     ",
+				"      .--'  `--'\\   ",
+				"   .-' ::::  - - )  ",
+				" (##~ ::::::::: w'  ",
+				"  `--\\_________/    "
+			],
+			[
+				"                    ",
+				"          WP WP     ",
+				"      WWWW  WWWWWW  ",
+				"   WWW wwww  D D W  ",
+				" KkkW wwwwwwwww DW  ",
+				"  KKkWWWWWWWWWWW    "
+			]
+		],
+		[
+			[
+				"          (\\ (\\     ",
+				"      .---' `--'\\   ",
+				"    .' ::::  - - )  ",
+				"  .-'  :::::::: w'  ",
+				" (##~ :::::::::/    ",
+				"  `--\\________/     "
+			],
+			[
+				"          WP WP     ",
+				"      WWWWW WWWWWW  ",
+				"    WW wwww  D D W  ",
+				"  WWW  wwwwwwww DW  ",
+				" KkkW wwwwwwwwwW    ",
+				"  KKkWWWWWWWWWW     "
+			]
+		]
+	]
+
+	# Hermine 2 : redressée et curieuse, jetant des coups d'œil (museau vif, corps souple, queue noire)
+	var curious_raw: Array = [
+		[
+			[
+				"         (\\ (\\      ",
+				"        / 'o o\\     ",
+				"        \\  =w=/     ",
+				"         |:::|      ",
+				"       ./ ::: \\.    ",
+				"  (##~'  :::::  \\   ",
+				"   `--\\___/  \\__/   "
+			],
+			[
+				"         WP WP      ",
+				"        W WE EW     ",
+				"        W  WDWW     ",
+				"         WwwwW      ",
+				"       WW www WW    ",
+				"  KkkWW  wwwww  W   ",
+				"   KKkWWWW   WWWW   "
+			]
+		],
+		[
+			[
+				"          (\\ (\\     ",
+				"         / o o'\\    ",
+				"         \\ =w= /    ",
+				"         |:::|      ",
+				"       ./ ::: \\.    ",
+				"  (##~'  :::::  \\   ",
+				"   `--\\___/  \\__/   "
+			],
+			[
+				"          WP WP     ",
+				"         W E EWW    ",
+				"         W WDW W    ",
+				"         WwwwW      ",
+				"       WW www WW    ",
+				"  KkkWW  wwwww  W   ",
+				"   KKkWWWW   WWWW   "
+			]
+		]
+	]
+
+	for pair: Variant in rest_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_ermine_rest_right.append([art, msk])
+		_ermine_rest_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	for pair: Variant in curious_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_ermine_curious_right.append([art, msk])
+		_ermine_curious_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+
+static func get_ermine_frame(facing_right: bool, resting: bool, frame_idx: int) -> Array:
+	_ensure_ermine_frames()
+	if resting:
+		var idx_r: int = posmod(frame_idx, _ermine_rest_right.size())
+		return _ermine_rest_right[idx_r] if facing_right else _ermine_rest_left[idx_r]
+	var idx_c: int = posmod(frame_idx, _ermine_curious_right.size())
+	return _ermine_curious_right[idx_c] if facing_right else _ermine_curious_left[idx_c]
+
+
+static func get_ermine_palette() -> Dictionary:
+	return ERMINE_PALETTE
 
 
 static func get_owl_frame(frame_idx: int) -> PackedStringArray:

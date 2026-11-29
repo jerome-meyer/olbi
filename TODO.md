@@ -1,7 +1,7 @@
 # TODO.md — Feuille de route du projet OLBI (Jeu long 1h30–2h · 6 Biomes)
 
-> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1, 2 & 3 complets et jouables** (5 intérieurs, 12 indices narratifs, énigme des 2 braseros du Hameau + énigme silencieuse d'ordre `~ -> ^ -> o` des 3 braseros du Lac Miroir, cinématiques d'intro Forêt & Lac, 2 `EchoSilhouette`), **Passe Confort Visuel & Repos de l'œil respectée** (0 erreur sur les 10 scènes).
-> **Prochaine étape directe à la reprise** : connecter l'arche souterraine sur l'îlot du Lac Miroir et construire le **Biome 4 : Les Grottes de Cristal (`CrystalCaves.tscn`)**.
+> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1, 2, 3 & 4 complets et jouables** (6 intérieurs, 16 indices narratifs, énigme des 2 braseros du Hameau + énigme silencieuse `~ -> ^ -> o` des 3 braseros du Lac Miroir + énigme harmonique des 3 cristaux `EMERAUDE / AMBRE / CYAN` des Grottes, cinématiques d'intro Forêt/Lac/Grottes, 3 `EchoSilhouette`), **Passe Confort Visuel & Repos de l'œil respectée** (0 erreur sur les 12 scènes).
+> **Prochaine étape directe à la reprise** : ouvrir le passage Nord-Ouest (Forêt & escalier Est des Grottes) et construire le **Biome 5 : Le Bois Mort & Vieux Clocher (`DeadWoods.tscn` + `BirdSanctuary.tscn`)**.
 
 ## Fondations Techniques du Jeu Long — TERMINÉ
 - [x] Architecture narrative complète en **6 biomes interconnectés** documentée dans `WORLD.md` (progression lente « La Nuit de 23h42 », 3 règles anti-spoil, 2 fins)
@@ -39,11 +39,14 @@
 - [x] Intérieur : **Hutte des Castors** (`scenes/BeaverLodge.tscn` + `scripts/world/BeaverLodgeAsciiWorld.gd`, parois bois/pierres, mousse/copeaux ocre, bassin d'eau sombre libre de glace, 2 castors Pure-ASCII avec masques & `flip_x`, pierre gravée `^ = 2` bien visible devant le bassin, indices `beaver_compass` & `beaver_note`)
 - [x] Énigme environnementale des **3 braseros** (`~ -> ^ -> o` avec 2 indices dispersés `~ = 1` au ponton & `^ = 2` dans la hutte + plaque de fer devant la barrière, flamme bleu glacial + nuage gris en mauvais ordre, micro-pan caméra sans texte brisant la barrière vers l'îlot central) + arrivée Ouest avec panneau d'orientation, `lake_pier_note`, `islet_stele` & arche souterraine prête pour les Grottes de Cristal
 
-## Biome 4 — Les Grottes de Cristal (Sous-sol) — À CONSTRUIRE (Prochaine étape)
-- [ ] Créer `scenes/CrystalCaves.tscn` (`sky_mode="cave_ceiling"`, zéro ciel, voûte rocheuse, stalactites, cristaux bioluminescents cyan/émeraude, spores flottantes, vieux rails)
-- [ ] Intégrer les énigmes thermiques (`ThermalTarget` + `LockablePassage`) sur les mécanismes miniers givrés et lever le voile sur le mécanisme de la nuit figée
+## Biome 4 — Les Grottes de Cristal & Galerie (Sous-sol) — TERMINÉ
+- [x] Connecter l'arche souterraine sur l'îlot central de `MirrorLake.tscn` à `scenes/CrystalCaves.tscn` (retour exact sur l'îlot par l'escalier Ouest, sauvegarde auto `user://save.json`, mise à jour `BiomeProfiles.gd` & `ExplorationOverlays.gd` avec carte `M` vers Bois Mort)
+- [x] Créer `scenes/CrystalCaves.tscn` + `scripts/world/CrystalCavesAsciiWorld.gd` (`sky_mode="cave_ceiling"`, zéro ciel/neige, voûte rocheuse `#0c1220`–`#182438` + stalactites ~34 % écran, sol pierre humide 15–20 % déterministe, vieux rails rouillés, cristaux bioluminescents turquoise/émeraude/ambre, gouttes d'eau + ondes `o -> ~` dans les flaques, spores lumineuses, wagonnet `cave_cart_note`, cascade souterraine, grille Est `LockablePassage`)
+- [x] Cinématique d'arrivée 6s (`seen_caves_intro`) & Écho souterrain près de la cascade (`EchoSilhouette`, `seen_cave_echo`, lanterne de verre soulevée)
+- [x] Intérieur : **Niche des Hermines** (`scenes/ErmineHollow.tscn` + `scripts/world/ErmineHollowAsciiWorld.gd`, source chaude + vapeur tiède, mousse sèche, 2 hermines Pure-ASCII `#eef4ff` + bout de queue `#1b212e` avec masques & `flip_x`, indice silencieux Ambre + `II` au-dessus de la source, `ermine_tablet` & `ermine_note`)
+- [x] Composant réutilisable `CrystalRelay` (`scripts/puzzles/CrystalRelay.gd`) & énigme silencieuse des **3 cristaux harmoniques** (`I = EMERAUDE`, `II = AMBRE`, `III = CYAN` avec persistance dans `user://save.json`, micro-pan caméra sans texte 2–3s brisant les veines de cristal de la grille Est, `cave_gate_stele` et escalier Nord prêt pour Biome 5)
 
-## Biome 5 — Le Bois Mort & Vieux Clocher (Nord-Ouest) — À CONSTRUIRE
+## Biome 5 — Le Bois Mort & Vieux Clocher (Nord-Ouest) — À CONSTRUIRE (Prochaine étape)
 - [ ] Créer `scenes/DeadWoods.tscn` (`sky_mode="dead_woods"`, bouleaux nus pâles, scierie gelée, vent fort, cendres/brume)
 - [ ] Intérieur : **Sanctuaire d'oiseaux / hiboux** (`scenes/BirdSanctuary.tscn`, nid tissé de pages de carnet)
 - [ ] Énigme sonore/visuelle du Vieux Clocher déverrouillant l'accès au Col (`bell_tower_solved`)

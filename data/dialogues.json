@@ -89,5 +89,30 @@
 	},
 	"lake_barrier_sign": {
 		"default": "Une plaque de fer rongée par le gel, scellée face à la paroi de givre.\n« Trois feux dorment le long des rives ; éveillés dans leur ordre,\nleur chaleur brise la glace qui garde l'îlot. »"
+	},
+	"cave_cart_note": {
+		"default": "Un carnet d'entretien taché d'huile, posé sur le wagonnet.\n« 19 déc. — Quelqu'un a forcé la grille de la galerie haute.\nLa vieille lanterne de verre a disparu de son socle. »",
+		"tag_new": "[ note conservée ]"
+	},
+	"ermine_tablet": {
+		"default": "Une dalle ancienne, tiédie par la vapeur de la source.\n« La flamme de cristal retient la chaleur d'une nuit entière.\nMais ce qu'elle fige dans le givre ne connaît plus le matin. »",
+		"tag_new": "[ inscription conservée ]"
+	},
+	"ermine_note": {
+		"default": "Un fragment de lettre glissé sous un galet près de l'eau.\n« La galerie ressort sous le Vieux Clocher, au nord-ouest.\nSi la route est coupée, c'est le seul passage vers le Col. »",
+		"tag_new": "[ fragment conservé ]"
+	},
+	"cave_gate_stele": {
+		"default": "Un linteau de pierre sombre au-dessus des marches montantes.\n« Trois veines nourrissent la montagne.\nAccorde leurs éclats pour éveiller le passage. »",
+		"tag_new": "[ inscription conservée ]"
+	},
+	"ermine_observe": {
+		"default": "Deux hermines au pelage blanc d'hiver profitent de la vapeur tiède.\nL'une respire doucement près de la source ; l'autre se redresse et guette.\nSeul le bout noir de leur queue trahit leur présence dans la pénombre."
+	},
+	"cave_gate_locked": {
+		"default": "Une haute grille de fer prise dans d'épaisses veines de cristal.\nTrois fils lumineux courent le long de la roche vers l'intérieur de la galerie.\nTant que leurs éclats restent muets, les barreaux refusent de céder."
+	},
+	"cave_north_stairs": {
+		"default": "Des marches de pierre glacées remontent en spirale vers la surface.\nUn courant d'air sec descend d'un bois silencieux tout en haut.\nLe passage vers le Vieux Clocher attend encore d'être franchi."
 	}
 }
