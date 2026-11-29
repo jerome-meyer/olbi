@@ -2,3 +2,7 @@
 .godot/*
 !.godot/global_script_class_cache.cfg
 *.import
+
+# Artefacts d'export et installateurs générés localement
+build/
+dist/

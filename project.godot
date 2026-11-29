@@ -9,6 +9,7 @@ config/name="OLBI"
 config/description="Jeu d'exploration contemplatif et d'enquête en style Neo-ASCII."
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://assets/icons/olbi_256.png"
 
 [autoload]
 

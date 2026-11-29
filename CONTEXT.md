@@ -29,10 +29,18 @@
 ├── assets/
 │   ├── audio/ambient.ogg             # Musique de fond douce 15 min (conservée intacte, lecture continue sur bus Music)
 │   ├── audio/sfx/*.wav               # 28 bruitages courts & normalisés (pas par surface, énigmes, échos, UI, horloge) générés via tools/generate_sfx.py
+│   ├── branding/olbi_logo.jpeg       # Logo officiel source (exclu du .pck final, utilisé pour générer les icônes)
+│   ├── icons/                        # olbi_256.png, olbi_512.png, olbi.ico (6 tailles 16..256 px)
 │   └── fonts/neo_ascii_font.tres     # SystemFont monospace (JetBrains Mono / Cascadia Mono / Consolas)
 ├── default_bus_layout.tres           # 3 bus audio : Master, Music (+ LowPass cocon intérieurs), SFX (+ Reverb CrystalCaves & BellTowerSanctuary)
+├── export_presets.cfg                # Presets Godot 4 Release autonome (embed_pck=true) : Linux x86_64 & Windows Desktop x86_64
+├── packaging/
+│   ├── linux/                        # installer_template.sh (kdialog/zenity/CLI, sans sudo) & build_linux_installer.sh
+│   └── windows/olbi.nsi              # Installateur Windows 64-bit NSIS MUI2 français (RequestExecutionLevel user)
 ├── tools/
-│   └── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
+│   ├── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
+│   ├── prepare_icons.py              # Génère assets/icons/olbi.{ico,_256.png,_512.png} (recadrage carré centré)
+│   └── build_installers.sh           # Build unifié --linux / --windows / --all -> dist/OLBI-v1.0-*
 ├── data/
 │   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes homme/femme)
 ├── autoload/
