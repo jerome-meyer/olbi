@@ -38,5 +38,22 @@
 	"hamlet_closed_door": {
 		"homme": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes.",
 		"femme": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes."
+	},
+	"hamlet_workshop_locked": {
+		"default": "La serrure de l'ancien atelier est scellée par une épaisse gangue de givre.\nUne vieille conduite de fonte file sous la neige vers les braseros éteints du hameau."
+	},
+	"workshop_plans": {
+		"default": "Des plans jaunis étalés sous des outils en laiton : les vieilles galeries d'entretien.\nUne note au crayon signale un passage taillé sous le Lac Miroir, au sud de la forêt.\n« Accès par l'îlot gelé uniquement — galerie condamnée depuis l'hiver dernier. »",
+		"tag_new": "[ plan conservé ]"
+	},
+	"workshop_ledger": {
+		"default": "Un registre ouvert au 23 décembre, recouvert d'une fine poussière de givre.\n« Encore une lanterne du Col descendue par le Veilleur avant la nuit…\nPersonne n'a osé lui parler, mais partout où passe sa flamme, le vent s'apaise. »",
+		"tag_new": "[ fragment conservé ]"
+	},
+	"workshop_tools": {
+		"default": "Scies, clefs en fonte et mèches de lanterne alignées avec soin contre les planches.\nUne fine poussière dorée repose sur l'établi, intacte depuis 23h42."
+	},
+	"workshop_window": {
+		"default": "Le carreau est pris dans un voile de givre laiteux, impossible d'y voir son reflet.\nDehors, la neige continue de tomber lentement sur les toits silencieux."
 	}
 }

@@ -35,6 +35,8 @@ static func get_biome_display_name(zone_id: String) -> String:
 			return "Terrier des Lapins"
 		"hamlet_house":
 			return "Chalet Silencieux"
+		"hamlet_workshop":
+			return "Ancien Atelier"
 		"mirror_lake":
 			return "Lac Miroir & Marais Gelés"
 		"crystal_caves":
@@ -51,7 +53,7 @@ static func get_parent_biome(zone_id: String) -> String:
 	match zone_id:
 		"forest", "fox_burrow":
 			return "forest"
-		"hamlet", "rabbit_warren", "hamlet_house":
+		"hamlet", "rabbit_warren", "hamlet_house", "hamlet_workshop":
 			return "hamlet"
 		"mirror_lake", "beaver_lodge":
 			return "mirror_lake"

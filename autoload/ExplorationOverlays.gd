@@ -243,7 +243,8 @@ func _update_minimap_content() -> void:
 				py_norm = clampf((p.y - 96.0) / 344.0, 0.0, 1.0)
 				_mm_plot(rows, 0, 3, "<")  # Retour Ouest vers la Forêt
 				_mm_plot(rows, 4, 1, "+")  # Terrier des lapins
-				_mm_plot(rows, 10, 1, "+") # Chalet visitable
+				_mm_plot(rows, 10, 1, "+") # Chalet Silencieux
+				_mm_plot(rows, 12, 1, "+") # Ancien Atelier
 			_:
 				px_norm = clampf((p.x + 260.0) / 520.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 160.0) / 340.0, 0.0, 1.0)
@@ -279,7 +280,7 @@ func _biome_box_label(biome_id: String, short_name: String) -> String:
 
 func _lock_glyph(flag_id: String, horizontal: bool) -> String:
 	if GameState.has_flag(flag_id):
-		return "=====" if horizontal else "|"
+		return "=====" if horizontal else " | "
 	return "=[x]=" if horizontal else "[x]"
 
 
@@ -294,7 +295,6 @@ func _refresh_map_text() -> void:
 	var link_col: String = _lock_glyph("bell_tower_solved", true)
 	var link_nw: String = _lock_glyph("north_pass_open", false)
 	var link_south: String = _lock_glyph("south_trail_open", false)
-	var link_caves_h: String = _lock_glyph("hamlet_caves_open", false)
 	var link_caves_l: String = _lock_glyph("lake_caves_open", true)
 
 	var current_name: String = BiomeProfiles.get_biome_display_name(GameState.current_zone)
@@ -304,24 +304,24 @@ func _refresh_map_text() -> void:
 			visited_biomes += 1
 
 	var sketch: String = """        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.
-        |%s|======%s======|%s|
-        '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'
-                 %s                                  ^
-                  |                                  | (rails)
-        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.
-        |%s|================|%s|
-        '~~~~~~~~~~~~~~~~~'      (Est)      '~~~~~~~~~~~~~~~~~'
-                 %s                                 %s
-                  |                                  |
-        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.
-        |%s|======%s======|%s|
+        |%s|======%s======|%s|<<==.
+        '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'    |
+                 %s                                                | (rails)
+                  |                                                |
+        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
+        |%s|=================|%s|    |
+        '~~~~~~~~~~~~~~~~~'      (Est)      '~~~~~~~~~~~~~~~~~'    |
+                 %s                                                |
+                  |                                                |
+        .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
+        |%s|======%s======|%s|===='
         '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'
 
   Lieu actuel : %s     ·     Régions découvertes : %d / 6""" % [
 		n_dead, link_col, n_col,
-		link_nw.lpad(3),
+		link_nw,
 		n_forest, n_hamlet,
-		link_south.lpad(3), link_caves_h.lpad(3),
+		link_south,
 		n_lake, link_caves_l, n_caves,
 		current_name, visited_biomes
 	]
