@@ -1,7 +1,7 @@
 # TODO.md — Feuille de route du projet OLBI (Jeu long 1h30–2h · 6 Biomes)
 
-> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1, 2, 3 & 4 complets et jouables** (6 intérieurs, 16 indices narratifs, énigme des 2 braseros du Hameau + énigme silencieuse `~ -> ^ -> o` des 3 braseros du Lac Miroir + énigme harmonique des 3 cristaux `EMERAUDE / AMBRE / CYAN` des Grottes, cinématiques d'intro Forêt/Lac/Grottes, 3 `EchoSilhouette`), **Passe Confort Visuel & Repos de l'œil respectée** (0 erreur sur les 12 scènes).
-> **Prochaine étape directe à la reprise** : ouvrir le passage Nord-Ouest (Forêt & escalier Est des Grottes) et construire le **Biome 5 : Le Bois Mort & Vieux Clocher (`DeadWoods.tscn` + `BirdSanctuary.tscn`)**.
+> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1 à 5 complets et jouables** (7 intérieurs, 20 indices narratifs, 4 énigmes silencieuses distinctes : 2 braseros Hameau, 3 braseros `~ -> ^ -> o` Lac, 3 cristaux `EMERAUDE/AMBRE/CYAN` Grottes, 3 carillons `Grande -> Petite -> Moyenne` Bois Mort, 4 cinématiques d'intro, 4 `EchoSilhouette`), **Passe Confort Visuel & Repos de l'œil respectée** (0 erreur sur les 14 scènes).
+> **Prochaine étape directe à la reprise** : connecter le Pont Suspendu Est du Bois Mort et construire le **Biome 6 : L'Ascension & La Gare du Col (`ColStation.tscn`, révélation finale & 2 fins)**.
 
 ## Fondations Techniques du Jeu Long — TERMINÉ
 - [x] Architecture narrative complète en **6 biomes interconnectés** documentée dans `WORLD.md` (progression lente « La Nuit de 23h42 », 3 règles anti-spoil, 2 fins)
@@ -46,12 +46,14 @@
 - [x] Intérieur : **Niche des Hermines** (`scenes/ErmineHollow.tscn` + `scripts/world/ErmineHollowAsciiWorld.gd`, source chaude + vapeur tiède, mousse sèche, 2 hermines Pure-ASCII `#eef4ff` + bout de queue `#1b212e` avec masques & `flip_x`, indice silencieux Ambre + `II` au-dessus de la source, `ermine_tablet` & `ermine_note`)
 - [x] Composant réutilisable `CrystalRelay` (`scripts/puzzles/CrystalRelay.gd`) & énigme silencieuse des **3 cristaux harmoniques** (`I = EMERAUDE`, `II = AMBRE`, `III = CYAN` avec persistance dans `user://save.json`, micro-pan caméra sans texte 2–3s brisant les veines de cristal de la grille Est, `cave_gate_stele` et escalier Nord prêt pour Biome 5)
 
-## Biome 5 — Le Bois Mort & Vieux Clocher (Nord-Ouest) — À CONSTRUIRE (Prochaine étape)
-- [ ] Créer `scenes/DeadWoods.tscn` (`sky_mode="dead_woods"`, bouleaux nus pâles, scierie gelée, vent fort, cendres/brume)
-- [ ] Intérieur : **Sanctuaire d'oiseaux / hiboux** (`scenes/BirdSanctuary.tscn`, nid tissé de pages de carnet)
-- [ ] Énigme sonore/visuelle du Vieux Clocher déverrouillant l'accès au Col (`bell_tower_solved`)
+## Biome 5 — Le Bois Mort & Vieux Clocher (Nord-Ouest) — TERMINÉ
+- [x] Connecter l'escalier Est de `CrystalCaves.tscn` à l'entrée Ouest de `scenes/DeadWoods.tscn` (retour exact dans la galerie des Grottes, sauvegarde auto `user://save.json`, mise à jour `BiomeProfiles.gd` & `ExplorationOverlays.gd` avec carte `M` vers la Gare du Col)
+- [x] Créer `scenes/DeadWoods.tscn` + `scripts/world/DeadWoodsAsciiWorld.gd` (`sky_mode="dead_woods"`, ciel violet nuit/ardoise `#090714`–`#181329` à ~38 %, lune pâle voilée, neige sèche gris-argenté 15–20 % déterministe, vent oblique avec ralentissement ~35 % autour de la lanterne, bouleaux blancs dénudés, vieille scierie gelée + roue à aubes figée + `sawmill_note`, base du Vieux Clocher, panneau `bridge_sign` & Pont Suspendu `LockablePassage`)
+- [x] Cinématique d'arrivée 6s (`seen_dead_woods_intro`, vol silencieux d'oiseau vers le clocher) & Écho de la scierie (`EchoSilhouette`, `seen_sawmill_echo`)
+- [x] Intérieur : **Sanctuaire des Oiseaux** (`scenes/BellTowerSanctuary.tscn` + `scripts/world/BellTowerSanctuaryAsciiWorld.gd`, charpente boisée, panorama violet sur les cimes du Col, harfang des neiges + 2 oiseaux d'hiver en Pure-ASCII avec masques & `flip_x`, poutre gravée `Grande -> Petite -> Moyenne` sans texte, `sanctuary_nest_pages` & `sanctuary_bellkeeper_note`)
+- [x] Composant réutilisable `ResonanceChime` (`scripts/puzzles/ResonanceChime.gd`) & énigme silencieuse des **3 carillons de résonance** (`Grande -> Petite -> Moyenne`, ondes concentriques Pure-ASCII + son bronze synthétisé, reset silencieux gris-bleu en mauvais ordre, flag `dead_woods_chimes_solved` persisté dans `user://save.json` + micro-pan caméra 2–3s brisant le givre du Pont Suspendu Est prêt pour Biome 6)
 
-## Biome 6 — L'Ascension & La Gare du Col (Sommet — Finale) — À CONSTRUIRE
+## Biome 6 — L'Ascension & La Gare du Col (Sommet — Finale) — À CONSTRUIRE (Prochaine étape)
 - [ ] Créer `scenes/ColStation.tscn` (`sky_mode="blizzard"`, rails enneigés, quai désert, horloge `23:42`, traces en boucle)
 - [ ] Ajouter le **bassin d'eau calme** (unique reflet clair du jeu) + dernier carnet accordé Homme/Femme
 - [ ] Séquence de révélation finale (cinématique `CinematicManager`) + **2 fins** (éteindre ou garder la lanterne) + effets sonores discrets & crédits Pure-ASCII

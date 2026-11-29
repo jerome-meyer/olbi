@@ -47,6 +47,8 @@ static func get_biome_display_name(zone_id: String) -> String:
 			return "Niche des Hermines"
 		"dead_woods":
 			return "Bois Mort & Vieux Clocher"
+		"bell_tower_sanctuary", "bird_sanctuary":
+			return "Sanctuaire des Oiseaux"
 		"col_station":
 			return "L'Ascension & La Gare du Col"
 		_:
@@ -63,7 +65,7 @@ static func get_parent_biome(zone_id: String) -> String:
 			return "mirror_lake"
 		"crystal_caves", "ermine_hollow":
 			return "crystal_caves"
-		"dead_woods", "bird_sanctuary":
+		"dead_woods", "bell_tower_sanctuary", "bird_sanctuary":
 			return "dead_woods"
 		"col_station":
 			return "col_station"
@@ -211,37 +213,37 @@ static func _ensure_profiles() -> void:
 		}
 	}
 
-	# 5. LE BOIS MORT & VIEUX CLOCHER (Nord-Ouest)
+	# 5. LE BOIS MORT & VIEUX CLOCHER (Nord-Ouest : ciel violet nuit/ardoise, bouleaux nus argentés, vent vif)
 	_cache["dead_woods"] = {
 		"id": "dead_woods",
 		"name": "Bois Mort & Vieux Clocher",
 		"sky_mode": "dead_woods",
 		"palette": {
-			"bg": Color(0.024, 0.028, 0.048, 1.0),
-			"aurora_lo": Color(0.095, 0.105, 0.150, 1.0),
-			"aurora_hi": Color(0.130, 0.140, 0.195, 1.0),
-			"aurora_a": Color(0.420, 0.470, 0.565, 1.0), # nuages glacés
-			"aurora_b": Color(0.340, 0.380, 0.485, 1.0),
-			"ridge_far": Color(0.240, 0.265, 0.335, 1.0),
-			"ridge_mid": Color(0.180, 0.200, 0.265, 1.0),
-			"ground_valley": Color(0.365, 0.395, 0.485, 1.0),
-			"ground_mid": Color(0.585, 0.620, 0.710, 1.0),
-			"ground_crest": Color(0.840, 0.865, 0.920, 1.0),
-			"trail": Color(0.310, 0.280, 0.275, 1.0),
-			"tree_dark": Color(0.410, 0.415, 0.455, 1.0), # écorce bouleaux nus
-			"tree_mid": Color(0.680, 0.690, 0.735, 1.0),
-			"tree_snow": Color(0.870, 0.895, 0.945, 1.0),
-			"fog": Color(0.280, 0.310, 0.395, 1.0),
-			"ambient_tint": Color(0.80, 0.82, 0.90, 1.0)
+			"bg": Color(0.035, 0.027, 0.078, 1.0), # #090714 ciel crépusculaire violet nuit
+			"aurora_lo": Color(0.094, 0.075, 0.161, 1.0), # #181329 brume violette
+			"aurora_hi": Color(0.135, 0.115, 0.220, 1.0), # nuages fins ardoise-violet
+			"aurora_a": Color(0.320, 0.305, 0.445, 1.0),  # voile argenté/lavande calme
+			"aurora_b": Color(0.245, 0.225, 0.365, 1.0),
+			"ridge_far": Color(0.205, 0.195, 0.310, 1.0),
+			"ridge_mid": Color(0.155, 0.150, 0.245, 1.0),
+			"ground_valley": Color(0.114, 0.133, 0.200, 1.0), # #1d2233 neige sèche gris-argenté calme
+			"ground_mid": Color(0.180, 0.205, 0.290, 1.0),    # gris-ardoise doux
+			"ground_crest": Color(0.239, 0.271, 0.369, 1.0),  # #3d455e crêtes de neige sèche
+			"trail": Color(0.150, 0.165, 0.235, 1.0),         # sentier discret
+			"tree_dark": Color(0.460, 0.485, 0.565, 1.0),     # marques d'écorce bouleaux
+			"tree_mid": Color(0.735, 0.765, 0.840, 1.0),      # troncs blancs/argentés
+			"tree_snow": Color(0.895, 0.915, 0.965, 1.0),     # reflets lune sur bouleaux
+			"fog": Color(0.215, 0.205, 0.325, 1.0),
+			"ambient_tint": Color(0.82, 0.80, 0.94, 1.0)
 		},
 		"weather": {
 			"type": "wind_ash",
-			"count": 210,
-			"wind_base": 2.45,
-			"speed_scale": 1.35,
-			"c0": Color(0.48, 0.52, 0.62, 0.74),
-			"c1": Color(0.70, 0.74, 0.84, 0.85),
-			"c2": Color(0.88, 0.90, 0.96, 0.92)
+			"count": 105,
+			"wind_base": 2.25,
+			"speed_scale": 1.02,
+			"c0": Color(0.46, 0.46, 0.62, 0.72),
+			"c1": Color(0.70, 0.72, 0.84, 0.84),
+			"c2": Color(0.90, 0.92, 0.98, 0.92)
 		}
 	}
 
@@ -441,12 +443,37 @@ static func render_sky_backdrop(
 			canvas.fg[dm] = ridge_mid_col
 
 	# Lune hivernale douce tracée en dernier dans le haut du ciel (intérieur nettoyé, zéro caractère parasite)
-	if (sky_mode == "night_aurora" or sky_mode == "misty_lake") and sky_rows >= 8:
+	if (sky_mode == "night_aurora" or sky_mode == "misty_lake" or sky_mode == "dead_woods") and sky_rows >= 8:
 		var moon_x: int = clampi(int(round(float(c_count) * 0.76 - par_x * 0.12)), 8, c_count - 12)
 		var moon_y: int = clampi(int(round(float(sky_rows) * 0.18)), 2, sky_rows - 5)
 		var moon_col: Color = Color(0.88, 0.94, 1.0, 1.0)
 		var moon_halo: Color = Color(0.30, 0.42, 0.62, 1.0)
-		if sky_mode == "misty_lake":
+		if sky_mode == "dead_woods":
+			# Lune pâle voilée par de fins nuages dans le ciel crépusculaire violet-ardoise
+			var veiled_col: Color = Color(0.78, 0.78, 0.92, 1.0)
+			var veil_col: Color = Color(0.34, 0.32, 0.50, 1.0)
+			var veiled_art: PackedStringArray = PackedStringArray([
+				"  .-.  ",
+				" (~ ~) ",
+				"  `-'  "
+			])
+			for my: int in range(veiled_art.size()):
+				var line: String = veiled_art[my]
+				for mx: int in range(line.length()):
+					var ch: String = line.substr(mx, 1)
+					var px: int = moon_x - 3 + mx
+					var py: int = moon_y - 1 + my
+					if ch == " ":
+						if my == 1 and mx >= 2 and mx <= 4:
+							canvas.clear_cell(px, py)
+						continue
+					canvas.put_str_char(px, py, ch, veil_col if ch == "~" else veiled_col)
+			var cloud_drift: int = int(round(sin(sim_time * 0.35) * 2.0))
+			canvas.put_str_char(moon_x - 5 + cloud_drift, moon_y, "-", veil_col)
+			canvas.put_str_char(moon_x - 4 + cloud_drift, moon_y, "~", veil_col)
+			canvas.put_str_char(moon_x + 4 + cloud_drift, moon_y + 1, "~", veil_col)
+			canvas.put_str_char(moon_x + 5 + cloud_drift, moon_y + 1, "-", veil_col)
+		elif sky_mode == "misty_lake":
 			# Croissant de lune net sur la nuit pure du Lac Miroir
 			var crescent_art: PackedStringArray = PackedStringArray([
 				"  _.-  ",

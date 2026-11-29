@@ -114,5 +114,30 @@
 	},
 	"cave_north_stairs": {
 		"default": "Des marches de pierre glacées remontent en spirale vers la surface.\nUn courant d'air sec descend d'un bois silencieux tout en haut.\nLe passage vers le Vieux Clocher attend encore d'être franchi."
+	},
+	"sawmill_note": {
+		"default": "Une feuille épinglée sur le levier bloqué de la scierie.\n« 23 déc., 23h35 — Une silhouette monte vers le Col avec une flamme.\nLà où elle passe, la neige ralentit dans l'air. Ne la suivez pas. »",
+		"tag_new": "[ note conservée ]"
+	},
+	"sanctuary_nest_pages": {
+		"default": "Des pages arrachées d'un carnet, tissées avec soin dans la mousse.\n« Demain matin ils auront tous pris le train. Je ne supporte pas\nl'idée d'entendre cette vallée se taire après leur départ. »",
+		"tag_new": "[ pages conservées ]"
+	},
+	"sanctuary_bellkeeper_note": {
+		"default": "Un petit cahier posé près de la trappe du beffroi.\n« Les bêtes n'ont pas fui : elles ne craignent pas le lendemain.\nSeul ce qui redoute de finir reste pris dans la glace. »",
+		"tag_new": "[ fragment conservé ]"
+	},
+	"bridge_sign": {
+		"default": "Un panneau de bois fendu par le gel, face aux câbles du pont.\n« Direction : Gare du Col — Dernier départ le 24 décembre, 06h15.\nAttention : blizzard permanent au-dessus de la ligne d'arbres. »",
+		"tag_new": "[ inscription conservée ]"
+	},
+	"sanctuary_birds_observe": {
+		"default": "Un harfang des neiges veille en silence sur la poutre, les yeux mi-clos.\nPlus bas, deux petits oiseaux d'hiver se serrent dans un nid de mousse.\nLe vent gronde contre le beffroi, mais ici la charpente reste tiède."
+	},
+	"dead_woods_bridge_locked": {
+		"default": "Les câbles et le portail du pont suspendu sont pris dans un givre cristallin.\nLa glace vibre faiblement au vent, comme une corde qui attend un accord.\nImpossible de forcer le passage tant que le gel tient les attaches."
+	},
+	"dead_woods_bridge_open": {
+		"default": "Le givre a cédé : les planches et les câbles du pont oscillent au-dessus du vide.\nAu-delà des bouleaux, les câbles plongent dans le blizzard vers les rails du Col.\nLa dernière ascension attend encore d'être tracée."
 	}
 }
