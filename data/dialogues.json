@@ -77,5 +77,17 @@
 	},
 	"lake_caves_arch": {
 		"default": "Des marches de pierre s'enfoncent sous l'îlot dans une obscurité cristalline.\nUn souffle froid et pâle remonte des profondeurs, chargé d'éclats cyan.\nLa glace et les pierres scellent encore le bas du passage."
+	},
+	"lake_direction_sign": {
+		"default": "Un vieux panneau de bois incliné par le givre au débouché du sentier.\n« Nord : Forêt de Givre  —  Sud : Vieux Ponton  —  Est : Marais & Îlot »."
+	},
+	"lake_pier_post": {
+		"default": "Un vieux poteau d'amarrage, entaillé au couteau près du ponton.\nSous une fine croûte de givre, une marque nette demeure : « ~ = 1 »."
+	},
+	"beaver_pebbles": {
+		"default": "Deux galets polis posés devant un caillou plat, à l'abri près du bassin.\nQuelqu'un y a gravé un signe clair avant de l'abandonner ici : « ^ = 2 »."
+	},
+	"lake_barrier_sign": {
+		"default": "Une plaque de fer rongée par le gel, scellée face à la paroi de givre.\n« Trois feux dorment le long des rives ; éveillés dans leur ordre,\nleur chaleur brise la glace qui garde l'îlot. »"
 	}
 }

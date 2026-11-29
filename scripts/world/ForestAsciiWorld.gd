@@ -167,7 +167,7 @@ func _check_south_zone_transition() -> void:
 		SceneManager.transition_to(
 			"res://scenes/MirrorLake.tscn",
 			"mirror_lake",
-			Vector2(-360.0 + clampf(p.x * 0.45, -48.0, 48.0), 148.0),
+			Vector2(-1835.0 + clampf(p.x * 0.45, -48.0, 48.0), 148.0),
 			0.55
 		)
 

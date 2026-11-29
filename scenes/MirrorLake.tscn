@@ -34,6 +34,6 @@ script = ExtResource("2_canvas")
 [node name="WorldColliders" type="Node2D" parent="."]
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector2(-360, 148)
+position = Vector2(-1835, 148)
 
 [node name="DialogueBox" parent="." instance=ExtResource("4_dialogue")]

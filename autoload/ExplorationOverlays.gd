@@ -249,7 +249,7 @@ func _update_minimap_content() -> void:
 			"mirror_lake":
 				px_norm = clampf((p.x + 2100.0) / 4200.0, 0.0, 1.0)
 				py_norm = clampf((p.y - 92.0) / 348.0, 0.0, 1.0)
-				_mm_plot(rows, 6, 0, "^")  # Retour Nord vers la Forêt
+				_mm_plot(rows, 2, 0, "^")  # Retour Nord-Ouest vers la Forêt
 				_mm_plot(rows, 2, 3, "=")  # Vieux ponton
 				_mm_plot(rows, 7, 1, "+")  # Hutte des castors
 				_mm_plot(rows, 12, 3, "o" if GameState.has_flag("lake_braziers_solved") else "x") # Îlot central

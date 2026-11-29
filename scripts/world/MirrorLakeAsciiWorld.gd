@@ -5,7 +5,7 @@ extends Node2D
 ## reflet joueur strictement brouillé/givré (anti-spoil), roseaux givrés, saules nus, ponton brisé & barque,
 ## Hutte des castors, énigme silencieuse des 3 braseros (~ -> ^ -> o) et îlot rocheux vers les Grottes de Cristal.
 
-const DEFAULT_SPAWN: Vector2 = Vector2(-360.0, 148.0)
+const DEFAULT_SPAWN: Vector2 = Vector2(-1835.0, 148.0)
 const HORIZON_WORLD_Y: float = 54.0
 
 const PLAYABLE_MIN: Vector2 = Vector2(-2100.0, 92.0)
@@ -13,11 +13,12 @@ const PLAYABLE_MAX: Vector2 = Vector2(2100.0, 440.0)
 const WORLD_MIN: Vector2 = Vector2(-2320.0, -320.0)
 const WORLD_MAX: Vector2 = Vector2(2320.0, 620.0)
 
-const NORTH_EXIT_X_MIN: float = -465.0
-const NORTH_EXIT_X_MAX: float = -255.0
-const NORTH_LANTERN_POS: Vector2 = Vector2(-248.0, 114.0)
+const NORTH_EXIT_X_MIN: float = -1940.0
+const NORTH_EXIT_X_MAX: float = -1730.0
+const NORTH_LANTERN_POS: Vector2 = Vector2(-1722.0, 118.0)
+const ARRIVAL_SIGN_POS: Vector2 = Vector2(-1686.0, 152.0)
 
-const SIGNPOST_POS: Vector2 = Vector2(-1765.0, 212.0)
+const SIGNPOST_POS: Vector2 = Vector2(-1755.0, 214.0)
 const PIER_X_MIN: float = -1920.0
 const PIER_X_MAX: float = -1345.0
 const PIER_Y_CENTER: float = 262.0
@@ -29,6 +30,7 @@ const LODGE_WORLD_POS: Vector2 = Vector2(-40.0, 122.0)
 
 const BARRIER_X: float = 1040.0
 const BARRIER_CENTER: Vector2 = Vector2(1040.0, 270.0)
+const BARRIER_SIGN_POS: Vector2 = Vector2(972.0, 204.0)
 const ISLET_CENTER: Vector2 = Vector2(1590.0, 268.0)
 const ISLET_RX: float = 410.0
 const ISLET_RY: float = 148.0
@@ -163,7 +165,7 @@ func _play_lake_intro_cinematic() -> void:
 		return
 
 	var start_cam: Vector2 = _clamp_camera_target(_camera.get_screen_center_position() if _camera != null else _player.global_position)
-	var pan_target: Vector2 = _clamp_camera_target(Vector2(220.0, 155.0))
+	var pan_target: Vector2 = _clamp_camera_target(Vector2(-1180.0, 165.0))
 	var steps: Array[Dictionary] = [
 		{"type": "call", "callable": Callable(self, "_trigger_intro_owl")},
 		{"type": "pan", "target": pan_target, "duration": 2.2},
@@ -177,7 +179,7 @@ func _trigger_intro_owl() -> void:
 	_owl_active = true
 	_owl_age = 0.0
 	_owl_life = 5.4
-	_owl_pos = Vector2(-520.0, -98.0)
+	_owl_pos = Vector2(-2020.0, -98.0)
 	_owl_vel = Vector2(185.0, -7.5)
 
 
@@ -364,10 +366,10 @@ func _populate_world() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 3092342
 
-	# 1. Saules nus givrés le long des berges nord et ouest (jamais sur le passage nord ni devant la hutte)
+	# 1. Saules nus givrés le long des berges nord et ouest (jamais sur le passage nord-ouest ni devant la hutte)
 	var willow_spots: Array[Vector2] = [
-		Vector2(-2020.0, 128.0), Vector2(-1860.0, 108.0), Vector2(-1560.0, 104.0),
-		Vector2(-1240.0, 106.0), Vector2(-920.0, 102.0), Vector2(-620.0, 104.0),
+		Vector2(-2040.0, 126.0), Vector2(-1560.0, 104.0),
+		Vector2(-1240.0, 106.0), Vector2(-920.0, 102.0), Vector2(-620.0, 104.0), Vector2(-340.0, 106.0),
 		Vector2(210.0, 106.0), Vector2(560.0, 104.0), Vector2(880.0, 108.0),
 		Vector2(1380.0, 102.0), Vector2(1820.0, 106.0), Vector2(2040.0, 134.0),
 		Vector2(-1980.0, 368.0)
@@ -497,10 +499,42 @@ func _make_cave_mote(rng: RandomNumberGenerator, random_age: bool) -> Dictionary
 
 
 func _create_portals_puzzles_and_colliders() -> void:
-	# 1. Lanterne du retour nord & poteau gravé près du ponton
+	# 1. Lanterne du retour nord-ouest, panneau d'orientation, poteau gravé (~ = 1) et plaque de la barrière
 	_add_circle_collider(NORTH_LANTERN_POS, 10.0)
+	_add_circle_collider(ARRIVAL_SIGN_POS, 10.0)
 	_add_circle_collider(SIGNPOST_POS, 11.0)
+	_add_circle_collider(BARRIER_SIGN_POS, 11.0)
 	_add_rect_collider(BOAT_POS, Vector2(96.0, 34.0))
+
+	var dir_sign: Interactable = Interactable.new()
+	dir_sign.name = "LakeDirectionSign"
+	dir_sign.position = ARRIVAL_SIGN_POS + Vector2(0.0, 10.0)
+	dir_sign.prompt_text = "[E]"
+	dir_sign.prompt_offset = Vector2(0.0, -78.0)
+	dir_sign.warm_theme = false
+	dir_sign.interaction_radius = 62.0
+	dir_sign.interacted.connect(_on_direction_sign_interacted)
+	add_child(dir_sign)
+
+	var pier_post: Interactable = Interactable.new()
+	pier_post.name = "LakePierPost"
+	pier_post.position = SIGNPOST_POS + Vector2(0.0, 10.0)
+	pier_post.prompt_text = "[E]"
+	pier_post.prompt_offset = Vector2(0.0, -78.0)
+	pier_post.warm_theme = false
+	pier_post.interaction_radius = 62.0
+	pier_post.interacted.connect(_on_pier_post_interacted)
+	add_child(pier_post)
+
+	var barrier_sign: Interactable = Interactable.new()
+	barrier_sign.name = "LakeBarrierSign"
+	barrier_sign.position = BARRIER_SIGN_POS + Vector2(0.0, 12.0)
+	barrier_sign.prompt_text = "[E]"
+	barrier_sign.prompt_offset = Vector2(0.0, -80.0)
+	barrier_sign.warm_theme = false
+	barrier_sign.interaction_radius = 66.0
+	barrier_sign.interacted.connect(_on_barrier_sign_interacted)
+	add_child(barrier_sign)
 
 	# 2. Note du 23 décembre au soir sur le ponton
 	var pier_note: Interactable = Interactable.new()
@@ -582,7 +616,7 @@ func _create_portals_puzzles_and_colliders() -> void:
 	_barrier_passage.warm_theme = false
 	_barrier_passage.interaction_radius = 78.0
 	_barrier_passage.required_flag = BRAZIERS_SOLVED_FLAG
-	_barrier_passage.locked_thought = "« Une haute paroi de givre barre la glace vers l'îlot. Rien ne cède au toucher. »"
+	_barrier_passage.locked_thought = "« Une haute paroi de givre barre la glace vers l'îlot. Trois veines pâles courent dessous vers les rives. »"
 	_barrier_passage.locked_attempted.connect(_on_barrier_locked_attempted)
 	add_child(_barrier_passage)
 
@@ -879,6 +913,25 @@ func _on_caves_arch_inspected(_passage_name: String) -> void:
 	GameState.set_flag(ISLET_SPOTTED_FLAG, true)
 
 
+func _on_direction_sign_interacted(_player_node: Node) -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("lake_direction_sign"), "")
+
+
+func _on_pier_post_interacted(_player_node: Node) -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("lake_pier_post"), "")
+
+
+func _on_barrier_sign_interacted(_player_node: Node) -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+	GameState.set_flag(ISLET_SPOTTED_FLAG, true)
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("lake_barrier_sign"), "")
+
+
 func _play_synth_tone(freq_start: float, freq_end: float, duration: float, volume_db: float) -> void:
 	if _sfx_player == null or GameState.ambient_volume <= 0.01:
 		return
@@ -1158,7 +1211,9 @@ func _render_frame() -> void:
 			draw_list.append({"y": pos.y, "x": pos.x, "type": 2, "data": rk})
 
 	draw_list.append({"y": NORTH_LANTERN_POS.y, "x": NORTH_LANTERN_POS.x, "type": 3, "data": null})
+	draw_list.append({"y": ARRIVAL_SIGN_POS.y, "x": ARRIVAL_SIGN_POS.x, "type": 14, "data": null})
 	draw_list.append({"y": SIGNPOST_POS.y, "x": SIGNPOST_POS.x, "type": 4, "data": null})
+	draw_list.append({"y": BARRIER_SIGN_POS.y, "x": BARRIER_SIGN_POS.x, "type": 15, "data": null})
 	draw_list.append({"y": PIER_NOTE_POS.y - 2.0, "x": PIER_NOTE_POS.x, "type": 5, "data": null})
 	draw_list.append({"y": BOAT_POS.y, "x": BOAT_POS.x, "type": 6, "data": null})
 	draw_list.append({"y": LODGE_WORLD_POS.y, "x": LODGE_WORLD_POS.x, "type": 7, "data": null})
@@ -1218,6 +1273,10 @@ func _render_frame() -> void:
 				_draw_lake_brazier(item["data"] as int, origin_cx, origin_cy)
 			11:
 				_draw_frost_barrier(origin_cx, origin_cy)
+			14:
+				_draw_direction_sign(origin_cx, origin_cy, t_gx, p_gy, t_flick)
+			15:
+				_draw_barrier_sign(origin_cx, origin_cy, t_gx, p_gy, t_flick)
 
 	_canvas.mark_foreground = false
 
@@ -1569,22 +1628,22 @@ func _draw_broken_pier(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float,
 			_canvas.put_str_char(gx, cy - 3, ".", c_top)
 
 
-func _draw_carved_signpost(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
-	# Vieux poteau gravé près du ponton montrant silencieusement ~ ^ o (aucune explication texte)
-	var cx: int = int(round(SIGNPOST_POS.x / _canvas.cell_w)) - origin_cx
-	var base_y: int = int(round(SIGNPOST_POS.y / _canvas.cell_h)) - origin_cy
-	var w_gx: float = SIGNPOST_POS.x / _canvas.cell_w
-	var w_gy: float = SIGNPOST_POS.y / _canvas.cell_h
-	var warm: float = clampf(exp(-(((w_gx - t_gx) / 20.0) ** 2 + ((w_gy - p_gy) / 10.0) ** 2) * 1.4) * t_flick, 0.0, 0.85)
+func _draw_direction_sign(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
+	# Panneau d'orientation à l'arrivée Ouest du Lac Miroir (Nord: Forêt / Sud: Ponton / Est: Marais & Îlot)
+	var cx: int = int(round(ARRIVAL_SIGN_POS.x / _canvas.cell_w)) - origin_cx
+	var base_y: int = int(round(ARRIVAL_SIGN_POS.y / _canvas.cell_h)) - origin_cy
+	var w_gx: float = ARRIVAL_SIGN_POS.x / _canvas.cell_w
+	var w_gy: float = ARRIVAL_SIGN_POS.y / _canvas.cell_h
+	var warm: float = clampf(exp(-(((w_gx - t_gx) / 22.0) ** 2 + ((w_gy - p_gy) / 11.0) ** 2) * 1.4) * t_flick, 0.0, 0.85)
 
-	var wood: Color = Color(0.36, 0.28, 0.22, 1.0).lerp(Color(0.84, 0.54, 0.26, 1.0), warm)
-	var snow: Color = Color(0.72, 0.84, 0.96, 1.0).lerp(Color(1.0, 0.84, 0.56, 1.0), warm * 0.65)
-	var rune: Color = Color(0.58, 0.84, 0.98, 1.0).lerp(Color(1.22, 0.96, 0.54, 1.0), warm)
+	var wood: Color = Color(0.42, 0.32, 0.24, 1.0).lerp(Color(0.88, 0.58, 0.28, 1.0), warm)
+	var snow: Color = Color(0.76, 0.88, 0.98, 1.0).lerp(Color(1.0, 0.86, 0.58, 1.0), warm * 0.65)
+	var arrow_c: Color = Color(0.68, 0.88, 1.0, 1.0).lerp(Color(1.22, 0.96, 0.54, 1.0), warm)
 
 	var lines: PackedStringArray = PackedStringArray([
-		"  .-------.  ",
-		"  | ~ ^ o |  ",
-		"  '---+---'  ",
+		"    .---.    ",
+		"  <-- | -->  ",
+		"    '---'    ",
 		"      |      ",
 		"     _|_     "
 	])
@@ -1597,11 +1656,80 @@ func _draw_carved_signpost(origin_cx: int, origin_cy: int, t_gx: float, p_gy: fl
 			var px: int = x0 + rx
 			var py: int = y0 + ry
 			if ch == " ":
-				if ry == 1 and rx >= 3 and rx <= 9:
+				continue
+			var is_arrow: bool = (ry == 1 and (ch == "<" or ch == ">" or ch == "-"))
+			_canvas.put_str_char(px, py, ch, snow if ry == 0 else (arrow_c if is_arrow else wood))
+
+
+func _draw_carved_signpost(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
+	# Vieux poteau d'amarrage gravé près du ponton : ~ = 1 (indice 1/2)
+	var cx: int = int(round(SIGNPOST_POS.x / _canvas.cell_w)) - origin_cx
+	var base_y: int = int(round(SIGNPOST_POS.y / _canvas.cell_h)) - origin_cy
+	var w_gx: float = SIGNPOST_POS.x / _canvas.cell_w
+	var w_gy: float = SIGNPOST_POS.y / _canvas.cell_h
+	var warm: float = clampf(exp(-(((w_gx - t_gx) / 22.0) ** 2 + ((w_gy - p_gy) / 11.0) ** 2) * 1.4) * t_flick, 0.0, 0.88)
+
+	var wood: Color = Color(0.40, 0.31, 0.23, 1.0).lerp(Color(0.86, 0.56, 0.26, 1.0), warm)
+	var snow: Color = Color(0.76, 0.88, 0.98, 1.0).lerp(Color(1.0, 0.86, 0.58, 1.0), warm * 0.65)
+	var rune: Color = Color(0.68, 0.94, 1.12, 1.0).lerp(Color(1.28, 0.98, 0.54, 1.0), warm)
+
+	var lines: PackedStringArray = PackedStringArray([
+		" .---------. ",
+		" |  ~ = 1  | ",
+		" '----+----' ",
+		"      |      ",
+		"     _|_     "
+	])
+	var x0: int = cx - 6
+	var y0: int = base_y - lines.size() + 1
+	for ry: int in range(lines.size()):
+		var line: String = lines[ry]
+		for rx: int in range(line.length()):
+			var ch: String = line.substr(rx, 1)
+			var px: int = x0 + rx
+			var py: int = y0 + ry
+			if ch == " ":
+				if ry == 1 and rx >= 2 and rx <= 10:
 					_canvas.clear_cell(px, py)
 				continue
-			var col: Color = snow if ry == 0 else (rune if (ry == 1 and (ch == "~" or ch == "^" or ch == "o")) else wood)
+			var is_rune: bool = (ry == 1 and (ch == "~" or ch == "=" or ch == "1"))
+			var col: Color = snow if ry == 0 else (rune if is_rune else wood)
 			_canvas.put_str_char(px, py, ch, col)
+
+
+func _draw_barrier_sign(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
+	# Plaque de fer scellée devant la paroi de givre expliquant poétiquement l'ordre des 3 feux
+	var cx: int = int(round(BARRIER_SIGN_POS.x / _canvas.cell_w)) - origin_cx
+	var base_y: int = int(round(BARRIER_SIGN_POS.y / _canvas.cell_h)) - origin_cy
+	var w_gx: float = BARRIER_SIGN_POS.x / _canvas.cell_w
+	var w_gy: float = BARRIER_SIGN_POS.y / _canvas.cell_h
+	var warm: float = clampf(exp(-(((w_gx - t_gx) / 22.0) ** 2 + ((w_gy - p_gy) / 11.0) ** 2) * 1.4) * t_flick, 0.0, 0.88)
+
+	var iron: Color = Color(0.38, 0.46, 0.58, 1.0).lerp(Color(0.86, 0.62, 0.34, 1.0), warm)
+	var frost: Color = Color(0.74, 0.88, 1.0, 1.0).lerp(Color(1.0, 0.86, 0.58, 1.0), warm * 0.6)
+	var text_c: Color = Color(0.64, 0.90, 1.08, 1.0).lerp(Color(1.24, 0.96, 0.52, 1.0), warm)
+
+	var lines: PackedStringArray = PackedStringArray([
+		" .---------. ",
+		" | *  *  * | ",
+		" |  1 2 3  | ",
+		" '----+----' ",
+		"     _|_     "
+	])
+	var x0: int = cx - 6
+	var y0: int = base_y - lines.size() + 1
+	for ry: int in range(lines.size()):
+		var line: String = lines[ry]
+		for rx: int in range(line.length()):
+			var ch: String = line.substr(rx, 1)
+			var px: int = x0 + rx
+			var py: int = y0 + ry
+			if ch == " ":
+				if (ry == 1 or ry == 2) and rx >= 2 and rx <= 10:
+					_canvas.clear_cell(px, py)
+				continue
+			var is_glyph: bool = ((ry == 1 and ch == "*") or (ry == 2 and (ch == "1" or ch == "2" or ch == "3")))
+			_canvas.put_str_char(px, py, ch, frost if ry == 0 else (text_c if is_glyph else iron))
 
 
 func _draw_pier_note(origin_cx: int, origin_cy: int, t_flick: float) -> void:
@@ -1859,7 +1987,6 @@ func _draw_lake_brazier(brazier_idx: int, origin_cx: int, origin_cy: int) -> voi
 	var fire_col: Color = Color(0.45, 0.92, 1.48, 1.0) if is_blue_fail else Color(1.42, 0.96, 0.36, 1.0)
 	var flame_edge: Color = Color(0.24, 0.64, 1.15, 1.0) if is_blue_fail else thaw_col
 	var stone_col: Color = Color(0.34, 0.40, 0.50, 1.0).lerp(Color(0.76, 0.50, 0.28, 1.0), b.melt_progress * (0.2 if is_blue_fail else 0.7))
-	var sym_col: Color = Color(0.68, 0.88, 1.0, 1.0).lerp(Color(1.24, 0.96, 0.48, 1.0), b.melt_progress) if not is_blue_fail else Color(0.45, 0.88, 1.30, 1.0)
 	var crust_col: Color = frost_col.lerp(thaw_col, b.melt_progress)
 
 	# Vasque & flamme ou givre
@@ -1875,16 +2002,19 @@ func _draw_lake_brazier(brazier_idx: int, origin_cx: int, origin_cy: int) -> voi
 		_canvas.put_str_char(cx, base_y - 3, ":" if b.melt_progress > 0.35 else "#", crust_col)
 		_canvas.put_str_char(cx + 1, base_y - 3, frost_ch, crust_col)
 
-	# Coupe & socle en pierre gravé du symbole (~ / ^ / o)
+	# Coupe & socle en pierre gravé du symbole ( ~ ) / ( ^ ) / ( o ) bien lisible
 	_canvas.put_str_char(cx - 2, base_y - 2, "\\", stone_col)
 	_canvas.put_str_char(cx - 1, base_y - 2, "=", stone_col)
 	_canvas.put_str_char(cx, base_y - 2, "=", stone_col)
 	_canvas.put_str_char(cx + 1, base_y - 2, "=", stone_col)
 	_canvas.put_str_char(cx + 2, base_y - 2, "/", stone_col)
 
-	_canvas.put_str_char(cx - 1, base_y - 1, "[", stone_col)
-	_canvas.put_str_char(cx, base_y - 1, sym, sym_col)
-	_canvas.put_str_char(cx + 1, base_y - 1, "]", stone_col)
+	var sym_hi: Color = Color(0.76, 0.98, 1.18, 1.0).lerp(Color(1.36, 1.04, 0.50, 1.0), b.melt_progress) if not is_blue_fail else Color(0.45, 0.92, 1.38, 1.0)
+	_canvas.put_str_char(cx - 2, base_y - 1, "(", stone_col)
+	_canvas.clear_cell(cx - 1, base_y - 1)
+	_canvas.put_str_char(cx, base_y - 1, sym, sym_hi)
+	_canvas.clear_cell(cx + 1, base_y - 1)
+	_canvas.put_str_char(cx + 2, base_y - 1, ")", stone_col)
 
 	_canvas.put_str_char(cx - 2, base_y, "/", stone_col)
 	_canvas.put_str_char(cx - 1, base_y, "_", stone_col)

@@ -36,8 +36,8 @@
 ## Biome 3 — Le Lac Miroir & Marais Gelés (Sud) — TERMINÉ
 - [x] Créer `scenes/MirrorLake.tscn` + `scripts/world/MirrorLakeAsciiWorld.gd` (`misty_lake`, horizon ~38 %, croissant de lune net, aurore cyan/émeraude, glace sombre lisse 15–20 %, reflets lune/étoiles/braseros + reflet joueur strictement brouillé/givré anti-spoil, roseaux givrés, saules nus, brume basse, vieux ponton brisé & barque)
 - [x] Cinématique d'arrivée 6s (`seen_lake_intro`, hibou lointain) & Écho sur le ponton (`EchoSilhouette`, `seen_lake_pier_echo` avec valise et bribe)
-- [x] Intérieur : **Hutte des Castors** (`scenes/BeaverLodge.tscn` + `scripts/world/BeaverLodgeAsciiWorld.gd`, parois bois/pierres, mousse/copeaux ocre, bassin d'eau sombre libre de glace, 2 castors Pure-ASCII avec masques & `flip_x`, 3 galets gravés `~ ^ o` sans texte d'aide, indices `beaver_compass` & `beaver_note`)
-- [x] Énigme environnementale silencieuse des **3 braseros** (`~ -> ^ -> o`, flamme bleu glacial + nuage gris en mauvais ordre, micro-pan caméra sans texte brisant la barrière vers l'îlot central) + `lake_pier_note`, `islet_stele` & arche souterraine prête pour les Grottes de Cristal
+- [x] Intérieur : **Hutte des Castors** (`scenes/BeaverLodge.tscn` + `scripts/world/BeaverLodgeAsciiWorld.gd`, parois bois/pierres, mousse/copeaux ocre, bassin d'eau sombre libre de glace, 2 castors Pure-ASCII avec masques & `flip_x`, pierre gravée `^ = 2` bien visible devant le bassin, indices `beaver_compass` & `beaver_note`)
+- [x] Énigme environnementale des **3 braseros** (`~ -> ^ -> o` avec 2 indices dispersés `~ = 1` au ponton & `^ = 2` dans la hutte + plaque de fer devant la barrière, flamme bleu glacial + nuage gris en mauvais ordre, micro-pan caméra sans texte brisant la barrière vers l'îlot central) + arrivée Ouest avec panneau d'orientation, `lake_pier_note`, `islet_stele` & arche souterraine prête pour les Grottes de Cristal
 
 ## Biome 4 — Les Grottes de Cristal (Sous-sol) — À CONSTRUIRE (Prochaine étape)
 - [ ] Créer `scenes/CrystalCaves.tscn` (`sky_mode="cave_ceiling"`, zéro ciel, voûte rocheuse, stalactites, cristaux bioluminescents cyan/émeraude, spores flottantes, vieux rails)

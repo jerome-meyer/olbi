@@ -9,7 +9,7 @@ const INTERIOR_SPAWN: Vector2 = Vector2(0.0, 124.0)
 const POOL_WORLD_POS: Vector2 = Vector2(-10.0, -78.0)
 const BEAVER_SIT_POS: Vector2 = Vector2(-94.0, -32.0)
 const BEAVER_SLEEP_POS: Vector2 = Vector2(96.0, -26.0)
-const PEBBLES_WORLD_POS: Vector2 = Vector2(-114.0, 10.0)
+const PEBBLES_WORLD_POS: Vector2 = Vector2(0.0, 2.0)
 const COMPASS_WORLD_POS: Vector2 = Vector2(128.0, 32.0)
 const NOTE_WORLD_POS: Vector2 = Vector2(-128.0, 88.0)
 const HEARTH_GLOW_POS: Vector2 = Vector2(0.0, -104.0)
@@ -114,16 +114,27 @@ func _build_colliders_and_interactables() -> void:
 		cs.position = seg["pos"] as Vector2
 		wall_body.add_child(cs)
 
-	# Observation discrète des 2 castors
+	# Observation discrète des 2 castors (côté gauche près du bassin)
 	var beavers_interact: Interactable = Interactable.new()
 	beavers_interact.name = "BeaversInteractable"
-	beavers_interact.position = Vector2(0.0, -14.0)
+	beavers_interact.position = BEAVER_SIT_POS + Vector2(6.0, 22.0)
 	beavers_interact.prompt_text = "[E]"
-	beavers_interact.prompt_offset = Vector2(0.0, -108.0)
+	beavers_interact.prompt_offset = Vector2(0.0, -96.0)
 	beavers_interact.warm_theme = true
-	beavers_interact.interaction_radius = 86.0
+	beavers_interact.interaction_radius = 64.0
 	beavers_interact.interacted.connect(_on_beavers_interacted)
 	add_child(beavers_interact)
+
+	# Indice 2/2 : pierre gravée & galets devant le bassin (^ = 2)
+	var pebbles_interact: Interactable = Interactable.new()
+	pebbles_interact.name = "PebblesInteractable"
+	pebbles_interact.position = PEBBLES_WORLD_POS + Vector2(0.0, 10.0)
+	pebbles_interact.prompt_text = "[E]"
+	pebbles_interact.prompt_offset = Vector2(0.0, -52.0)
+	pebbles_interact.warm_theme = true
+	pebbles_interact.interaction_radius = 58.0
+	pebbles_interact.interacted.connect(_on_pebbles_interacted)
+	add_child(pebbles_interact)
 
 	# Objet inspectable 1 : boussole en laiton figée vers le Col (beaver_compass)
 	var compass_interact: Interactable = Interactable.new()
@@ -455,20 +466,25 @@ func _draw_beaver_sprite(
 
 
 func _draw_engraved_pebbles(origin_cx: int, origin_cy: int, g_flick: float) -> void:
-	# Indice visuel silencieux : 3 petits galets gravés alignés montrant ~ , ^ , o dans cet ordre précis (0 texte d'aide)
+	# Indice 2/2 bien dégagé au centre devant le bassin : galets & pierre plate gravée « ^ = 2 »
 	var cx: int = int(round(PEBBLES_WORLD_POS.x / _canvas.cell_w)) - origin_cx
 	var base_y: int = int(round(PEBBLES_WORLD_POS.y / _canvas.cell_h)) - origin_cy
 
-	var pebble_col: Color = Color(0.54, 0.56, 0.62, 1.0).lerp(Color(0.84, 0.66, 0.42, 1.0), 0.34 * g_flick)
-	var glyph_col: Color = Color(0.76, 0.92, 1.04, 1.0).lerp(Color(1.18, 0.94, 0.54, 1.0), 0.38 * g_flick)
+	var pebble_col: Color = Color(0.60, 0.64, 0.72, 1.0).lerp(Color(0.90, 0.72, 0.46, 1.0), 0.34 * g_flick)
+	var glyph_col: Color = Color(0.84, 1.02, 1.18, 1.0).lerp(Color(1.30, 1.02, 0.56, 1.0), 0.36 * g_flick)
 
 	var lines: PackedStringArray = PackedStringArray([
-		" .-.   .-.   .-. ",
-		"( ~ ) ( ^ ) ( o )",
-		" `-'   `-'   `-' "
+		"  .---------.  ",
+		" o|  ^ = 2  |o ",
+		"  `---------'  "
 	])
 	var x0: int = cx - lines[0].length() / 2
 	var y0: int = base_y - 2
+	# Dégage proprement 1 cellule autour de la pierre pour qu'elle ressorte nettement sur la mousse
+	for cy_clr: int in range(y0 - 1, y0 + 4):
+		for cx_clr: int in range(x0 - 1, x0 + lines[0].length() + 1):
+			_canvas.clear_cell(cx_clr, cy_clr)
+
 	for ry: int in range(lines.size()):
 		var line: String = lines[ry]
 		for rx: int in range(line.length()):
@@ -476,10 +492,8 @@ func _draw_engraved_pebbles(origin_cx: int, origin_cy: int, g_flick: float) -> v
 			var px: int = x0 + rx
 			var py: int = y0 + ry
 			if ch == " ":
-				if ry == 1 and (rx == 1 or rx == 3 or rx == 7 or rx == 9 or rx == 13 or rx == 15):
-					_canvas.clear_cell(px, py)
 				continue
-			var is_sym: bool = (ry == 1 and (ch == "~" or ch == "^" or ch == "o"))
+			var is_sym: bool = (ry == 1 and (ch == "^" or ch == "=" or ch == "2"))
 			_canvas.put_str_char(px, py, ch, glyph_col if is_sym else pebble_col)
 
 
@@ -602,6 +616,12 @@ func _on_beavers_interacted(_player_node: Node) -> void:
 	if _thought_overlay != null:
 		_thought_overlay.hide_immediately()
 	_dialogue_box.open_dialogue(GameState.get_dialogue_lines(BEAVER_DIALOGUE_ID), "")
+
+
+func _on_pebbles_interacted(_player_node: Node) -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("beaver_pebbles"), "")
 
 
 func _on_compass_interacted(_player_node: Node) -> void:
