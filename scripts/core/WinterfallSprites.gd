@@ -165,6 +165,44 @@ static var _rabbit_sit_right: Array = []
 static var _rabbit_sit_left: Array = []
 
 # =============================================================================
+# 3b. CASTORS D'HIVER (Hutte des Castors : palette zones + flip_x + 2 postures)
+# =============================================================================
+const BEAVER_PALETTE: Dictionary = {
+	"B": Color(0.665, 0.405, 0.220, 1.0), # pelage châtain chaud
+	"b": Color(0.455, 0.265, 0.145, 1.0), # ombre dos & contours profonds
+	"C": Color(0.845, 0.645, 0.425, 1.0), # duvet ventre & joues ocre doux
+	"T": Color(0.305, 0.215, 0.165, 1.0), # queue plate sombre
+	"t": Color(0.495, 0.365, 0.275, 1.0), # quadrillage queue
+	"D": Color(0.240, 0.155, 0.105, 1.0), # truffe / yeux fermés
+	"E": Color(1.000, 0.875, 0.545, 1.0), # éclat chaud dans l'œil
+	"W": Color(0.955, 0.925, 0.845, 1.0), # petites incisives
+	"P": Color(0.385, 0.235, 0.150, 1.0)  # pattes
+}
+
+static var _beaver_sit_right: Array = []
+static var _beaver_sit_left: Array = []
+static var _beaver_sleep_right: Array = []
+static var _beaver_sleep_left: Array = []
+
+const OWL_FRAMES: Array = [
+	[
+		"\\   .-.   /",
+		" \\_(o o)_/ ",
+		"    `v'    "
+	],
+	[
+		"    .-.    ",
+		"---(o o)---",
+		"    `v'    "
+	],
+	[
+		"    .-.    ",
+		"  _(o o)_  ",
+		" /  `v'  \\ "
+	]
+]
+
+# =============================================================================
 # 4. CHALETS ENNEIGÉS (inspirés exactement de _draw_cabin dans winterfall.py)
 # =============================================================================
 const CHALET_CLOSED_ART: PackedStringArray = [
@@ -864,6 +902,125 @@ static func get_rabbit_frame(facing_right: bool, hopping: bool, frame_idx: int) 
 
 static func get_rabbit_palette(variant: String) -> Dictionary:
 	return RABBIT_PALETTES.get(variant, RABBIT_PALETTES["snow"]) as Dictionary
+
+
+static func _ensure_beaver_frames() -> void:
+	if not _beaver_sit_right.is_empty():
+		return
+
+	var sit_raw: Array = [
+		[
+			[
+				"          .-.      ",
+				"        .'o  `.    ",
+				"       / :::: *\\   ",
+				"  .---/ :::::  =)> ",
+				" (###| ::::::: \"\"  ",
+				"  `--\\ ::::::: /   ",
+				"      (____/\\_\\    "
+			],
+			[
+				"          BBB      ",
+				"        BBb  BB    ",
+				"       B CCCC EB   ",
+				"  TTTTB CCCCC  DDD ",
+				" TtttT CCCCCCC WW  ",
+				"  TTTT CCCCCCC b   ",
+				"      PPPPPPPPP    "
+			]
+		],
+		[
+			[
+				"                   ",
+				"          .-.      ",
+				"        .'o  `.    ",
+				"  .---./ :::: *\\   ",
+				" (###| ::::::: =)> ",
+				"  `--\\ ::::::: \"\"  ",
+				"      (____/\\_\\    "
+			],
+			[
+				"                   ",
+				"          BBB      ",
+				"        BBb  BB    ",
+				"  TTTTBB CCCC EB   ",
+				" TtttT CCCCCCC DDD ",
+				"  TTTT CCCCCCC WW  ",
+				"      PPPPPPPPP    "
+			]
+		]
+	]
+
+	var sleep_raw: Array = [
+		[
+			[
+				"                   ",
+				"     .-------.     ",
+				"   .' ::::::: `.   ",
+				"  /  / - - \\ :: \\  ",
+				" (###\\__w__/ :: /  ",
+				"  `---\\________/   "
+			],
+			[
+				"                   ",
+				"     BBBBBBBBB     ",
+				"   BB CCCCCCC BB   ",
+				"  B  B D D B CC B  ",
+				" TtttBbbWbbB CC b  ",
+				"  TTTTbbbbbbbbbb   "
+			]
+		],
+		[
+			[
+				"      .-----.      ",
+				"    .' ::::: `.    ",
+				"   /  :::::::  \\   ",
+				"  /  / - - \\ :: \\  ",
+				" (###\\__w__/ :: /  ",
+				"  `---\\________/   "
+			],
+			[
+				"      BBBBBBB      ",
+				"    BB CCCCC BB    ",
+				"   B  CCCCCCC  B   ",
+				"  B  B D D B CC B  ",
+				" TtttBbbWbbB CC b  ",
+				"  TTTTbbbbbbbbbb   "
+			]
+		]
+	]
+
+	for pair: Variant in sit_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_beaver_sit_right.append([art, msk])
+		_beaver_sit_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	for pair: Variant in sleep_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_beaver_sleep_right.append([art, msk])
+		_beaver_sleep_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+
+static func get_beaver_frame(facing_right: bool, sleeping: bool, frame_idx: int) -> Array:
+	_ensure_beaver_frames()
+	if sleeping:
+		var idx_sl: int = posmod(frame_idx, _beaver_sleep_right.size())
+		return _beaver_sleep_right[idx_sl] if facing_right else _beaver_sleep_left[idx_sl]
+	var idx_st: int = posmod(frame_idx, _beaver_sit_right.size())
+	return _beaver_sit_right[idx_st] if facing_right else _beaver_sit_left[idx_st]
+
+
+static func get_beaver_palette() -> Dictionary:
+	return BEAVER_PALETTE
+
+
+static func get_owl_frame(frame_idx: int) -> PackedStringArray:
+	var idx: int = posmod(frame_idx, OWL_FRAMES.size())
+	return PackedStringArray(OWL_FRAMES[idx] as Array)
 
 
 static func _pad_lines(lines: Array) -> PackedStringArray:

@@ -1,7 +1,7 @@
 # CONTEXT.md — Architecture, État Actuel & Conventions (OLBI)
 
 > **Guide de reprise pour toute nouvelle session** : Lis `CONTEXT.md`, `WORLD.md` et `TODO.md` avant toute modification.
-> **Point d'arrêt actuel** : **Biomes 1 & 2 complets et jouables** (Forêt de Givre + Tanière du renard + Le Hameau Endormi + Terrier des lapins + Chalet Silencieux + Ancien Atelier avec énigme thermique `ThermalTarget`/`LockablePassage` et premier `EchoSilhouette`), **Fondations techniques du jeu long (6 biomes)** opérationnelles, et **Passe Confort Visuel & Repos de l'œil** terminée et validée (0 erreur sur les 8 scènes). Dépôt Git privé : `github.com/jerome-meyer/olbi`.
+> **Point d'arrêt actuel** : **Biomes 1, 2 & 3 complets et jouables** (Forêt de Givre + Tanière du renard + Le Hameau Endormi + Terrier des lapins + Chalet Silencieux + Ancien Atelier + **Le Lac Miroir & Marais Gelés** + **Hutte des Castors**, énigme silencieuse des 3 braseros `~ -> ^ -> o`, cinématique d'arrivée avec hibou, Écho du ponton et îlot central prêt pour les Grottes de Cristal), **Fondations techniques du jeu long (6 biomes)** opérationnelles, et **Passe Confort Visuel & Repos de l'œil** respectée sur les 10 scènes (0 erreur). Dépôt Git privé : `github.com/jerome-meyer/olbi`.
 
 ## 1. Vision technique & Décisions validées (À NE PAS CASSER)
 **OLBI** est un jeu d'exploration contemplatif et d'énigmes (objectif 1h30–2h, 6 biomes interconnectés) en vue 2.5D sous **Godot 4.7 (GDScript)**.
@@ -40,12 +40,14 @@
 │   ├── MainMenu.tscn                 # [ CONTINUER ], [ NOUVELLE PARTIE ] (Homme/Femme), [ OPTIONS ], [ QUITTER ]
 │   ├── IntroCutscene.tscn            # Cinématique d'intro (écran noir, texte blanc, 4 temps sans spoil)
 │   ├── Player.tscn                   # CharacterBody2D + Camera2D (smoothing 9.0 + deadzone anti-tremblement 0.05..0.06)
-│   ├── Forest.tscn                   # Biome 1 : Forêt de Givre (hub central, micro-cinématique réveil, passage Est -> Hamlet)
+│   ├── Forest.tscn                   # Biome 1 : Forêt de Givre (hub central, micro-cinématique réveil, passages Est -> Hamlet & Sud -> MirrorLake)
 │   ├── FoxBurrow.tscn                # Intérieur Biome 1 : Tanière du renard (fox_scarf, fox_note)
 │   ├── Hamlet.tscn                   # Biome 2 : Le Hameau Endormi (retour Ouest -> Forest, énigme 2 braseros -> Atelier)
 │   ├── RabbitWarren.tscn             # Intérieur Biome 2 : Terrier des lapins (rabbit_watch, rabbit_ticket)
 │   ├── HamletHouse.tscn              # Intérieur Biome 2 : Chalet Silencieux (hamlet_table, hamlet_diary, horloge 23:42)
 │   ├── HamletWorkshop.tscn           # Intérieur Biome 2 : Ancien Atelier (workshop_plans, workshop_ledger, 1er EchoSilhouette)
+│   ├── MirrorLake.tscn               # Biome 3 : Le Lac Miroir & Marais Gelés (glace sombre lisse, reflets, ponton/écho, énigme 3 braseros -> îlot)
+│   ├── BeaverLodge.tscn              # Intérieur Biome 3 : Hutte des Castors (2 castors, bassin d'eau sombre, 3 galets ~ ^ o, boussole & note)
 │   └── ui/
 │       ├── DialogueBox.tscn          # Boîte terminal (couche 20) pour lecture des indices
 │       └── InteractPrompt.tscn       # Petit indicateur discret [E] (couche 20)
@@ -59,7 +61,7 @@
     ├── core/
     │   ├── AsciiGridCanvas.gd        # Grille Pure-ASCII TrueColor GPU 1 draw call + couche flottante sous-pixel + halo 1 cellule + Y-Sort
     │   ├── AsciiPalette.gd           # Constantes couleurs & polices UI
-    │   └── WinterfallSprites.gd      # Sprites + masques + flip_x (Homme/Femme 9 lignes contrastés, renard, lapins snow/fawn, chalets, silhouette)
+    │   └── WinterfallSprites.gd      # Sprites + masques + flip_x (Homme/Femme 9 lignes contrastés, renard, lapins snow/fawn, castors, hibou, chalets, silhouette)
     ├── entities/
     │   ├── Player.gd                 # Déplacement 8 dir 165 Hz, visée torche, cycle 6 frames, signal step_taken, interactions
     │   ├── Interactable.gd           # Base Area2D + projection écran du prompt [E] sur couche 20
@@ -77,6 +79,8 @@
         ├── RabbitWarrenAsciiWorld.gd # Intérieur Biome 2 : 2 lapins blottis, montre 23h42 (rabbit_watch) & billet 24 déc. (rabbit_ticket)
         ├── HamletHouseAsciiWorld.gd  # Intérieur Biome 2 : cheminée animée, horloge 23:42, fenêtre givrée, table tiède & carnet
         ├── HamletWorkshopAsciiWorld.gd # Intérieur Biome 2 : atelier poussiéreux, poêle, établi/plans Lac Miroir, registre Veilleur & 1er EchoSilhouette
+        ├── MirrorLakeAsciiWorld.gd   # Biome 3 (Lac Miroir & Marais Gelés) : horizon 54 (~38%), glace sombre 15-20%, reflets (joueur brouillé anti-spoil), ponton/barque/écho, 3 braseros (~ -> ^ -> o), barrière & îlot
+        ├── BeaverLodgeAsciiWorld.gd  # Intérieur Biome 3 : parois bois/pierres, bassin libre de glace, 2 castors, 3 galets gravés (~ ^ o), beaver_compass & beaver_note
         └── SnowParallax.gd           # Neige ASCII animée utilisée par MainMenu.tscn
 ```
 
@@ -95,18 +99,19 @@
   - Toujours écrire directement dans `_canvas.chars[i]` et `_canvas.fg[i]` (ne jamais muter une copie locale d'un `Packed*Array`).
 - **Proportions & bornes actuelles** :
   - Voyageurs : 2 modèles réalistes **Homme / Femme** (`9 lignes × 13 cols`, idle + 6 frames + miroir `flip_x`) dans `WinterfallSprites.gd`.
-  - **Forêt de Givre** : `PLAYABLE_MIN = (-920, 8)`, `PLAYABLE_MAX = (920, 390)`, `DEFAULT_SPAWN = (0, 200)`, `BURROW_WORLD_POS = (360, 24)`, passage Est `y ∈ [82, 258]`.
+  - **Forêt de Givre** : `PLAYABLE_MIN = (-920, 8)`, `PLAYABLE_MAX = (920, 390)`, `DEFAULT_SPAWN = (0, 200)`, `BURROW_WORLD_POS = (360, 24)`, passage Est `y ∈ [82, 258]`, passage Sud `x ∈ [-105, 105]`.
   - **Le Hameau Endormi** : `PLAYABLE_MIN = (-1860, 96)`, `PLAYABLE_MAX = (1860, 440)`, `DEFAULT_SPAWN = (-1740, 220)`, `WARREN_WORLD_POS = (-780, 118)`, 3 chalets en `y = 104..122` (chalet central `x = 840` visitable, chalet Est `x = 1440` = Ancien Atelier déverrouillé par 2 braseros givrés à `x = 380` et `x = 1305`).
+  - **Le Lac Miroir & Marais Gelés** : `PLAYABLE_MIN = (-2100, 92)`, `PLAYABLE_MAX = (2100, 440)`, `DEFAULT_SPAWN = (-1835, 148)` (arrivée Ouest + panneau d'orientation), `HORIZON_WORLD_Y = 54`, retour Nord-Ouest `x ∈ [-1940, -1730]`, ponton Ouest `x ∈ [-1920, -1345]` (`lake_pier_note`, `EchoSilhouette`, poteau `~ = 1`, barque), `LODGE_WORLD_POS = (-40, 122)` (indice `^ = 2` devant le bassin), 3 braseros `( ~ )`/`( ^ )`/`( o )` (`x = -1210, 290, 860`), plaque de fer & barrière de givre `x = 1040`, îlot central `x = 1590` (`islet_stele` + arche souterraine vers Biome 4).
 - **Compatibilité Windows & partage** :
   - Polices Windows en fallback (`Cascadia Mono`, `Consolas`, `Courier New`), chargement tolérant de `ambient.ogg`, et `.godot/global_script_class_cache.cfg` conservé dans le dépôt.
 - **Glow (`WorldEnvironment`)** : `BG_CANVAS`, `hdr_2d = true`, seuil `glow_hdr_threshold = 1.02` piloté dynamiquement par `GameState.glow_mode` (`off` / `subtle` / `intense`).
 
 ## 4. Flux de jeu actuel & Prochaine étape à la reprise
 - **Jouable dès maintenant** :
-  `MainMenu.tscn` (Continuer / Nouvelle Partie Homme-Femme / Options / Quitter) → `IntroCutscene.tscn` → `Forest.tscn` (micro-cinématique de réveil 5s ⇄ `FoxBurrow.tscn` [`fox_scarf`, `fox_note`]) ⇄ *(passage Est / Ouest)* `Hamlet.tscn` (⇄ `RabbitWarren.tscn` [`rabbit_watch`, `rabbit_ticket`], `HamletHouse.tscn` [`hamlet_table`, `hamlet_diary`, horloge `23:42`] & énigme 2 braseros → `HamletWorkshop.tscn` [`workshop_plans`, `workshop_ledger`, 1er `EchoSilhouette`]).
+  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (micro-cinématique de réveil 5s ⇄ `FoxBurrow.tscn`) ⇄ *(passage Est)* `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn` & énigme 2 braseros → `HamletWorkshop.tscn`) et ⇄ *(passage Sud)* `MirrorLake.tscn` (cinématique d'arrivée 6s avec hibou, ponton/barque/Écho + `lake_pier_note`, ⇄ `BeaverLodge.tscn` [`beaver_compass`, `beaver_note`, 3 galets `~ ^ o`], énigme silencieuse des 3 braseros → barrière brisée → îlot central [`islet_stele`, arche souterraine des Grottes]).
 - **Prochaines étapes recommandées à la reprise** (voir `TODO.md`) :
-  1. Ouvrir le passage Sud depuis `Forest.tscn` et construire le **Biome 3 : Le Lac Miroir & Marais Gelés** (`MirrorLake.tscn` + `BeaverLodge.tscn` + `EchoSilhouette` + unique accès gelé vers les Grottes sur l'îlot).
-  2. Construire les **Biomes 4, 5 et 6** (`CrystalCaves`, `DeadWoods` + `BirdSanctuary`, `ColStation` + révélation finale & 2 fins).
+  1. Connecter l'arche souterraine sur l'îlot du Lac Miroir et construire le **Biome 4 : Les Grottes de Cristal** (`CrystalCaves.tscn`, `sky_mode = "cave_ceiling"`, voûte rocheuse, stalactites, bioluminescence cyan/émeraude, vieux rails miniers).
+  2. Construire les **Biomes 5 et 6** (`DeadWoods` + `BirdSanctuary`, `ColStation` + révélation finale & 2 fins).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`

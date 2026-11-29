@@ -39,6 +39,8 @@ static func get_biome_display_name(zone_id: String) -> String:
 			return "Ancien Atelier"
 		"mirror_lake":
 			return "Lac Miroir & Marais Gelés"
+		"beaver_lodge":
+			return "Hutte des Castors"
 		"crystal_caves":
 			return "Grottes de Cristal"
 		"dead_woods":
@@ -145,31 +147,31 @@ static func _ensure_profiles() -> void:
 		"name": "Lac Miroir & Marais Gelés",
 		"sky_mode": "misty_lake",
 		"palette": {
-			"bg": Color(0.016, 0.032, 0.068, 1.0),
-			"aurora_lo": Color(0.050, 0.130, 0.190, 1.0),
-			"aurora_hi": Color(0.080, 0.140, 0.230, 1.0),
-			"aurora_a": Color(0.240, 0.580, 0.660, 1.0),
-			"aurora_b": Color(0.350, 0.520, 0.760, 1.0),
-			"ridge_far": Color(0.180, 0.290, 0.430, 1.0),
-			"ridge_mid": Color(0.140, 0.230, 0.350, 1.0),
-			"ground_valley": Color(0.300, 0.455, 0.610, 1.0), # glace bleu profond
-			"ground_mid": Color(0.550, 0.725, 0.865, 1.0),   # glace translucide
-			"ground_crest": Color(0.845, 0.940, 0.995, 1.0), # givre & reflets étoiles
-			"trail": Color(0.245, 0.365, 0.495, 1.0),        # roseaux & pontons
-			"tree_dark": Color(0.120, 0.220, 0.245, 1.0),
-			"tree_mid": Color(0.215, 0.320, 0.365, 1.0),
-			"tree_snow": Color(0.790, 0.890, 0.965, 1.0),
-			"fog": Color(0.340, 0.475, 0.630, 1.0),
-			"ambient_tint": Color(0.72, 0.90, 1.0, 1.0)
+			"bg": Color(0.016, 0.031, 0.067, 1.0), # #040811 nuit calme sur glace
+			"aurora_lo": Color(0.032, 0.130, 0.155, 1.0),
+			"aurora_hi": Color(0.045, 0.115, 0.175, 1.0),
+			"aurora_a": Color(0.145, 0.560, 0.520, 1.0), # douce aurore émeraude
+			"aurora_b": Color(0.180, 0.500, 0.620, 1.0), # douce aurore cyan
+			"ridge_far": Color(0.140, 0.235, 0.365, 1.0),
+			"ridge_mid": Color(0.105, 0.185, 0.295, 1.0),
+			"ground_valley": Color(0.047, 0.106, 0.196, 1.0), # #0c1b32 glace sombre calme
+			"ground_mid": Color(0.071, 0.157, 0.259, 1.0),    # #122842 glace lisse
+			"ground_crest": Color(0.135, 0.265, 0.410, 1.0),  # fines fissures & reflets doux
+			"trail": Color(0.120, 0.205, 0.315, 1.0),         # berges & marais gelés
+			"tree_dark": Color(0.115, 0.195, 0.245, 1.0),
+			"tree_mid": Color(0.185, 0.290, 0.355, 1.0),
+			"tree_snow": Color(0.560, 0.690, 0.820, 1.0),
+			"fog": Color(0.155, 0.255, 0.375, 1.0),
+			"ambient_tint": Color(0.70, 0.90, 0.98, 1.0)
 		},
 		"weather": {
 			"type": "mist_snow",
-			"count": 150,
-			"wind_base": 0.45,
-			"speed_scale": 0.72,
-			"c0": Color(0.40, 0.58, 0.74, 0.68),
-			"c1": Color(0.64, 0.82, 0.94, 0.80),
-			"c2": Color(0.86, 0.95, 1.00, 0.90)
+			"count": 82,
+			"wind_base": 0.38,
+			"speed_scale": 0.58,
+			"c0": Color(0.32, 0.48, 0.64, 0.62),
+			"c1": Color(0.52, 0.72, 0.86, 0.74),
+			"c2": Color(0.78, 0.90, 0.98, 0.86)
 		}
 	}
 
@@ -388,23 +390,44 @@ static func render_sky_backdrop(
 	if (sky_mode == "night_aurora" or sky_mode == "misty_lake") and sky_rows >= 8:
 		var moon_x: int = clampi(int(round(float(c_count) * 0.76 - par_x * 0.12)), 8, c_count - 12)
 		var moon_y: int = clampi(int(round(float(sky_rows) * 0.18)), 2, sky_rows - 5)
-		var moon_col: Color = Color(0.88, 0.93, 1.0, 1.0)
-		var moon_halo: Color = Color(0.32, 0.42, 0.62, 1.0)
-		var moon_art: PackedStringArray = PackedStringArray([
-			"  .-.  ",
-			" (   ) ",
-			"  `-'  "
-		])
-		for my: int in range(moon_art.size()):
-			var line: String = moon_art[my]
-			for mx: int in range(line.length()):
-				var ch: String = line.substr(mx, 1)
-				var px: int = moon_x - 3 + mx
-				var py: int = moon_y - 1 + my
-				if ch == " ":
-					if my == 1 and mx >= 2 and mx <= 4:
-						canvas.clear_cell(px, py)
-					continue
-				canvas.put_str_char(px, py, ch, moon_col)
-		canvas.put_str_char(moon_x - 4, moon_y, ".", moon_halo)
-		canvas.put_str_char(moon_x + 4, moon_y, ".", moon_halo)
+		var moon_col: Color = Color(0.88, 0.94, 1.0, 1.0)
+		var moon_halo: Color = Color(0.30, 0.42, 0.62, 1.0)
+		if sky_mode == "misty_lake":
+			# Croissant de lune net sur la nuit pure du Lac Miroir
+			var crescent_art: PackedStringArray = PackedStringArray([
+				"  _.-  ",
+				" (  (  ",
+				"  `-'  "
+			])
+			for my: int in range(crescent_art.size()):
+				var line: String = crescent_art[my]
+				for mx: int in range(line.length()):
+					var ch: String = line.substr(mx, 1)
+					var px: int = moon_x - 3 + mx
+					var py: int = moon_y - 1 + my
+					if ch == " ":
+						if my == 1 and mx >= 2 and mx <= 3:
+							canvas.clear_cell(px, py)
+						continue
+					canvas.put_str_char(px, py, ch, moon_col)
+			canvas.put_str_char(moon_x - 4, moon_y, ".", moon_halo)
+			canvas.put_str_char(moon_x + 3, moon_y, ".", moon_halo)
+		else:
+			var moon_art: PackedStringArray = PackedStringArray([
+				"  .-.  ",
+				" (   ) ",
+				"  `-'  "
+			])
+			for my: int in range(moon_art.size()):
+				var line: String = moon_art[my]
+				for mx: int in range(line.length()):
+					var ch: String = line.substr(mx, 1)
+					var px: int = moon_x - 3 + mx
+					var py: int = moon_y - 1 + my
+					if ch == " ":
+						if my == 1 and mx >= 2 and mx <= 4:
+							canvas.clear_cell(px, py)
+						continue
+					canvas.put_str_char(px, py, ch, moon_col)
+			canvas.put_str_char(moon_x - 4, moon_y, ".", moon_halo)
+			canvas.put_str_char(moon_x + 4, moon_y, ".", moon_halo)

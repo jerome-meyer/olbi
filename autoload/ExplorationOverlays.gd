@@ -237,6 +237,7 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 920.0) / 1840.0, 0.0, 1.0)
 				py_norm = clampf((p.y - 8.0) / 382.0, 0.0, 1.0)
 				_mm_plot(rows, 14, 3, ">") # Passage Est vers le Hameau
+				_mm_plot(rows, 7, 6, "v")  # Passage Sud vers le Lac Miroir
 				_mm_plot(rows, 10, 1, "+") # Tanière du renard
 			"hamlet":
 				px_norm = clampf((p.x + 1860.0) / 3720.0, 0.0, 1.0)
@@ -245,6 +246,17 @@ func _update_minimap_content() -> void:
 				_mm_plot(rows, 4, 1, "+")  # Terrier des lapins
 				_mm_plot(rows, 10, 1, "+") # Chalet Silencieux
 				_mm_plot(rows, 12, 1, "+") # Ancien Atelier
+			"mirror_lake":
+				px_norm = clampf((p.x + 2100.0) / 4200.0, 0.0, 1.0)
+				py_norm = clampf((p.y - 92.0) / 348.0, 0.0, 1.0)
+				_mm_plot(rows, 2, 0, "^")  # Retour Nord-Ouest vers la Forêt
+				_mm_plot(rows, 2, 3, "=")  # Vieux ponton
+				_mm_plot(rows, 7, 1, "+")  # Hutte des castors
+				_mm_plot(rows, 12, 3, "o" if GameState.has_flag("lake_braziers_solved") else "x") # Îlot central
+			"beaver_lodge":
+				px_norm = clampf((p.x + 250.0) / 500.0, 0.0, 1.0)
+				py_norm = clampf((p.y + 130.0) / 300.0, 0.0, 1.0)
+				_mm_plot(rows, 7, 6, "v")  # Sortie vers le Lac Miroir
 			_:
 				px_norm = clampf((p.x + 260.0) / 520.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 160.0) / 340.0, 0.0, 1.0)
@@ -294,8 +306,12 @@ func _refresh_map_text() -> void:
 
 	var link_col: String = _lock_glyph("bell_tower_solved", true)
 	var link_nw: String = _lock_glyph("north_pass_open", false)
-	var link_south: String = _lock_glyph("south_trail_open", false)
-	var link_caves_l: String = _lock_glyph("lake_caves_open", true)
+	var link_south: String = " | "
+	var link_caves_l: String = " . . "
+	if GameState.has_flag("lake_caves_open"):
+		link_caves_l = "====="
+	elif GameState.has_flag("lake_islet_spotted") or GameState.has_flag("lake_braziers_solved"):
+		link_caves_l = "=[x]="
 
 	var current_name: String = BiomeProfiles.get_biome_display_name(GameState.current_zone)
 	var visited_biomes: int = 0
@@ -312,7 +328,7 @@ func _refresh_map_text() -> void:
         |%s|=================|%s|    |
         '~~~~~~~~~~~~~~~~~'      (Est)      '~~~~~~~~~~~~~~~~~'    |
                  %s                                                |
-                  |                                                |
+                  |  (Sud)                                         |
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|======%s======|%s|===='
         '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'
