@@ -25,21 +25,22 @@ Le **23 décembre à 23h42**, incapable d'accepter le départ définitif des der
 ```text
          [5. Bois Mort & Vieux Clocher] ───────> [6. L'Ascension & La Gare du Col]
                        │                                        ▲
-                       │ (NO)                                   │ (rails / accès)
+                       │ (NO)                                   │ (rails)
                        ▼                                        │
          [1. Forêt de Givre] ◄──────────────► [2. Le Hameau Endormi]
-              (Hub central)          (Est)             │
-                       │                               │ (puits / galerie)
-                       │ (Sud)                         ▼
-                       ▼                      [4. Les Grottes de Cristal]
-         [3. Lac Miroir & Marais Gelés] ◄──────────────┘
+              (Hub central)          (Est)
+                       │                                        │
+                       │ (Sud)                                  │
+                       ▼                                        │
+         [3. Lac Miroir & Marais Gelés] ───────► [4. Les Grottes de Cristal]
+                        (îlot gelé)
 ```
 
 | # | Biome | Statut | `sky_mode` & Identité visuelle | Lieux, Habitats & Énigmes |
 | :-: | :--- | :--- | :--- | :--- |
 | **1** | **Forêt de Givre** *(Hub central)* | **Jouable** (`Forest`, `FoxBurrow`) | `night_aurora` — Horizon bas 37 %, lune, sapins aérés, neige lente | Tanière du renard (`fox_scarf`, `fox_note`), lanterne du sentier, micro-cinématique de réveil, passage Est (Hameau) actif ; Sud (Lac) & NO (Bois Mort) à relier. |
-| **2** | **Le Hameau Endormi** *(Est)* | **Base jouable** (`Hamlet`, `RabbitWarren`, `HamletHouse`) | `night_aurora` — Horizon bas 37 %, aurore boréale, crêtes, 3 chalets enneigés | **Terrier des lapins** (`rabbit_watch`, `rabbit_ticket`), **Chalet Silencieux** (`hamlet_table`, `hamlet_diary`, horloge `23:42`, fenêtre givrée) ; énigme `ThermalTarget` vers les Grottes à ajouter. |
-| **3** | **Le Lac Miroir & Marais Gelés** *(Sud)* | **À construire** | `misty_lake` — Horizon bas, glace reflétant ciel/étoiles, brouillard bas | **Hutte de castors**, pontons brisés, premiers **Échos** (`EchoSilhouette`), passage gelé vers les Grottes. |
+| **2** | **Le Hameau Endormi** *(Est)* | **Terminé** (`Hamlet`, `RabbitWarren`, `HamletHouse`, `HamletWorkshop`) | `night_aurora` — Horizon bas 37 %, aurore boréale, crêtes, 3 chalets enneigés | **Terrier des lapins** (`rabbit_watch`, `rabbit_ticket`), **Chalet Silencieux** (`hamlet_table`, `hamlet_diary`, horloge `23:42`, fenêtre givrée), énigme thermique de 2 braseros givrés (`ThermalTarget` + `LockablePassage`) ouvrant l'**Ancien Atelier** (`workshop_plans`, `workshop_ledger`, premier `EchoSilhouette`). |
+| **3** | **Le Lac Miroir & Marais Gelés** *(Sud)* | **À construire** | `misty_lake` — Horizon bas, glace reflétant ciel/étoiles, brouillard bas | **Hutte de castors**, pontons brisés, **Échos** (`EchoSilhouette`), unique accès gelé vers les Grottes de Cristal sur l'îlot du lac. |
 | **4** | **Les Grottes de Cristal** *(Sous-sol)* | **À construire** | `cave_ceiling` — Zéro ciel, voûte rocheuse + stalactites, bioluminescence cyan/émeraude, spores | Obscurité profonde, vieux rails miniers menant vers le Col, énigmes thermiques sur mécanismes givrés (`ThermalTarget` + `LockablePassage`). |
 | **5** | **Le Bois Mort & Vieux Clocher** *(Nord-Ouest)* | **À construire** | `dead_woods` — Bouleaux nus pâles, vent fort, cendres/brume glacée | Scierie gelée, **Sanctuaire d'oiseaux / hiboux** (nid de pages de carnet), énigme sonore/visuelle des cloches déverrouillant le Col. |
 | **6** | **L'Ascension & La Gare du Col** *(Sommet — Finale)* | **À construire** | `blizzard` — Blizzard oblique intense, rails enneigés, quai désert | Horloge `23:42`, boucle de traces de pas, bassin d'eau calme (unique reflet intact), révélation finale et **2 fins**. |
@@ -48,3 +49,4 @@ Le **23 décembre à 23h42**, incapable d'accepter le départ définitif des der
 - **Biome 1 — Tanière du renard** : `fox_scarf` (écharpe sombre familière), `fox_note` (note du 23 décembre), `fox_observe`.
 - **Biome 2 — Terrier des lapins** : `rabbit_watch` (montre figée à `23h42`), `rabbit_ticket` (billet du 24 décembre `06h15`), `rabbit_observe`.
 - **Biome 2 — Chalet Silencieux** : `hamlet_table` (soupe encore tiède), `hamlet_diary` (fausse piste du « Veilleur » descendu du Col), `hamlet_clock` (`23:42`), `hamlet_window` (vitre givrée opaque), `hamlet_closed_door`.
+- **Biome 2 — Ancien Atelier** : `hamlet_workshop_locked` (serrure givrée reliée aux braseros), `workshop_plans` (plans signalant l'ancien passage sous le Lac Miroir au Sud via l'îlot gelé), `workshop_ledger` (registre du 23 décembre renforçant la piste du « Veilleur » sans spoil), `workshop_tools`, `workshop_window`.

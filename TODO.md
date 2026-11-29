@@ -1,7 +1,7 @@
 # TODO.md — Feuille de route du projet OLBI (Jeu long 1h30–2h · 6 Biomes)
 
-> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1 & 2 jouables** (avec 3 intérieurs et 6 indices narratifs), **Passe Confort Visuel & Repos de l'œil validée** (horizon 36–40 %, sol calme sans static, halo 1 cellule joueur, minimap 100 % opaque, 0 erreur sur les 7 scènes).
-> **Prochaine étape directe à la reprise** : compléter l'énigme du Hameau (accès Grottes) puis construire le **Biome 3 (`MirrorLake.tscn` + `BeaverLodge.tscn`)**.
+> **État au point d'arrêt actuel** : Fondations du jeu long terminées, **Biomes 1 & 2 complets et jouables** (4 intérieurs, 8 indices narratifs, énigme thermique des 2 braseros ouvrant l'Ancien Atelier et premier `EchoSilhouette`), **Passe Confort Visuel & Repos de l'œil validée** (0 erreur sur les 8 scènes).
+> **Prochaine étape directe à la reprise** : ouvrir le passage Sud dans `Forest.tscn` et construire le **Biome 3 : Le Lac Miroir & Marais Gelés (`MirrorLake.tscn` + `BeaverLodge.tscn`)** avec l'unique accès aux Grottes de Cristal sur l'îlot gelé.
 
 ## Fondations Techniques du Jeu Long — TERMINÉ
 - [x] Architecture narrative complète en **6 biomes interconnectés** documentée dans `WORLD.md` (progression lente « La Nuit de 23h42 », 3 règles anti-spoil, 2 fins)
@@ -28,15 +28,15 @@
 - [x] Passage Est ouvert vers Biome 2 (`Hamlet.tscn`)
 - [ ] Ouvrir le passage Sud vers Biome 3 (`MirrorLake.tscn`) et Nord-Ouest vers Biome 5 (`DeadWoods.tscn`)
 
-## Biome 2 — Le Hameau Endormi (Est) — BASE TERMINÉE (énigme à compléter)
+## Biome 2 — Le Hameau Endormi (Est) — TERMINÉ
 - [x] Extérieur large 3+ écrans (`Hamlet.tscn`) : horizon bas 37 %, ciel étoilé, lune & aurore boréale, sol calme, 4 lapins (`snow`/`fawn`), 3 chalets enneigés, fumées calmes, 4 lanternes oscillantes
 - [x] Intérieurs : **Terrier des lapins** (`RabbitWarren.tscn` : `rabbit_watch` 23h42, `rabbit_ticket` 24 déc.) & **Chalet Silencieux** (`HamletHouse.tscn` : cheminée, `hamlet_table`, `hamlet_diary`, horloge `23:42`, fenêtre givrée)
-- [ ] Ajouter l'énigme de lanternes / brasiers givrés (`ThermalTarget` + `LockablePassage`) ouvrant la descente vers Biome 4 (`CrystalCaves.tscn`)
+- [x] Énigme thermique locale (`ThermalTarget` × 2 braseros givrés + `LockablePassage`) déverrouillant l'**Ancien Atelier** (`HamletWorkshop.tscn`) : rendu chaleureux/poussiéreux, poêle en fonte, établi, râtelier d'outils, horloge `23:42`, premier `EchoSilhouette` près de la fenêtre, indices `workshop_plans` (passage sous le Lac Miroir au Sud) & `workshop_ledger` (piste du « Veilleur »)
 
 ## Biome 3 — Le Lac Miroir & Marais Gelés (Sud) — À CONSTRUIRE (Prochaine étape)
 - [ ] Créer `scenes/MirrorLake.tscn` (`BiomeProfiles.get_profile("mirror_lake")`, `sky_mode="misty_lake"`, glace reflétant le ciel/étoiles, brouillard bas, pontons)
 - [ ] Intérieur : **Hutte de castors** (`scenes/BeaverLodge.tscn`) + indices approfondissant la fausse piste du « Veilleur »
-- [ ] Placer les premiers **Échos** (`EchoSilhouette`) dans la brume + passage gelé vers les Grottes de Cristal
+- [ ] Placer les **Échos** (`EchoSilhouette`) dans la brume + unique entrée gelée vers les Grottes de Cristal sur l'îlot du lac
 
 ## Biome 4 — Les Grottes de Cristal (Sous-sol) — À CONSTRUIRE
 - [ ] Créer `scenes/CrystalCaves.tscn` (`sky_mode="cave_ceiling"`, zéro ciel, voûte rocheuse, stalactites, cristaux bioluminescents cyan/émeraude, spores flottantes, vieux rails)

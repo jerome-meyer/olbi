@@ -21,6 +21,7 @@ const INTERIOR_ZONES: PackedStringArray = [
 	"fox_burrow",
 	"rabbit_warren",
 	"hamlet_house",
+	"hamlet_workshop",
 	"beaver_lodge",
 	"bird_sanctuary"
 ]
@@ -30,7 +31,8 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"fox_burrow": "res://scenes/FoxBurrow.tscn",
 	"hamlet": "res://scenes/Hamlet.tscn",
 	"rabbit_warren": "res://scenes/RabbitWarren.tscn",
-	"hamlet_house": "res://scenes/HamletHouse.tscn"
+	"hamlet_house": "res://scenes/HamletHouse.tscn",
+	"hamlet_workshop": "res://scenes/HamletWorkshop.tscn"
 }
 
 const CLUE_TITLES: Dictionary = {
@@ -39,7 +41,9 @@ const CLUE_TITLES: Dictionary = {
 	"rabbit_watch": "Montre à gousset figée à 23h42 (Terrier des lapins)",
 	"rabbit_ticket": "Billet de train du 24 décembre, 06h15 (Terrier des lapins)",
 	"hamlet_table": "Table encore tiède (Chalet Silencieux)",
-	"hamlet_diary": "Carnet près de la fenêtre givrée (Chalet Silencieux)"
+	"hamlet_diary": "Carnet près de la fenêtre givrée (Chalet Silencieux)",
+	"workshop_plans": "Plans des galeries sous le Lac Miroir (Ancien Atelier)",
+	"workshop_ledger": "Registre d'entretien du 23 décembre (Ancien Atelier)"
 }
 
 const ITEM_LABELS: Dictionary = {

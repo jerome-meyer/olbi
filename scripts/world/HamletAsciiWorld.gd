@@ -2,7 +2,7 @@ extends Node2D
 
 ## Zone 2 : La Lisière & le Premier Hameau en Pure-ASCII TrueColor (moteur AsciiGridCanvas natif, zéro HUD).
 ## Ouest : lisière boisée, 4 lapins d'hiver (snow/fawn) et talus de racines du Terrier des lapins.
-## Est : 3 chalets enneigés aux fenêtres givrées allumées (1 visitable), fumées calmes, lanternes, aurore boréale.
+## Est : 3 chalets enneigés (Chalet Silencieux + Ancien Atelier verrouillé par 2 braseros givrés), fumées calmes, lanternes, aurore boréale.
 
 const DEFAULT_SPAWN: Vector2 = Vector2(-1740.0, 220.0)
 const WARREN_WORLD_POS: Vector2 = Vector2(-780.0, 118.0)
@@ -13,10 +13,17 @@ const PLAYABLE_MAX: Vector2 = Vector2(1860.0, 440.0)
 const WORLD_MIN: Vector2 = Vector2(-2060.0, -320.0)
 const WORLD_MAX: Vector2 = Vector2(2060.0, 620.0)
 
+const WORKSHOP_UNLOCK_FLAG: String = "hamlet_workshop_unlocked"
+
 const CHALET_DEFS: Array[Dictionary] = [
-	{"pos": Vector2(220.0, 108.0), "open": false},
-	{"pos": Vector2(840.0, 122.0), "open": true},
-	{"pos": Vector2(1440.0, 104.0), "open": false}
+	{"pos": Vector2(220.0, 108.0), "kind": "closed"},
+	{"pos": Vector2(840.0, 122.0), "kind": "house"},
+	{"pos": Vector2(1440.0, 104.0), "kind": "workshop"}
+]
+
+const BRAZIER_DEFS: Array[Dictionary] = [
+	{"name": "BrazierWest", "pos": Vector2(380.0, 184.0), "flag_id": "hamlet_brazier_west"},
+	{"name": "BrazierEast", "pos": Vector2(1305.0, 178.0), "flag_id": "hamlet_brazier_east"}
 ]
 
 const LANTERN_POSITIONS: Array[Vector2] = [
@@ -45,9 +52,12 @@ var _stars: Array[Dictionary] = []
 var _flakes: Array[Dictionary] = []
 var _smoke_puffs: Array[Dictionary] = []
 var _warren_embers: Array[Dictionary] = []
+var _brazier_sparks: Array[Dictionary] = []
 var _torch_sparks: Array[Dictionary] = []
 var _breath_puffs: Array[Dictionary] = []
 var _footprints: Array[Dictionary] = []
+var _braziers: Array[ThermalTarget] = []
+var _workshop_passage: LockablePassage = null
 var _main_road: PackedVector2Array = PackedVector2Array()
 var _warren_branch: PackedVector2Array = PackedVector2Array()
 
@@ -121,6 +131,7 @@ func _process(delta: float) -> void:
 		_rebuild_ground_cache()
 
 	_update_rabbits(dt)
+	_update_braziers(dt)
 	_update_particles(dt)
 	_update_contextual_thoughts(dt)
 	_check_west_zone_transition()
@@ -574,11 +585,11 @@ func _create_portals_and_colliders() -> void:
 	warren_portal.fade_duration = 0.5
 	add_child(warren_portal)
 
-	# 2. Les 3 Chalets du Premier Hameau (collisions + porte visitable sur le chalet central)
+	# 2. Les 3 Chalets du Premier Hameau (Chalet Silencieux + Ancien Atelier verrouillé par givre)
 	for i: int in range(CHALET_DEFS.size()):
 		var c_def: Dictionary = CHALET_DEFS[i]
 		var c_pos: Vector2 = c_def["pos"] as Vector2
-		var is_open: bool = c_def["open"] as bool
+		var c_kind: String = str(c_def["kind"])
 
 		var body: StaticBody2D = StaticBody2D.new()
 		body.collision_layer = 1
@@ -592,7 +603,7 @@ func _create_portals_and_colliders() -> void:
 		body.add_child(cs)
 		_colliders_root.add_child(body)
 
-		if is_open:
+		if c_kind == "house":
 			var house_portal: Portal = Portal.new()
 			house_portal.name = "HamletHousePortal"
 			house_portal.position = c_pos + Vector2(0.0, 24.0)
@@ -606,6 +617,24 @@ func _create_portals_and_colliders() -> void:
 			house_portal.return_position = c_pos + Vector2(0.0, 76.0)
 			house_portal.fade_duration = 0.5
 			add_child(house_portal)
+		elif c_kind == "workshop":
+			var ws_unlocked: bool = _is_workshop_unlocked()
+			var ws_portal: LockablePassage = LockablePassage.new()
+			ws_portal.name = "HamletWorkshopPortal"
+			ws_portal.position = c_pos + Vector2(0.0, 24.0)
+			ws_portal.prompt_text = "[E] Entrer" if ws_unlocked else "[E]"
+			ws_portal.prompt_offset = Vector2(0.0, -152.0)
+			ws_portal.warm_theme = true
+			ws_portal.interaction_radius = 68.0
+			ws_portal.required_flag = WORKSHOP_UNLOCK_FLAG
+			ws_portal.locked_dialogue_id = "hamlet_workshop_locked"
+			ws_portal.target_scene = "res://scenes/HamletWorkshop.tscn"
+			ws_portal.target_zone = "hamlet_workshop"
+			ws_portal.save_current_zone = "hamlet"
+			ws_portal.return_position = c_pos + Vector2(0.0, 76.0)
+			ws_portal.fade_duration = 0.5
+			add_child(ws_portal)
+			_workshop_passage = ws_portal
 		else:
 			var closed_door: Interactable = Interactable.new()
 			closed_door.name = "ClosedChalet_%d" % i
@@ -620,6 +649,103 @@ func _create_portals_and_colliders() -> void:
 	# 3. Colliders des 4 poteaux de lanternes
 	for lp: Vector2 in LANTERN_POSITIONS:
 		_add_circle_collider(lp, 10.0)
+
+	# 4. Deux braseros givrés (ThermalTarget) déverrouillant la porte de l'Ancien Atelier
+	for b_def: Dictionary in BRAZIER_DEFS:
+		var b_pos: Vector2 = b_def["pos"] as Vector2
+		var target: ThermalTarget = ThermalTarget.new()
+		target.name = str(b_def["name"])
+		target.position = b_pos
+		target.flag_id = str(b_def["flag_id"])
+		target.melt_duration = 2.4
+		target.cool_rate = 0.25
+		target.heat_radius = 115.0
+		target.visual_kind = "brazier"
+		target.melted.connect(_on_brazier_melted)
+		add_child(target)
+		_braziers.append(target)
+		_add_circle_collider(b_pos, 12.0)
+
+	_sync_workshop_unlock_state(false)
+
+
+func _is_workshop_unlocked() -> bool:
+	return GameState.has_flag(WORKSHOP_UNLOCK_FLAG)
+
+
+func _sync_workshop_unlock_state(show_feedback: bool) -> void:
+	var melted_count: int = 0
+	for b_def: Dictionary in BRAZIER_DEFS:
+		if GameState.has_flag(str(b_def["flag_id"])):
+			melted_count += 1
+
+	var all_melted: bool = melted_count >= BRAZIER_DEFS.size()
+	if all_melted and not GameState.has_flag(WORKSHOP_UNLOCK_FLAG):
+		GameState.set_flag(WORKSHOP_UNLOCK_FLAG, true)
+		if _workshop_passage != null:
+			_workshop_passage.set_prompt_text("[E] Entrer")
+		if show_feedback and _thought_overlay != null:
+			_thought_overlay.show_thought(
+				"« Un déclic sourd résonne vers l'est… Le givre vient de lâcher la porte de l'atelier. »",
+				5.0
+			)
+		return
+
+	if _workshop_passage != null:
+		_workshop_passage.set_prompt_text("[E] Entrer" if _is_workshop_unlocked() else "[E]")
+
+	if show_feedback and melted_count == 1 and _thought_overlay != null:
+		_thought_overlay.show_thought(
+			"« La flamme reprend dans le brasero… Une vieille conduite craque doucement sous la neige. »",
+			4.6
+		)
+
+
+func _on_brazier_melted(_flag_id: String) -> void:
+	_sync_workshop_unlock_state(true)
+
+
+func _update_braziers(dt: float) -> void:
+	var wind: float = _current_wind()
+	var heat_pos: Vector2 = _player.global_position + Vector2(36.0 if _player.facing_right else -36.0, -16.0)
+	var spark_codes: PackedInt32Array = PackedInt32Array([46, 39, 96, 42])
+	var thaw_codes: PackedInt32Array = PackedInt32Array([46, 126, 39])
+
+	for b: ThermalTarget in _braziers:
+		b.update_thermal(dt, heat_pos)
+		if b.is_melted:
+			if randf() < dt * 4.2:
+				_brazier_sparks.append({
+					"x": b.global_position.x + randf_range(-10.0, 10.0),
+					"y": b.global_position.y - randf_range(20.0, 34.0),
+					"vx": randf_range(-6.0, 6.0),
+					"vy": -randf_range(16.0, 32.0),
+					"age": 0.0,
+					"life": randf_range(0.65, 1.35),
+					"code": spark_codes[randi_range(0, spark_codes.size() - 1)],
+					"is_thaw": false
+				})
+		elif b.is_heating:
+			if randf() < dt * 7.5:
+				_brazier_sparks.append({
+					"x": b.global_position.x + randf_range(-12.0, 12.0),
+					"y": b.global_position.y - randf_range(14.0, 28.0),
+					"vx": randf_range(-8.0, 8.0),
+					"vy": -randf_range(12.0, 24.0),
+					"age": 0.0,
+					"life": randf_range(0.55, 1.15),
+					"code": thaw_codes[randi_range(0, thaw_codes.size() - 1)],
+					"is_thaw": true
+				})
+
+	for i: int in range(_brazier_sparks.size() - 1, -1, -1):
+		var bs: Dictionary = _brazier_sparks[i]
+		bs["age"] = (bs["age"] as float) + dt
+		if (bs["age"] as float) >= (bs["life"] as float):
+			_brazier_sparks.remove_at(i)
+		else:
+			bs["x"] = (bs["x"] as float) + ((bs["vx"] as float) + wind * 3.0) * dt
+			bs["y"] = (bs["y"] as float) + (bs["vy"] as float) * dt
 
 
 func _create_perimeter_walls() -> void:
@@ -958,6 +1084,11 @@ func _render_frame() -> void:
 		if r_pos.x >= min_vis_x and r_pos.x <= max_vis_x:
 			draw_list.append({"y": r_pos.y, "x": r_pos.x, "type": 5, "data": rab})
 
+	for b: ThermalTarget in _braziers:
+		var b_pos: Vector2 = b.global_position
+		if b_pos.x >= min_vis_x and b_pos.x <= max_vis_x:
+			draw_list.append({"y": b_pos.y, "x": b_pos.x, "type": 7, "data": b})
+
 	draw_list.append({"y": player_pos.y, "x": player_pos.x, "type": 6, "data": null})
 	draw_list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["y"] as float) < (b["y"] as float))
 
@@ -987,6 +1118,8 @@ func _render_frame() -> void:
 				_draw_rabbit_warren_mound(origin_cx, origin_cy, w_flick)
 			4:
 				_draw_chalet(item["data"] as int, origin_cx, origin_cy)
+			7:
+				(item["data"] as ThermalTarget).draw_on_canvas(_canvas, origin_cx, origin_cy, _sim_time)
 
 	_canvas.mark_foreground = false
 
@@ -1054,13 +1187,35 @@ func _draw_snow_ground(
 	for i: int in range(CHALET_DEFS.size()):
 		var c_def: Dictionary = CHALET_DEFS[i]
 		var c_pos: Vector2 = c_def["pos"] as Vector2
+		var c_kind: String = str(c_def["kind"])
 		var win_pulse: float = 0.88 + 0.12 * sin(_sim_time * 2.1 + float(i) * 1.5)
-		var boost: float = 0.95 if (c_def["open"] as bool) else 0.74
+		var boost: float = 0.74
+		if c_kind == "house":
+			boost = 0.95
+		elif c_kind == "workshop":
+			boost = 0.92 if _is_workshop_unlocked() else 0.36
 		_apply_ground_radial_light(
 			origin_cx, origin_cy, x_start, x_end, y_start, y_end, base_src_x,
 			c_pos.x / _canvas.cell_w, (c_pos.y + 18.0) / _canvas.cell_h,
 			28.0, 9.5, 2.6, boost * win_pulse, 0.82, 0.86, 0.15, warm_fire_lo, warm_fire_hi
 		)
+
+	# Halos des 2 braseros thermiques (dégel progressif puis flamme chaude)
+	for i: int in range(_braziers.size()):
+		var b: ThermalTarget = _braziers[i]
+		if b.is_melted:
+			var b_flick: float = 0.88 + 0.12 * sin(_sim_time * 5.2 + float(i) * 1.9)
+			_apply_ground_radial_light(
+				origin_cx, origin_cy, x_start, x_end, y_start, y_end, base_src_x,
+				b.global_position.x / _canvas.cell_w, b.global_position.y / _canvas.cell_h,
+				17.0, 6.2, 2.5, 0.80 * b_flick, 0.84, 0.88, 0.16, warm_fire_lo, warm_fire_hi
+			)
+		elif b.melt_progress > 0.05:
+			_apply_ground_radial_light(
+				origin_cx, origin_cy, x_start, x_end, y_start, y_end, base_src_x,
+				b.global_position.x / _canvas.cell_w, b.global_position.y / _canvas.cell_h,
+				12.0, 4.6, 2.2, 0.50 * b.melt_progress, 0.76, 0.80, 0.16, warm_fire_lo, warm_fire_hi
+			)
 
 	# Halo + cône directionnel de la torche du joueur
 	var p_min_x: int = maxi(x_start, int(floor(minf(t_gx - 36.0, p_gx - 37.0))) - origin_cx)
@@ -1414,7 +1569,9 @@ func _draw_chalet(chalet_idx: int, origin_cx: int, origin_cy: int) -> void:
 	# Chalet enneigé inspiré de _draw_cabin (winterfall.py) aux fenêtres givrées jaune-ambre chaud
 	var c_def: Dictionary = CHALET_DEFS[chalet_idx]
 	var c_pos: Vector2 = c_def["pos"] as Vector2
-	var is_open: bool = c_def["open"] as bool
+	var c_kind: String = str(c_def["kind"])
+	var is_open: bool = (c_kind == "house") or (c_kind == "workshop" and _is_workshop_unlocked())
+	var is_frozen_workshop: bool = (c_kind == "workshop" and not is_open)
 	var cx: int = int(round(c_pos.x / _canvas.cell_w)) - origin_cx
 	var base_y: int = int(round(c_pos.y / _canvas.cell_h)) - origin_cy
 
@@ -1422,15 +1579,15 @@ func _draw_chalet(chalet_idx: int, origin_cx: int, origin_cy: int) -> void:
 	var mask: PackedStringArray = WinterfallSprites.CHALET_OPEN_MASK if is_open else WinterfallSprites.CHALET_CLOSED_MASK
 
 	var win_pulse: float = 0.86 + 0.14 * sin(_sim_time * 2.1 + float(chalet_idx) * 1.4) * cos(_sim_time * 3.4)
-	var win_core: Color = Color(0.95, 0.62, 0.22, 1.0).lerp(Color(1.32, 1.08, 0.56, 1.0), win_pulse) # HDR doux
+	var win_core: Color = Color(0.56, 0.74, 0.92, 1.0).lerp(Color(0.92, 0.78, 0.56, 1.0), 0.35 * win_pulse) if is_frozen_workshop else Color(0.95, 0.62, 0.22, 1.0).lerp(Color(1.32, 1.08, 0.56, 1.0), win_pulse)
 	var open_door_glow: Color = Color(1.18, 0.72, 0.26, 1.0).lerp(Color(1.42, 1.08, 0.52, 1.0), win_pulse)
 	var win_frame: Color = Color(0.541, 0.337, 0.173, 1.0).lerp(Color(1.0, 0.86, 0.48, 1.0), 0.52 * win_pulse)
 	var roof_snow: Color = Color(0.933, 0.965, 1.000, 1.0)
 	var roof_shade: Color = Color(0.714, 0.808, 0.933, 1.0)
 	var eave_col: Color = Color(0.557, 0.439, 0.361, 1.0)
 	var wall_col: Color = Color(0.416, 0.298, 0.220, 1.0)
-	var wall_lit: Color = wall_col.lerp(Color(0.839, 0.541, 0.259, 1.0), 0.48 * win_pulse)
-	var door_col: Color = Color(0.502, 0.345, 0.235, 1.0)
+	var wall_lit: Color = wall_col.lerp(Color(0.58, 0.72, 0.88, 1.0) if is_frozen_workshop else Color(0.839, 0.541, 0.259, 1.0), 0.42 * win_pulse)
+	var door_col: Color = Color(0.58, 0.80, 0.98, 1.0) if is_frozen_workshop else Color(0.502, 0.345, 0.235, 1.0)
 	var chimney_col: Color = Color(0.494, 0.533, 0.635, 1.0)
 
 	var sh: int = art.size()
@@ -1477,7 +1634,11 @@ func _draw_chalet(chalet_idx: int, origin_cx: int, origin_cy: int) -> void:
 				"L":
 					col = wall_lit
 				"D":
-					col = Color(0.910, 0.729, 0.384, 1.0) if (ch == "." and ry == 10) else door_col
+					if is_frozen_workshop and ch == "." and ry == 10:
+						ch = "*"
+						col = Color(0.84, 0.94, 1.0, 1.0)
+					else:
+						col = Color(0.910, 0.729, 0.384, 1.0) if (ch == "." and ry == 10) else door_col
 				_:
 					col = wall_col
 			_canvas.put_str_char(px, py, ch, col)
@@ -1639,6 +1800,20 @@ func _draw_world_particles(world_tl: Vector2, vp_size: Vector2) -> void:
 		var frac: float = clampf((e["age"] as float) / (e["life"] as float), 0.0, 1.0)
 		var col: Color = Color(1.28, 0.88, 0.38, 1.0).lerp(Color(0.55, 0.28, 0.10, 0.35), frac)
 		_canvas.put_floating_char(sx, sy, e["code"] as int, col, false, false)
+
+	# Étincelles & vapeur de dégel des braseros
+	for bs: Dictionary in _brazier_sparks:
+		var sx: float = (bs["x"] as float) - world_tl.x
+		var sy: float = (bs["y"] as float) - world_tl.y
+		if sx < -cw or sx > max_x or sy < -ch_h or sy > max_y:
+			continue
+		var frac: float = clampf((bs["age"] as float) / (bs["life"] as float), 0.0, 1.0)
+		var col: Color
+		if bs["is_thaw"] as bool:
+			col = Color(0.76, 0.90, 1.0, 0.88).lerp(Color(0.32, 0.44, 0.62, 0.18), frac)
+		else:
+			col = Color(1.42, 0.98, 0.36, 1.0).lerp(Color(0.68, 0.24, 0.08, 0.30), frac)
+		_canvas.put_floating_char(sx, sy, bs["code"] as int, col, false, false)
 
 	# Étincelles torche
 	for sp: Dictionary in _torch_sparks:
