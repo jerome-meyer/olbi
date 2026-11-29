@@ -159,7 +159,7 @@ func _build_roads() -> void:
 		Vector2(240.0, 204.0),
 		Vector2(840.0, 220.0),
 		Vector2(1440.0, 206.0),
-		Vector2(1900.0, 198.0)
+		Vector2(1580.0, 204.0)
 	])
 	_warren_branch = PackedVector2Array([
 		Vector2(-860.0, 222.0),
@@ -1034,9 +1034,17 @@ func _update_contextual_thoughts(dt: float) -> void:
 			)
 		return
 
+	if px > 1100.0 and GameState.has_clue("workshop_plans") and not GameState.has_visited_zone("mirror_lake") and not GameState.has_seen_thought("hamlet_after_workshop_plans"):
+		if GameState.mark_thought_seen("hamlet_after_workshop_plans"):
+			_thought_overlay.show_thought(
+				"« Les plans parlaient d'un passage sous le Lac Miroir, au sud de la forêt… Je devrais repasser par les pins à l'ouest. »",
+				5.4
+			)
+		return
+
 	if px > PLAYABLE_MAX.x - 140.0 and _edge_thought_cooldown <= 0.0:
 		_thought_overlay.show_thought(
-			"« La route continue vers le Vallon Gelé et le Col… mais les congères bloquent encore le passage. »",
+			"« La route est entièrement ensevelie sous les congères… Impossible de continuer vers l'est. »",
 			4.6
 		)
 		_edge_thought_cooldown = 16.0
