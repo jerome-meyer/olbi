@@ -124,13 +124,13 @@ var _ground_kind: PackedByteArray = PackedByteArray() # 0 = roche, 1 = rail, 2 =
 
 
 func _ready() -> void:
-	GameState.set_current_zone("crystal_caves")
-	GameState.set_flag("lake_caves_open", true)
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("crystal_caves")
+	GameState.set_flag("lake_caves_open", true)
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -824,12 +824,6 @@ func _on_gate_stele_interacted(_player_node: Node) -> void:
 		GameState.get_dialogue_lines(GATE_STELE_CLUE_ID),
 		GameState.get_dialogue_tag(GATE_STELE_CLUE_ID, is_new)
 	)
-
-
-func _on_north_stairs_interacted(_player_node: Node) -> void:
-	if _thought_overlay != null:
-		_thought_overlay.hide_immediately()
-	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("cave_north_stairs"), "")
 
 
 func _update_contextual_thoughts() -> void:

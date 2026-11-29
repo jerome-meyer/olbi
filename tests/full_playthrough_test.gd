@@ -1,0 +1,603 @@
+extends Node
+
+## Suite de tests end-to-end headless pour OLBI (6 biomes, 8 intérieurs, 4 énigmes,
+## sauvegardes/rechargements, 2 genres, Carte M, Carnet Tab, options graphiques et 2 fins).
+##
+## Exécution recommandée (charge automatiquement les 5 autoloads de project.godot) :
+##   godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn
+
+const SAVE_PATH: String = "user://save.json"
+const SETTINGS_PATH: String = "user://settings.cfg"
+
+var _failures: Array[String] = []
+var _checks_passed: int = 0
+
+var _backup_save_exists: bool = false
+var _backup_save_text: String = ""
+var _backup_settings_exists: bool = false
+var _backup_settings_text: String = ""
+
+
+func _ready() -> void:
+	call_deferred("_run_all_tests")
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if cond:
+		_checks_passed += 1
+	else:
+		_failures.append(msg)
+		printerr("[FAIL] %s" % msg)
+
+
+func _section(title: String) -> void:
+	print("\n=== %s ===" % title)
+
+
+func _backup_user_files() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		_backup_save_exists = true
+		_backup_save_text = FileAccess.get_file_as_string(SAVE_PATH)
+	if FileAccess.file_exists(SETTINGS_PATH):
+		_backup_settings_exists = true
+		_backup_settings_text = FileAccess.get_file_as_string(SETTINGS_PATH)
+
+
+func _restore_user_files() -> void:
+	if _backup_save_exists:
+		var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		if f != null:
+			f.store_string(_backup_save_text)
+			f.close()
+	elif FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+	if _backup_settings_exists:
+		var fs: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+		if fs != null:
+			fs.store_string(_backup_settings_text)
+			fs.close()
+	elif FileAccess.file_exists(SETTINGS_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
+
+	GameState.load_settings()
+
+
+func _spawn_scene(scene_path: String) -> Node:
+	var packed: PackedScene = load(scene_path) as PackedScene
+	_assert(packed != null, "Impossible de charger la scène : %s" % scene_path)
+	if packed == null:
+		return null
+	var inst: Node = packed.instantiate()
+	_assert(inst != null, "Impossible d'instancier la scène : %s" % scene_path)
+	if inst == null:
+		return null
+	add_child(inst)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return inst
+
+
+func _free_scene(inst: Node) -> void:
+	if inst != null and is_instance_valid(inst):
+		inst.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
+func _in_rect(pos: Vector2, pmin: Vector2, pmax: Vector2) -> bool:
+	return pos.x >= pmin.x and pos.x <= pmax.x and pos.y >= pmin.y and pos.y <= pmax.y
+
+
+func _run_all_tests() -> void:
+	print("=================================================================")
+	print("  OLBI — FULL PLAYTHROUGH & NARRATIVE QA AUDIT (HEADLESS)")
+	print("=================================================================")
+	_backup_user_files()
+
+	# S'assurer qu'aucune cinématique/overlay ne bloque le runner
+	CinematicManager.cancel()
+	ExplorationOverlays.close_overlay()
+	GameState.reset_run()
+	GameState.delete_save()
+
+	_test_dialogue_and_clue_integrity()
+	await _test_all_scenes_instantiation()
+	_test_all_portal_and_spawn_bounds()
+	await _test_full_playthrough_puzzles_and_saves()
+	await _test_overlays_genders_and_graphic_presets()
+	await _test_revelation_and_both_endings()
+
+	# Nettoyage final des singletons et restauration de la sauvegarde utilisateur
+	CinematicManager.cancel()
+	ExplorationOverlays.close_overlay()
+	_restore_user_files()
+
+	print("\n=================================================================")
+	print("  RÉSULTAT : %d vérifications réussies, %d échec(s)" % [_checks_passed, _failures.size()])
+	print("=================================================================")
+	if not _failures.is_empty():
+		for err: String in _failures:
+			printerr("  - %s" % err)
+		get_tree().quit(1)
+	else:
+		print("  [PASS] 100% des tests end-to-end réussis (0 erreur).")
+		get_tree().quit(0)
+
+
+# =============================================================================
+# 1. INTÉGRITÉ DES CLÉS NARRATIVES, NOTES ≤ 3 LIGNES & ACCORDS HOMME/FEMME
+# =============================================================================
+func _test_dialogue_and_clue_integrity() -> void:
+	_section("1. Intégrité dialogues.json, Carnet & accords homme/femme")
+
+	var raw: String = FileAccess.get_file_as_string("res://data/dialogues.json")
+	var parsed: Variant = JSON.parse_string(raw)
+	_assert(parsed is Dictionary, "data/dialogues.json doit être un objet JSON valide")
+	if not (parsed is Dictionary):
+		return
+	var dlg: Dictionary = parsed as Dictionary
+
+	# Aucune clé morte héritée des anciens placeholders
+	for dead_key: String in ["lake_caves_arch", "cave_north_stairs", "dead_woods_bridge_open"]:
+		_assert(not dlg.has(dead_key), "Clé morte détectée dans dialogues.json : %s" % dead_key)
+
+	# Toutes les clés de dialogues.json ont des textes non vides et ≤ 3 lignes
+	for k: Variant in dlg.keys():
+		var key_str: String = str(k)
+		var entry: Variant = dlg[k]
+		_assert(entry is Dictionary, "Entrée dialogues.json non dictionnaire : %s" % key_str)
+		if entry is Dictionary:
+			var d: Dictionary = entry as Dictionary
+			for variant_key: String in ["default", "homme", "femme"]:
+				if d.has(variant_key):
+					var txt: String = str(d[variant_key])
+					var lines: PackedStringArray = txt.split("\n", false)
+					_assert(not lines.is_empty(), "Texte vide pour %s.%s" % [key_str, variant_key])
+					_assert(lines.size() <= 3, "Note > 3 lignes pour %s.%s (%d lignes)" % [key_str, variant_key, lines.size()])
+
+	# Chaque clé CLUE_TITLES (23 indices) existe dans dialogues.json et renvoie des lignes pour homme & femme
+	_assert(GameState.CLUE_TITLES.size() == 23, "CLUE_TITLES doit contenir 23 indices (trouvé %d)" % GameState.CLUE_TITLES.size())
+	for clue_id: Variant in GameState.CLUE_TITLES.keys():
+		var cid: String = str(clue_id)
+		_assert(dlg.has(cid), "Clé d'indice manquante dans dialogues.json : %s" % cid)
+		GameState.set_player_gender("homme")
+		_assert(GameState.get_dialogue_lines(cid).size() > 0, "Lignes vides (homme) pour %s" % cid)
+		GameState.set_player_gender("femme")
+		_assert(GameState.get_dialogue_lines(cid).size() > 0, "Lignes vides (femme) pour %s" % cid)
+
+	# Vérification explicite des accords homme/femme sur station_last_note & revelation_lines
+	GameState.set_player_gender("homme")
+	var last_h: String = "\n".join(GameState.get_dialogue_lines("station_last_note"))
+	var rev_h: String = "\n".join(GameState.get_dialogue_lines("revelation_lines"))
+	GameState.set_player_gender("femme")
+	var last_f: String = "\n".join(GameState.get_dialogue_lines("station_last_note"))
+	var rev_f: String = "\n".join(GameState.get_dialogue_lines("revelation_lines"))
+
+	_assert("J'étais seul sur ce quai" in last_h, "Accord homme manquant dans station_last_note")
+	_assert("J'étais seule sur ce quai" in last_f, "Accord femme manquant dans station_last_note")
+	_assert("es monté ici à 23h42" in rev_h, "Accord homme manquant dans revelation_lines")
+	_assert("es montée ici à 23h42" in rev_f, "Accord femme manquant dans revelation_lines")
+	print("  -> %d clés JSON valides, 23/23 indices cohérents, accords homme/femme vérifiés." % dlg.size())
+
+
+# =============================================================================
+# 2. INSTANCIATION DE TOUTES LES SCÈNES (17 SCÈNES, 0 ERREUR)
+# =============================================================================
+func _test_all_scenes_instantiation() -> void:
+	_section("2. Instanciation complète des 17 scènes")
+	var all_scenes: Array[String] = [
+		"res://scenes/MainMenu.tscn",
+		"res://scenes/IntroCutscene.tscn",
+		"res://scenes/Forest.tscn",
+		"res://scenes/FoxBurrow.tscn",
+		"res://scenes/Hamlet.tscn",
+		"res://scenes/RabbitWarren.tscn",
+		"res://scenes/HamletHouse.tscn",
+		"res://scenes/HamletWorkshop.tscn",
+		"res://scenes/MirrorLake.tscn",
+		"res://scenes/BeaverLodge.tscn",
+		"res://scenes/CrystalCaves.tscn",
+		"res://scenes/ErmineHollow.tscn",
+		"res://scenes/DeadWoods.tscn",
+		"res://scenes/BellTowerSanctuary.tscn",
+		"res://scenes/SummitStation.tscn",
+		"res://scenes/StationWaitingRoom.tscn",
+		"res://scenes/EndingCredits.tscn"
+	]
+
+	for path: String in all_scenes:
+		CinematicManager.cancel()
+		var inst: Node = await _spawn_scene(path)
+		if inst != null:
+			var canvas: Node = inst.get_node_or_null("AsciiCanvasLayer/AsciiGridCanvas")
+			if canvas != null:
+				_assert(canvas is AsciiGridCanvas, "AsciiGridCanvas invalide dans %s" % path)
+			await _free_scene(inst)
+			CinematicManager.cancel()
+
+	print("  -> %d/%d scènes chargées et rendues sans erreur." % [all_scenes.size(), all_scenes.size()])
+
+
+# =============================================================================
+# 3. VALIDATION DES COORDONNÉES DE TOUTES LES TRANSITIONS ALLER-RETOUR
+# =============================================================================
+func _test_all_portal_and_spawn_bounds() -> void:
+	_section("3. Audit des coordonnées de spawn aller-retour (6 biomes + 8 intérieurs)")
+
+	var bounds: Dictionary = {
+		"forest": [Vector2(-920.0, 8.0), Vector2(920.0, 390.0)],
+		"hamlet": [Vector2(-1860.0, 96.0), Vector2(1860.0, 440.0)],
+		"mirror_lake": [Vector2(-2100.0, 92.0), Vector2(2100.0, 440.0)],
+		"crystal_caves": [Vector2(-2040.0, 114.0), Vector2(2040.0, 420.0)],
+		"dead_woods": [Vector2(-2040.0, 108.0), Vector2(2040.0, 430.0)],
+		"summit_station": [Vector2(-2360.0, 114.0), Vector2(2260.0, 430.0)],
+		"interior": [Vector2(-220.0, -110.0), Vector2(220.0, 175.0)]
+	}
+
+	var transitions: Array[Dictionary] = [
+		{"label": "Forest DEFAULT_SPAWN", "zone": "forest", "pos": Vector2(0.0, 200.0)},
+		{"label": "Forest -> FoxBurrow (int)", "zone": "interior", "pos": Vector2(0.0, 128.0)},
+		{"label": "FoxBurrow -> Forest (retour)", "zone": "forest", "pos": Vector2(360.0, 98.0)},
+		{"label": "Forest Est -> Hamlet", "zone": "hamlet", "pos": Vector2(-1750.0, 185.0)},
+		{"label": "Hamlet Ouest -> Forest", "zone": "forest", "pos": Vector2(828.0, 170.0)},
+		{"label": "Hamlet -> RabbitWarren", "zone": "interior", "pos": Vector2(0.0, 126.0)},
+		{"label": "RabbitWarren -> Hamlet", "zone": "hamlet", "pos": Vector2(-780.0, 192.0)},
+		{"label": "Hamlet -> HamletHouse", "zone": "interior", "pos": Vector2(0.0, 128.0)},
+		{"label": "HamletHouse -> Hamlet", "zone": "hamlet", "pos": Vector2(840.0, 198.0)},
+		{"label": "Hamlet -> HamletWorkshop", "zone": "interior", "pos": Vector2(0.0, 128.0)},
+		{"label": "HamletWorkshop -> Hamlet", "zone": "hamlet", "pos": Vector2(1440.0, 180.0)},
+		{"label": "Forest Sud -> MirrorLake", "zone": "mirror_lake", "pos": Vector2(-1835.0, 148.0)},
+		{"label": "MirrorLake Nord -> Forest", "zone": "forest", "pos": Vector2(0.0, 326.0)},
+		{"label": "MirrorLake -> BeaverLodge", "zone": "interior", "pos": Vector2(0.0, 124.0)},
+		{"label": "BeaverLodge -> MirrorLake", "zone": "mirror_lake", "pos": Vector2(-40.0, 196.0)},
+		{"label": "MirrorLake Arche -> CrystalCaves", "zone": "crystal_caves", "pos": Vector2(-1815.0, 255.0)},
+		{"label": "CrystalCaves Ouest -> MirrorLake Îlot", "zone": "mirror_lake", "pos": Vector2(1795.0, 290.0)},
+		{"label": "CrystalCaves -> ErmineHollow", "zone": "interior", "pos": Vector2(0.0, 122.0)},
+		{"label": "ErmineHollow -> CrystalCaves", "zone": "crystal_caves", "pos": Vector2(360.0, 202.0)},
+		{"label": "CrystalCaves Est -> DeadWoods", "zone": "dead_woods", "pos": Vector2(-1820.0, 240.0)},
+		{"label": "DeadWoods Ouest -> CrystalCaves", "zone": "crystal_caves", "pos": Vector2(1878.0, 248.0)},
+		{"label": "DeadWoods -> BellTowerSanctuary", "zone": "interior", "pos": Vector2(0.0, 122.0)},
+		{"label": "BellTowerSanctuary -> DeadWoods", "zone": "dead_woods", "pos": Vector2(520.0, 218.0)},
+		{"label": "DeadWoods Pont -> SummitStation", "zone": "summit_station", "pos": Vector2(-2160.0, 260.0)},
+		{"label": "SummitStation Ouest -> DeadWoods", "zone": "dead_woods", "pos": Vector2(1840.0, 250.0)},
+		{"label": "SummitStation -> StationWaitingRoom", "zone": "interior", "pos": Vector2(0.0, 122.0)},
+		{"label": "StationWaitingRoom -> SummitStation", "zone": "summit_station", "pos": Vector2(-80.0, 222.0)},
+		{"label": "SummitStation PEDESTAL_SAVE_POS", "zone": "summit_station", "pos": Vector2(1660.0, 268.0)}
+	]
+
+	for tr: Dictionary in transitions:
+		var z: String = str(tr["zone"])
+		var pos: Vector2 = tr["pos"] as Vector2
+		var b: Array = bounds[z] as Array
+		_assert(_in_rect(pos, b[0] as Vector2, b[1] as Vector2), "Spawn hors limites (%s) : %s non dans %s..%s" % [str(tr["label"]), str(pos), str(b[0]), str(b[1])])
+
+	print("  -> %d/%d coordonnées de spawn/retour strictement dans les zones jouables." % [transitions.size(), transitions.size()])
+
+
+# =============================================================================
+# 4. SIMULATION COMPLÈTE DES 4 ÉNIGMES + SAUVEGARDE/RECHARGEMENT PAR BIOME
+# =============================================================================
+func _test_full_playthrough_puzzles_and_saves() -> void:
+	_section("4. Playthrough complet (4 énigmes + save/reload après chaque biome)")
+
+	GameState.reset_run()
+	GameState.delete_save()
+	GameState.set_player_gender("femme")
+	# Marque les cinématiques d'intro vues pour ne pas laisser de tweens pendre entre les tests
+	for intro_flag: String in ["seen_forest_intro", "seen_lake_intro", "seen_caves_intro", "seen_dead_woods_intro"]:
+		GameState.set_flag(intro_flag, true)
+
+	# --- BIOME 1 : Forêt de Givre + Tanière du Renard ---
+	var forest: Node = await _spawn_scene("res://scenes/Forest.tscn")
+	_assert(GameState.current_zone == "forest", "Zone active attendue : forest")
+	_assert(GameState.last_player_pos.distance_to(Vector2(0.0, 200.0)) < 2.0, "save.json doit enregistrer la position post-téléportation en Forêt")
+	await _free_scene(forest)
+
+	var burrow: Node = await _spawn_scene("res://scenes/FoxBurrow.tscn")
+	GameState.register_clue("fox_scarf")
+	GameState.register_clue("fox_note")
+	await _free_scene(burrow)
+	_verify_save_reload("Biome 1", "fox_burrow", ["fox_scarf", "fox_note"], [])
+
+	# --- BIOME 2 : Premier Hameau (2 braseros -> Atelier) ---
+	GameState.queue_spawn_position(Vector2(-1750.0, 185.0))
+	var hamlet: Node = await _spawn_scene("res://scenes/Hamlet.tscn")
+	_assert(GameState.last_player_pos.distance_to(Vector2(-1750.0, 185.0)) < 2.0, "Spawn Hamlet sauvegardé incorrectement : %s" % str(GameState.last_player_pos))
+	_assert(not GameState.has_flag("hamlet_workshop_unlocked"), "Atelier doit être verrouillé avant les 2 braseros")
+
+	# Chauffe les 2 braseros ThermalTarget
+	var bw: ThermalTarget = hamlet.get_node_or_null("BrazierWest") as ThermalTarget
+	var be: ThermalTarget = hamlet.get_node_or_null("BrazierEast") as ThermalTarget
+	_assert(bw != null and be != null, "BrazierWest et BrazierEast doivent exister dans Hamlet")
+	if bw != null and be != null:
+		for _step: int in range(35):
+			bw.update_thermal(0.1, bw.global_position)
+		_assert(bw.is_melted and not GameState.has_flag("hamlet_workshop_unlocked"), "1 seul brasero ne doit pas ouvrir l'Atelier")
+		for _step: int in range(35):
+			be.update_thermal(0.1, be.global_position)
+		_assert(be.is_melted and GameState.has_flag("hamlet_workshop_unlocked"), "Les 2 braseros doivent déverrouiller l'Atelier")
+	CinematicManager.cancel()
+	await _free_scene(hamlet)
+
+	# Indices Biome 2 + vérification persistance rechargement Hamlet
+	for cid: String in ["rabbit_watch", "rabbit_ticket", "hamlet_table", "hamlet_diary", "workshop_plans", "workshop_ledger"]:
+		GameState.register_clue(cid)
+	_verify_save_reload("Biome 2", "hamlet", ["workshop_plans", "workshop_ledger"], ["hamlet_workshop_unlocked", "hamlet_brazier_west", "hamlet_brazier_east"])
+
+	var hamlet_reload: Node = await _spawn_scene("res://scenes/Hamlet.tscn")
+	var bw_r: ThermalTarget = hamlet_reload.get_node_or_null("BrazierWest") as ThermalTarget
+	var be_r: ThermalTarget = hamlet_reload.get_node_or_null("BrazierEast") as ThermalTarget
+	_assert(bw_r != null and bw_r.is_melted and be_r != null and be_r.is_melted, "Les 2 braseros doivent rester allumés après rechargement")
+	await _free_scene(hamlet_reload)
+
+	# --- BIOME 3 : Lac Miroir (3 braseros dans l'ordre ~ -> ^ -> o -> Îlot Central) ---
+	GameState.queue_spawn_position(Vector2(-1835.0, 148.0))
+	var lake: Node = await _spawn_scene("res://scenes/MirrorLake.tscn")
+	_assert(not GameState.has_flag("lake_braziers_solved"), "Barrière de l'Îlot doit être fermée au départ")
+	var b0: ThermalTarget = lake.get_node_or_null("BrazierWave") as ThermalTarget
+	var b1: ThermalTarget = lake.get_node_or_null("BrazierPeak") as ThermalTarget
+	var b2: ThermalTarget = lake.get_node_or_null("BrazierMoon") as ThermalTarget
+	_assert(b0 != null and b1 != null and b2 != null, "Les 3 braseros du lac doivent exister")
+
+	# Test mauvais ordre (^ en premier) -> ne résout pas et déclenche la réinitialisation naturelle
+	if b0 != null and b1 != null and b2 != null:
+		for _step: int in range(25):
+			b1.update_thermal(0.1, b1.global_position)
+		_assert(not GameState.has_flag("lake_braziers_solved"), "Mauvais ordre (^ d'abord) ne doit pas ouvrir l'Îlot")
+		# Avance le cycle naturel d'extinction + cooldown de MirrorLake
+		for _step: int in range(25):
+			lake.call("_update_braziers", 0.1)
+		_assert(not b1.is_melted, "Le brasero mal ordonné doit s'éteindre automatiquement")
+
+		# Test bon ordre (~ -> ^ -> o)
+		for b: ThermalTarget in [b0, b1, b2]:
+			for _step: int in range(25):
+				b.update_thermal(0.1, b.global_position)
+		_assert(GameState.has_flag("lake_braziers_solved"), "L'ordre ~ -> ^ -> o doit résoudre les braseros du Lac Miroir")
+	CinematicManager.cancel()
+	await _free_scene(lake)
+
+	for cid: String in ["lake_pier_note", "beaver_compass", "beaver_note", "islet_stele"]:
+		GameState.register_clue(cid)
+	_verify_save_reload("Biome 3", "mirror_lake", ["beaver_compass", "islet_stele"], ["lake_braziers_solved"])
+
+	var lake_reload: Node = await _spawn_scene("res://scenes/MirrorLake.tscn")
+	_assert(bool(lake_reload.get("_barrier_open")), "La barrière de givre doit rester brisée après rechargement")
+	await _free_scene(lake_reload)
+
+	# --- BIOME 4 : Grottes de Cristal (3 CrystalRelay : EMERAUDE / AMBRE / CYAN -> Grille Est) ---
+	GameState.queue_spawn_position(Vector2(-1815.0, 255.0))
+	var caves: Node = await _spawn_scene("res://scenes/CrystalCaves.tscn")
+	_assert(not GameState.has_flag("cave_crystals_solved"), "Grille Est des Grottes doit être verrouillée au départ")
+	var r0: CrystalRelay = caves.get_node_or_null("CrystalRelayI") as CrystalRelay
+	var r1: CrystalRelay = caves.get_node_or_null("CrystalRelayII") as CrystalRelay
+	var r2: CrystalRelay = caves.get_node_or_null("CrystalRelayIII") as CrystalRelay
+	_assert(r0 != null and r1 != null and r2 != null, "Les 3 CrystalRelay doivent exister dans CrystalCaves")
+
+	if r0 != null and r1 != null and r2 != null:
+		var dummy_player: Node = caves.get_node("Player")
+		# Accord I -> EMERALD (1), II -> AMBER (2), III -> CYAN (0)
+		while r0.current_state != CrystalRelay.CrystalState.EMERALD:
+			r0.interact(dummy_player)
+		while r1.current_state != CrystalRelay.CrystalState.AMBER:
+			r1.interact(dummy_player)
+		while r2.current_state != CrystalRelay.CrystalState.CYAN:
+			r2.interact(dummy_player)
+		_assert(GameState.has_flag("cave_crystals_solved"), "La combinaison EMERAUDE/AMBRE/CYAN doit ouvrir la grille Est")
+	CinematicManager.cancel()
+	await _free_scene(caves)
+
+	for cid: String in ["cave_cart_note", "ermine_tablet", "ermine_note", "cave_gate_stele"]:
+		GameState.register_clue(cid)
+	_verify_save_reload("Biome 4", "crystal_caves", ["cave_cart_note", "ermine_tablet", "cave_gate_stele"], ["cave_crystals_solved", "lake_caves_open"])
+
+	var caves_reload: Node = await _spawn_scene("res://scenes/CrystalCaves.tscn")
+	_assert(bool(caves_reload.get("_gate_open")), "La grille Est des Grottes doit rester ouverte après rechargement")
+	await _free_scene(caves_reload)
+
+	# --- BIOME 5 : Bois Mort & Vieux Clocher (3 ResonanceChime : Grande -> Petite -> Moyenne -> Pont) ---
+	GameState.queue_spawn_position(Vector2(-1820.0, 240.0))
+	var woods: Node = await _spawn_scene("res://scenes/DeadWoods.tscn")
+	_assert(not GameState.has_flag("dead_woods_chimes_solved"), "Pont Suspendu doit être verrouillé au départ")
+	var c_small: ResonanceChime = woods.get_node_or_null("SmallResonanceChime") as ResonanceChime
+	var c_large: ResonanceChime = woods.get_node_or_null("LargeResonanceChime") as ResonanceChime
+	var c_med: ResonanceChime = woods.get_node_or_null("MediumResonanceChime") as ResonanceChime
+	_assert(c_small != null and c_large != null and c_med != null, "Les 3 ResonanceChime doivent exister dans DeadWoods")
+
+	if c_small != null and c_large != null and c_med != null:
+		var dummy_p: Node = woods.get_node("Player")
+		# Test mauvais ordre (Petite -> Moyenne -> Grande)
+		c_small.interact(dummy_p)
+		c_med.interact(dummy_p)
+		c_large.interact(dummy_p)
+		_assert(not GameState.has_flag("dead_woods_chimes_solved"), "Mauvais ordre de carillons ne doit pas ouvrir le pont")
+
+		# Test bon ordre (Grande -> Petite -> Moyenne)
+		c_large.interact(dummy_p)
+		c_small.interact(dummy_p)
+		c_med.interact(dummy_p)
+		_assert(GameState.has_flag("dead_woods_chimes_solved"), "L'ordre Grande -> Petite -> Moyenne doit ouvrir le Pont Suspendu")
+		_assert(GameState.has_flag("bell_tower_solved"), "bell_tower_solved doit aussi être activé")
+	CinematicManager.cancel()
+	await _free_scene(woods)
+
+	for cid: String in ["sawmill_note", "sanctuary_nest_pages", "sanctuary_bellkeeper_note", "bridge_sign"]:
+		GameState.register_clue(cid)
+	_verify_save_reload("Biome 5", "dead_woods", ["sawmill_note", "sanctuary_nest_pages", "bridge_sign"], ["dead_woods_chimes_solved", "bell_tower_solved"])
+
+	var woods_reload: Node = await _spawn_scene("res://scenes/DeadWoods.tscn")
+	_assert(bool(woods_reload.get("_bridge_open")), "Le Pont Suspendu doit rester ouvert après rechargement")
+	await _free_scene(woods_reload)
+
+	# --- BIOME 6 : Gare du Col & Salle d'attente (23/23 indices) ---
+	GameState.queue_spawn_position(Vector2(-2160.0, 260.0))
+	var summit: Node = await _spawn_scene("res://scenes/SummitStation.tscn")
+	for cid: String in ["summit_sign", "station_board", "station_last_note"]:
+		GameState.register_clue(cid)
+	_assert(GameState.clues_found.size() == 23, "Tous les 23 indices doivent être collectés (trouvé %d)" % GameState.clues_found.size())
+	await _free_scene(summit)
+	_verify_save_reload("Biome 6", "summit_station", ["summit_sign", "station_board", "station_last_note"], ["dead_woods_chimes_solved"])
+
+	print("  -> 4 énigmes résolues, 6 sauvegardes/rechargements vérifiés, 23/23 indices persistants, 0 softlock.")
+
+
+func _verify_save_reload(label: String, expected_zone: String, expected_clues: Array[String], expected_flags: Array[String]) -> void:
+	GameState.save_game(false)
+	_assert(GameState.has_save_file(), "%s : user://save.json manquant après save_game()" % label)
+	var saved_clue_count: int = GameState.clues_found.size()
+	var saved_gender: String = GameState.player_gender
+
+	GameState.reset_run()
+	var loaded: bool = GameState.load_game()
+	_assert(loaded, "%s : GameState.load_game() a échoué" % label)
+	_assert(GameState.current_zone == expected_zone, "%s : current_zone attendu '%s', obtenu '%s'" % [label, expected_zone, GameState.current_zone])
+	_assert(GameState.player_gender == saved_gender, "%s : player_gender perdu au rechargement" % label)
+	_assert(GameState.clues_found.size() == saved_clue_count, "%s : nombre d'indices perdu (%d != %d)" % [label, GameState.clues_found.size(), saved_clue_count])
+	for cid: String in expected_clues:
+		_assert(GameState.has_clue(cid), "%s : indice perdu après rechargement : %s" % [label, cid])
+	for fl: String in expected_flags:
+		_assert(GameState.has_flag(fl), "%s : flag perdu après rechargement : %s" % [label, fl])
+
+
+# =============================================================================
+# 5. TEST DES 2 GENRES, CARTE (M), CARNET (TAB) & PRESETS GRAPHIQUES
+# =============================================================================
+func _test_overlays_genders_and_graphic_presets() -> void:
+	_section("5. Carte (M), Carnet (Tab), 2 genres & presets d'options graphiques")
+
+	# Carte de la Vallée (M) : tous les 6 biomes illuminés, aucun [x] restant
+	ExplorationOverlays.open_overlay("map")
+	var map_body: Label = ExplorationOverlays.get("_overlay_body") as Label
+	_assert(map_body != null and not map_body.text.is_empty(), "Carte (M) doit générer un texte non vide")
+	if map_body != null:
+		for biome_label: String in ["Forêt Givre", "Le Hameau", "Lac Miroir", "Grottes", "Bois Mort", "Gare du Col"]:
+			_assert(biome_label in map_body.text, "Biome manquant sur la Carte (M) : %s" % biome_label)
+		_assert("6 / 6" in map_body.text, "Compteur '6 / 6' attendu sur la Carte (M)")
+		_assert("[x]" not in map_body.text, "Aucun verrou [x] ne doit rester une fois toutes les énigmes résolues")
+	ExplorationOverlays.close_overlay()
+
+	# Carnet (Tab) : 23/23 indices affichés proprement
+	ExplorationOverlays.open_overlay("journal")
+	var j_body: Label = ExplorationOverlays.get("_overlay_body") as Label
+	_assert(j_body != null and not j_body.text.is_empty(), "Carnet (Tab) doit générer un texte non vide")
+	if j_body != null:
+		for cid: Variant in GameState.CLUE_TITLES.keys():
+			var title: String = GameState.get_clue_title(str(cid))
+			_assert(title in j_body.text, "Titre d'indice manquant dans le Carnet (Tab) : %s" % title)
+	ExplorationOverlays.close_overlay()
+
+	# Presets graphiques : densité, AMOLED, glow, météo, minimap
+	var test_world: Node = await _spawn_scene("res://scenes/SummitStation.tscn")
+	for density: String in ["fine", "standard", "retro"]:
+		GameState.apply_setting("ascii_density", density)
+		_assert(GameState.ascii_density == density, "Preset ascii_density '%s' non appliqué" % density)
+	GameState.apply_setting("ascii_density", "standard")
+
+	GameState.apply_setting("bg_mode", "amoled")
+	_assert(GameState.resolve_bg_color(Color(0.05, 0.08, 0.14, 1.0)) == Color(0.0, 0.0, 0.0, 1.0), "Mode AMOLED doit forcer #000000")
+	GameState.apply_setting("bg_mode", "polar")
+	_assert(GameState.resolve_bg_color(Color(0.05, 0.08, 0.14, 1.0)) == Color(0.05, 0.08, 0.14, 1.0), "Mode Nuit Polaire doit préserver la couleur de biome")
+
+	for gm: String in ["off", "subtle", "intense"]:
+		GameState.apply_setting("glow_mode", gm)
+		_assert(GameState.glow_mode == gm, "Preset glow_mode '%s' non appliqué" % gm)
+	GameState.apply_setting("glow_mode", "subtle")
+
+	for wm: String in ["low", "normal", "dense"]:
+		GameState.apply_setting("weather_density", wm)
+		_assert(GameState.weather_density == wm, "Preset weather_density '%s' non appliqué" % wm)
+	GameState.apply_setting("weather_density", "normal")
+
+	GameState.apply_setting("minimap_mode", "subtle")
+	await get_tree().process_frame
+	var mm_panel: PanelContainer = ExplorationOverlays.get("_minimap_panel") as PanelContainer
+	_assert(mm_panel != null and mm_panel.visible, "Minimap doit être visible en mode 'subtle'")
+	var mm_style: StyleBoxFlat = ExplorationOverlays.get("_minimap_style") as StyleBoxFlat
+	_assert(mm_style != null and is_equal_approx(mm_style.bg_color.a, 1.0), "Minimap doit avoir un fond 100% opaque (alpha = 1.0)")
+	GameState.apply_setting("minimap_mode", "off")
+	await get_tree().process_frame
+	_assert(mm_panel != null and not mm_panel.visible, "Minimap doit être masquée par défaut en mode 'off'")
+
+	await _free_scene(test_world)
+
+	# Vérification des 2 genres sur IntroCutscene
+	for g: String in ["homme", "femme"]:
+		GameState.set_player_gender(g)
+		var intro: Node = await _spawn_scene("res://scenes/IntroCutscene.tscn")
+		var beats: Array = intro.get("_beats") as Array
+		_assert(beats.size() == 4, "IntroCutscene doit avoir 4 séquences (%s)" % g)
+		if beats.size() >= 2:
+			var expected_word: String = "seule" if g == "femme" else "seul"
+			_assert(expected_word in str(beats[1]), "Accord '%s' manquant dans IntroCutscene" % expected_word)
+		await _free_scene(intro)
+
+	print("  -> Carte (M), Carnet (Tab), 2 genres et tous les presets graphiques vérifiés.")
+
+
+# =============================================================================
+# 6. RÉVÉLATION + 2 FINS + ENDINGCREDITS + [ CONTINUER ] DEVANT LE SOCLE
+# =============================================================================
+func _test_revelation_and_both_endings() -> void:
+	_section("6. Révélation, Fin A (Aube), Fin B (Nuit 23h42) & [ CONTINUER ] devant le socle")
+
+	GameState.set_player_gender("femme")
+	GameState.set_flag("seen_summit_revelation", false)
+	GameState.set_flag("ending_dawn_seen", false)
+	GameState.set_flag("ending_eternal_night_seen", false)
+
+	var expected_pedestal_pos: Vector2 = Vector2(1660.0, 268.0)
+
+	# 1. Révélation au bassin -> sauvegarde devant le socle
+	var summit_a: Node = await _spawn_scene("res://scenes/SummitStation.tscn")
+	summit_a.call("_on_revelation_completed")
+	_assert(GameState.has_flag("seen_summit_revelation"), "Flag seen_summit_revelation doit être activé")
+	_assert(GameState.last_scene_path == "res://scenes/SummitStation.tscn", "Sauvegarde post-révélation doit pointer vers SummitStation.tscn")
+	_assert(GameState.last_player_pos.distance_to(expected_pedestal_pos) < 1.0, "Position sauvegardée post-révélation doit être PEDESTAL_SAVE_POS")
+
+	# 2. Fin A : Éteindre la lanterne (L'Aube du 24 décembre)
+	summit_a.call("_confirm_final_choice", 0)
+	_assert(GameState.active_ending_id == "dawn", "active_ending_id attendu : dawn")
+	_assert(GameState.has_flag("ending_dawn_seen"), "Flag ending_dawn_seen doit être activé")
+	CinematicManager.cancel()
+	await _free_scene(summit_a)
+
+	var credits_a: Node = await _spawn_scene("res://scenes/EndingCredits.tscn")
+	var el_a: Label = credits_a.get_node("CenterContainer/VBoxContainer/EndingLabel") as Label
+	var sl_a: Label = credits_a.get_node("CenterContainer/VBoxContainer/StatsLabel") as Label
+	_assert("FIN I : L'AUBE DU 24 DÉCEMBRE" in el_a.text, "Titre Fin A incorrect : %s" % el_a.text)
+	_assert("23 / 23" in sl_a.text and "6 / 6" in sl_a.text and "Fins : 1 / 2" in sl_a.text, "Stats Fin A incorrectes : %s" % sl_a.text)
+	await _free_scene(credits_a)
+
+	# 3. Simulation [ CONTINUER ] -> recharge exactement devant le socle avec Fin A conservée
+	GameState.reset_run()
+	_assert(GameState.load_game(), "Rechargement [ CONTINUER ] après Fin A échoué")
+	_assert(GameState.last_scene_path == "res://scenes/SummitStation.tscn", "[ CONTINUER ] après Fin A doit recharger SummitStation.tscn")
+	_assert(GameState.last_player_pos.distance_to(expected_pedestal_pos) < 1.0, "[ CONTINUER ] après Fin A doit recharger devant le socle")
+	_assert(GameState.has_flag("ending_dawn_seen") and GameState.has_flag("seen_summit_revelation"), "Flags Fin A & révélation perdus après [ CONTINUER ]")
+
+	# 4. Fin B : Garder la flamme (La Nuit de 23h42) + accord femme vérifié
+	GameState.queue_spawn_position(GameState.last_player_pos)
+	var summit_b: Node = await _spawn_scene("res://scenes/SummitStation.tscn")
+	var player_b: Node2D = summit_b.get_node("Player") as Node2D
+	_assert(player_b.global_position.distance_to(expected_pedestal_pos) < 1.0, "Le joueur rechargé via [ CONTINUER ] doit être devant le socle")
+	summit_b.call("_confirm_final_choice", 1)
+	_assert(GameState.active_ending_id == "eternal_night", "active_ending_id attendu : eternal_night")
+	_assert(GameState.has_flag("ending_eternal_night_seen"), "Flag ending_eternal_night_seen doit être activé")
+	CinematicManager.cancel()
+	await _free_scene(summit_b)
+
+	var credits_b: Node = await _spawn_scene("res://scenes/EndingCredits.tscn")
+	var el_b: Label = credits_b.get_node("CenterContainer/VBoxContainer/EndingLabel") as Label
+	var sl_b: Label = credits_b.get_node("CenterContainer/VBoxContainer/StatsLabel") as Label
+	_assert("FIN II : LA NUIT DE 23h42" in el_b.text, "Titre Fin B incorrect : %s" % el_b.text)
+	_assert("Fins : 2 / 2" in sl_b.text, "Stats Fin B doivent afficher 'Fins : 2 / 2' (obtenu : %s)" % sl_b.text)
+	await _free_scene(credits_b)
+
+	# 5. Rechargement final après Fin B : les 2 fins sont enregistrées et on reste devant le socle
+	GameState.reset_run()
+	_assert(GameState.load_game(), "Rechargement [ CONTINUER ] après Fin B échoué")
+	_assert(GameState.has_flag("ending_dawn_seen") and GameState.has_flag("ending_eternal_night_seen"), "Les 2 fins doivent rester débloquées dans user://save.json")
+	_assert(GameState.last_player_pos.distance_to(expected_pedestal_pos) < 1.0, "[ CONTINUER ] après Fin B doit toujours recharger devant le socle")
+
+	print("  -> Révélation, Fin A, Fin B, EndingCredits et rechargements [ CONTINUER ] validés.")

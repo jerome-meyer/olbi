@@ -36,8 +36,7 @@
 		"default": "Une épaisse fleur de givre opaque recouvre tout le carreau.\nÀ travers la glace, on ne distingue dehors que la neige qui tombe."
 	},
 	"hamlet_closed_door": {
-		"homme": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes.",
-		"femme": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes."
+		"default": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes."
 	},
 	"hamlet_workshop_locked": {
 		"default": "La serrure de l'ancien atelier est scellée par une épaisse gangue de givre.\nUne vieille conduite de fonte file sous la neige vers les braseros éteints du hameau."
@@ -75,9 +74,6 @@
 	"beaver_observe": {
 		"default": "Deux castors au poil épais partagent la tiédeur des branches et de la mousse.\nL'un guette l'eau sombre sans bouger ; l'autre respire lentement dans son sommeil.\nIls ne semblent pas s'inquiéter de la nuit qui dure dehors."
 	},
-	"lake_caves_arch": {
-		"default": "Des marches de pierre s'enfoncent sous l'îlot dans une obscurité cristalline.\nUn souffle froid et pâle remonte des profondeurs, chargé d'éclats cyan.\nLa glace et les pierres scellent encore le bas du passage."
-	},
 	"lake_direction_sign": {
 		"default": "Un vieux panneau de bois incliné par le givre au débouché du sentier.\n« Nord : Forêt de Givre  —  Sud : Vieux Ponton  —  Est : Marais & Îlot »."
 	},
@@ -112,9 +108,6 @@
 	"cave_gate_locked": {
 		"default": "Une haute grille de fer prise dans d'épaisses veines de cristal.\nTrois fils lumineux courent le long de la roche vers l'intérieur de la galerie.\nTant que leurs éclats restent muets, les barreaux refusent de céder."
 	},
-	"cave_north_stairs": {
-		"default": "Des marches de pierre glacées remontent en spirale vers la surface.\nUn courant d'air sec descend d'un bois silencieux tout en haut.\nLe passage vers le Vieux Clocher attend encore d'être franchi."
-	},
 	"sawmill_note": {
 		"default": "Une feuille épinglée sur le levier bloqué de la scierie.\n« 23 déc., 23h35 — Une silhouette monte vers le Col avec une flamme.\nLà où elle passe, la neige ralentit dans l'air. Ne la suivez pas. »",
 		"tag_new": "[ note conservée ]"
@@ -136,9 +129,6 @@
 	},
 	"dead_woods_bridge_locked": {
 		"default": "Les câbles et le portail du pont suspendu sont pris dans un givre cristallin.\nLa glace vibre faiblement au vent, comme une corde qui attend un accord.\nImpossible de forcer le passage tant que le gel tient les attaches."
-	},
-	"dead_woods_bridge_open": {
-		"default": "Le givre a cédé : les planches et les câbles du pont oscillent au-dessus du vide.\nAu-delà des bouleaux, les câbles plongent dans le blizzard vers les rails du Col.\nLa dernière ascension attend encore d'être tracée."
 	},
 	"summit_sign": {
 		"default": "Une plaque métallique rongée par le givre au bord des rails.\n« Col de la Vallée — Alt. 1 840 m — Gare terminale. »",

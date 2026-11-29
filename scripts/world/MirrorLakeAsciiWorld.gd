@@ -113,13 +113,13 @@ var _ground_surface: PackedByteArray = PackedByteArray() # 0 = glace libre, 1 = 
 
 
 func _ready() -> void:
-	GameState.set_current_zone("mirror_lake")
-	GameState.set_flag("south_trail_open", true)
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("mirror_lake")
+	GameState.set_flag("south_trail_open", true)
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -205,7 +205,7 @@ func _check_north_zone_transition() -> void:
 		return
 	var p: Vector2 = _player.global_position
 	if p.y < PLAYABLE_MIN.y + 12.0 and p.x >= NORTH_EXIT_X_MIN and p.x <= NORTH_EXIT_X_MAX:
-		var ret_pos: Vector2 = GameState.get_return_position("forest", Vector2(0.0, 326.0))
+		var ret_pos: Vector2 = Vector2(clampf((p.x + 1835.0) * 0.6, -72.0, 72.0), 326.0)
 		SceneManager.transition_to("res://scenes/Forest.tscn", "forest", ret_pos, 0.55)
 
 

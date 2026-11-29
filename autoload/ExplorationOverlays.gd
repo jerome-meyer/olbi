@@ -320,12 +320,6 @@ func _biome_box_label(biome_id: String, short_name: String) -> String:
 	return padded.substr(0, 17)
 
 
-func _lock_glyph(flag_id: String, horizontal: bool) -> String:
-	if GameState.has_flag(flag_id):
-		return "=====" if horizontal else " | "
-	return "=[x]=" if horizontal else "[x]"
-
-
 func _refresh_map_text() -> void:
 	var n_dead: String = _biome_box_label("dead_woods", "Bois Mort")
 	var n_col: String = _biome_box_label("summit_station", "Gare du Col")
@@ -336,16 +330,15 @@ func _refresh_map_text() -> void:
 
 	var col_unlocked: bool = GameState.has_flag("dead_woods_chimes_solved") or GameState.has_flag("bell_tower_solved")
 	var link_col: String = "=====" if col_unlocked else "=[x]="
-	var link_nw: String = _lock_glyph("north_pass_open", false)
 	var link_south: String = " | "
 	var link_caves_l: String = " . . "
-	if GameState.has_flag("lake_caves_open") or GameState.has_visited_zone("crystal_caves"):
+	if GameState.has_flag("lake_braziers_solved") or GameState.has_flag("lake_caves_open") or GameState.has_visited_zone("crystal_caves"):
 		link_caves_l = "====="
-	elif GameState.has_flag("lake_islet_spotted") or GameState.has_flag("lake_braziers_solved"):
+	elif GameState.has_visited_zone("mirror_lake") or GameState.has_flag("lake_islet_spotted"):
 		link_caves_l = "=[x]="
 
 	var link_caves_nw: String = " . . "
-	if GameState.has_flag("cave_crystals_solved"):
+	if GameState.has_flag("cave_crystals_solved") or GameState.has_visited_zone("dead_woods"):
 		link_caves_nw = "====="
 	elif GameState.has_visited_zone("crystal_caves"):
 		link_caves_nw = "=[x]="
@@ -361,8 +354,7 @@ func _refresh_map_text() -> void:
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|======%s======|%s|    |
         '~~~~~~~~~~~~~~~~~'                 '~~~~~~~~~~~~~~~~~'    |
-                %s                                                |
-                 |                                                 |
+                                                                   |
         .~~~~~~~~~~~~~~~~~.                 .~~~~~~~~~~~~~~~~~.    |
         |%s|=================|%s|    |
         '~~~~~~~~~~~~~~~~~'      (Est)      '~~~~~~~~~~~~~~~~~'    |
@@ -375,7 +367,6 @@ func _refresh_map_text() -> void:
   Lieu actuel : %s     ·     Régions découvertes : %d / 6""" % [
 		link_caves_nw,
 		n_dead, link_col, n_col,
-		link_nw,
 		n_forest, n_hamlet,
 		link_south,
 		n_lake, link_caves_l, n_caves,

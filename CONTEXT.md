@@ -128,11 +128,11 @@
 ## 4. Flux de jeu actuel & Prochaine étape à la reprise
 - **Jeu complet jouable de bout en bout (6 biomes, 2 fins)** :
   `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23:42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
-- **Prochaine étape possible** : polish éventuel suite au playtest complet et génération du zip Windows (`olbi-windows.zip`).
+- **Prochaine étape** : validation de l'audit QA & narratif (`fix/qa-narrative-audit`), puis passe audio / polish et génération de l'export `v1.0` (`olbi-windows.zip`).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`
 - Réindexer & valider sans fenêtre :
   `godot --headless --import --quit --path /home/jerome/Documents/olbi`
-  `godot --headless --quit-after 15 --path /home/jerome/Documents/olbi res://scenes/Forest.tscn`
+  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 17 scènes, 28 spawns aller-retour, 4 énigmes, sauvegardes/rechargements, 2 genres, Carte `M`, Carnet `Tab`, presets graphiques et 2 fins — 466 assertions)
 - Dépôt Git privé : `https://github.com/jerome-meyer/olbi` (branche principale `main` + branches thématiques fusionnées en `--no-ff`).

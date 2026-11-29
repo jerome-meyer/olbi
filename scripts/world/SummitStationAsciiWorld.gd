@@ -98,12 +98,12 @@ var _ground_colors: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
-	GameState.set_current_zone("summit_station")
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("summit_station")
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -693,13 +693,14 @@ func _play_ending_eternal_night() -> void:
 
 	var start_cam: Vector2 = _clamp_camera_target(Vector2(PEDESTAL_POS.x - 60.0, 220.0))
 	var west_terrace_cam: Vector2 = _clamp_camera_target(Vector2(1440.0, 220.0))
+	var alone_word: String = "Seule" if GameState.player_gender == "femme" else "Seul"
 	var steps: Array[Dictionary] = [
 		{"type": "call", "callable": Callable(self, "_ending_b_calm_blizzard")},
 		{"type": "wait", "duration": 2.3},
-		{"type": "caption", "text": "La tempête s'apaise autour de ta flamme. Le temps reste posé sur 23:42.", "duration": 3.0},
+		{"type": "caption", "text": "La tempête s'apaise autour de ta flamme. Le temps reste posé sur 23h42.", "duration": 3.0},
 		{"type": "call", "callable": Callable(self, "_ending_b_turn_toward_forest")},
 		{"type": "pan", "target": west_terrace_cam, "duration": 3.2},
-		{"type": "caption", "text": "Seul avec la neige lente, les feux tièdes et les bêtes... personne ne partira jamais.", "duration": 3.2},
+		{"type": "caption", "text": "%s avec la neige lente, les feux tièdes et les bêtes... personne ne partira jamais." % alone_word, "duration": 3.2},
 		{"type": "call", "callable": Callable(self, "_go_to_ending_credits")}
 	]
 	CinematicManager.play_sequence("ending_eternal_night", start_cam, steps, "")

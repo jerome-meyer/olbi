@@ -37,10 +37,9 @@ var _enter_thought_timer: float = 1.15
 
 
 func _ready() -> void:
-	GameState.set_current_zone("station_waiting_room")
-
 	_player.teleport_to(GameState.consume_pending_spawn(INTERIOR_SPAWN))
 	_player.footprints_enabled = false
+	GameState.set_current_zone("station_waiting_room")
 
 	if _camera != null:
 		_camera.limit_left = -380

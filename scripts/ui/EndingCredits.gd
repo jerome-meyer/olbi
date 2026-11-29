@@ -85,18 +85,18 @@ func _setup_content() -> void:
 	var is_dawn: bool = GameState.active_ending_id == "dawn"
 
 	if is_dawn:
-		_ending_label.text = "--  FIN I : L'AUBE DU 24 DECEMBRE  --"
+		_ending_label.text = "--  FIN I : L'AUBE DU 24 DÉCEMBRE  --"
 		AsciiPalette.style_label(_ending_label, AsciiPalette.LARGE_FONT_SIZE - 2, Color(1.00, 0.84, 0.54, 1.0))
-		_quote_label.text = "« Le train de 06h15 emporte les voix au-dela du col ; la vallee retrouve le matin. »"
+		_quote_label.text = "« Le train de 06h15 emporte les voix au-delà du col ; la vallée retrouve le matin. »"
 	else:
-		_ending_label.text = "--  FIN II : LA NUIT DE 23:42  --"
+		_ending_label.text = "--  FIN II : LA NUIT DE 23h42  --"
 		AsciiPalette.style_label(_ending_label, AsciiPalette.LARGE_FONT_SIZE - 2, AsciiPalette.COLD_GLOW_ACCENT)
 		_quote_label.text = "« La neige tombe lentement autour de ta flamme ; ici, cette nuit ne finira jamais. »"
 
 	_logo_label.text = PURE_ASCII_LOGO
 	AsciiPalette.style_label(_logo_label, AsciiPalette.DEFAULT_FONT_SIZE, AsciiPalette.COLD_TEXT)
 
-	_subtitle_label.text = "OLBI  --  LA NUIT DE 23:42"
+	_subtitle_label.text = "OLBI  --  LA NUIT DE 23h42"
 	AsciiPalette.style_label(_subtitle_label, AsciiPalette.SMALL_FONT_SIZE + 1, AsciiPalette.COLD_MUTED)
 
 	AsciiPalette.style_label(_quote_label, AsciiPalette.SMALL_FONT_SIZE + 1, AsciiPalette.COLD_TEXT)
@@ -108,7 +108,7 @@ func _setup_content() -> void:
 			visited_biomes += 1
 	var endings_count: int = (1 if GameState.has_flag("ending_dawn_seen") else 0) + (1 if GameState.has_flag("ending_eternal_night_seen") else 0)
 	var total_clues: int = GameState.CLUE_TITLES.size()
-	_stats_label.text = "Souvenirs & notes : %d / %d   |   Regions explorees : %d / 6   |   Fins : %d / 2" % [
+	_stats_label.text = "Souvenirs & notes : %d / %d   |   Régions explorées : %d / 6   |   Fins : %d / 2" % [
 		GameState.clues_found.size(),
 		total_clues,
 		visited_biomes,
@@ -116,9 +116,9 @@ func _setup_content() -> void:
 	]
 	AsciiPalette.style_label(_stats_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
 
-	_credits_label.text = "\nMoteur Pure-ASCII TrueColor  ·  Godot 4\nMerci d'avoir traverse le silence de la vallee.\n"
+	_credits_label.text = "\nMoteur Pure-ASCII TrueColor  ·  Godot 4\nMerci d'avoir traversé le silence de la vallée.\n"
 	AsciiPalette.style_label(_credits_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
 
-	_prompt_label.text = "[ Appuyez sur Entree pour revenir au menu ]"
+	_prompt_label.text = "[ Appuyez sur Entrée pour revenir au menu ]"
 	AsciiPalette.style_label(_prompt_label, AsciiPalette.DEFAULT_FONT_SIZE, AsciiPalette.COLD_TEXT)
 	_prompt_label.modulate.a = 0.0

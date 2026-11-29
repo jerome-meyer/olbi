@@ -18,6 +18,7 @@ var _bot_bar: ColorRect = null
 var _caption_label: Label = null
 var _active_id: String = ""
 var _tween: Tween = null
+var _sequence_token: int = 0
 
 
 func _ready() -> void:
@@ -63,12 +64,32 @@ func get_camera_position(fallback_pos: Vector2) -> Vector2:
 	return fallback_pos
 
 
+func cancel() -> void:
+	_sequence_token += 1
+	is_playing = false
+	has_camera_override = false
+	_active_id = ""
+	GameState.is_cinematic_active = false
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+		_tween = null
+	if _top_bar != null:
+		_top_bar.offset_bottom = 0.0
+	if _bot_bar != null:
+		_bot_bar.offset_top = 0.0
+	if _caption_label != null:
+		_caption_label.modulate.a = 0.0
+		_caption_label.text = ""
+
+
 func play_sequence(cinematic_id: String, start_cam_pos: Vector2, steps: Array[Dictionary], mark_flag: String = "") -> void:
 	if is_playing:
 		return
 	if not mark_flag.is_empty() and GameState.has_flag(mark_flag):
 		return
 
+	_sequence_token += 1
+	var my_token: int = _sequence_token
 	is_playing = true
 	_active_id = cinematic_id
 	GameState.is_cinematic_active = true
@@ -78,9 +99,11 @@ func play_sequence(cinematic_id: String, start_cam_pos: Vector2, steps: Array[Di
 
 	# Ouverture douce des bandes noires lettrebox
 	await _animate_bars(BAR_HEIGHT, 0.48)
+	if my_token != _sequence_token:
+		return
 
 	for step: Dictionary in steps:
-		if not is_playing:
+		if not is_playing or my_token != _sequence_token:
 			break
 		var stype: String = str(step.get("type", "wait"))
 		match stype:
@@ -110,9 +133,15 @@ func play_sequence(cinematic_id: String, start_cam_pos: Vector2, steps: Array[Di
 				tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				tw.tween_property(self, "camera_override_pos", target_p, dur)
 				await tw.finished
+		if my_token != _sequence_token:
+			return
 
 	await _hide_caption()
+	if my_token != _sequence_token:
+		return
 	await _animate_bars(0.0, 0.45)
+	if my_token != _sequence_token:
+		return
 
 	has_camera_override = false
 	is_playing = false

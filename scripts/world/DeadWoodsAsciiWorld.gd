@@ -101,13 +101,12 @@ var _ground_colors: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
-	GameState.set_current_zone("dead_woods")
-	GameState.set_flag("north_pass_open", true)
 	_rng.randomize()
 
 	var spawn_pos: Vector2 = GameState.consume_pending_spawn(DEFAULT_SPAWN)
 	_player.teleport_to(spawn_pos)
 	_player.footprints_enabled = false
+	GameState.set_current_zone("dead_woods")
 
 	if _camera != null:
 		_camera.limit_left = int(WORLD_MIN.x) + 40
@@ -714,7 +713,7 @@ func _update_echo_and_bird(dt: float) -> void:
 func _on_sawmill_echo_triggered(_echo_id: String) -> void:
 	if _thought_overlay != null:
 		_thought_overlay.show_thought(
-			"« ...regarde la neige autour de lui... elle tombe moins vite... »",
+			"« ...regarde la neige autour de sa flamme... elle tombe moins vite... »",
 			4.8
 		)
 
@@ -737,12 +736,6 @@ func _on_bridge_sign_interacted(_player_node: Node) -> void:
 		GameState.get_dialogue_lines(BRIDGE_SIGN_CLUE_ID),
 		GameState.get_dialogue_tag(BRIDGE_SIGN_CLUE_ID, is_new)
 	)
-
-
-func _on_bridge_deck_interacted(_player_node: Node) -> void:
-	if _thought_overlay != null:
-		_thought_overlay.hide_immediately()
-	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("dead_woods_bridge_open"), "")
 
 
 func _update_contextual_thoughts() -> void:
