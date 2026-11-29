@@ -6,9 +6,12 @@ const DEFAULT_SPAWN: Vector2 = Vector2(0.0, 200.0)
 const BURROW_WORLD_POS: Vector2 = Vector2(360.0, 24.0)
 const LANTERN_WORLD_POS: Vector2 = Vector2(148.0, 128.0)
 const EAST_LANTERN_WORLD_POS: Vector2 = Vector2(785.0, 122.0)
+const SOUTH_LANTERN_WORLD_POS: Vector2 = Vector2(106.0, 336.0)
 const HORIZON_WORLD_Y: float = -34.0
 const EAST_EXIT_Y_MIN: float = 82.0
 const EAST_EXIT_Y_MAX: float = 258.0
+const SOUTH_EXIT_X_MIN: float = -105.0
+const SOUTH_EXIT_X_MAX: float = 105.0
 const PLAYABLE_MIN: Vector2 = Vector2(-920.0, 8.0)
 const PLAYABLE_MAX: Vector2 = Vector2(920.0, 390.0)
 const PLAYABLE_HALF: Vector2 = Vector2(920.0, 390.0)
@@ -134,6 +137,7 @@ func _process(delta: float) -> void:
 	_update_shadow_apparition(dt)
 	_update_contextual_thoughts(dt)
 	_check_east_zone_transition()
+	_check_south_zone_transition()
 	_render_frame()
 	_canvas.present()
 
@@ -149,6 +153,21 @@ func _check_east_zone_transition() -> void:
 			"res://scenes/Hamlet.tscn",
 			"hamlet",
 			Vector2(-1750.0, clampf(p.y + 15.0, 120.0, 280.0)),
+			0.55
+		)
+
+
+func _check_south_zone_transition() -> void:
+	if SceneManager.is_transitioning or GameState.is_dialogue_open or GameState.is_cinematic_active:
+		return
+	var p: Vector2 = _player.global_position
+	if p.y > PLAYABLE_MAX.y - 10.0 and p.x >= SOUTH_EXIT_X_MIN and p.x <= SOUTH_EXIT_X_MAX:
+		var ret_x: float = clampf(p.x, -72.0, 72.0)
+		GameState.save_return_position("forest", Vector2(ret_x, PLAYABLE_MAX.y - 64.0))
+		SceneManager.transition_to(
+			"res://scenes/MirrorLake.tscn",
+			"mirror_lake",
+			Vector2(-360.0 + clampf(p.x * 0.45, -48.0, 48.0), 148.0),
 			0.55
 		)
 
@@ -246,6 +265,12 @@ func _build_trails() -> void:
 			Vector2(420.0, 146.0),
 			Vector2(660.0, 162.0),
 			Vector2(980.0, 164.0)
+		]),
+		PackedVector2Array([
+			Vector2(-12.0, 218.0),
+			Vector2(-8.0, 288.0),
+			Vector2(0.0, 360.0),
+			Vector2(0.0, 440.0)
 		])
 	]
 
@@ -265,6 +290,9 @@ func _populate_world() -> void:
 
 	var bx_s: float = -WORLD_LIMIT.x + 54.0
 	while bx_s <= WORLD_LIMIT.x:
+		if bx_s > SOUTH_EXIT_X_MIN - 68.0 and bx_s < SOUTH_EXIT_X_MAX + 68.0:
+			bx_s += 135.0
+			continue
 		_add_tree(Vector2(bx_s + rng.randf_range(-18.0, 18.0), PLAYABLE_MAX.y + rng.randf_range(44.0, 96.0)), rng, 14, 18)
 		bx_s += 135.0
 
@@ -487,6 +515,7 @@ func _create_burrow_portal_and_colliders() -> void:
 
 	_add_circle_collider(LANTERN_WORLD_POS, 10.0)
 	_add_circle_collider(EAST_LANTERN_WORLD_POS, 10.0)
+	_add_circle_collider(SOUTH_LANTERN_WORLD_POS, 10.0)
 
 	# Portail d'entrée vers FoxBurrow (prompt discret [E] sur couche 20)
 	var portal: Portal = Portal.new()
@@ -521,9 +550,14 @@ func _create_perimeter_walls() -> void:
 	var east_top_cy: float = (PLAYABLE_MIN.y - thickness) + east_top_h * 0.5
 	var east_bot_h: float = maxf(16.0, (PLAYABLE_MAX.y + thickness) - EAST_EXIT_Y_MAX)
 	var east_bot_cy: float = EAST_EXIT_Y_MAX + east_bot_h * 0.5
+	var south_left_w: float = maxf(16.0, SOUTH_EXIT_X_MIN - (PLAYABLE_MIN.x - thickness))
+	var south_left_cx: float = (PLAYABLE_MIN.x - thickness) + south_left_w * 0.5
+	var south_right_w: float = maxf(16.0, (PLAYABLE_MAX.x + thickness) - SOUTH_EXIT_X_MAX)
+	var south_right_cx: float = SOUTH_EXIT_X_MAX + south_right_w * 0.5
 	var wall_defs: Array[Dictionary] = [
 		{"pos": Vector2(mid_x, PLAYABLE_MIN.y - thickness * 0.5), "size": Vector2(span_x, thickness)},
-		{"pos": Vector2(mid_x, PLAYABLE_MAX.y + thickness * 0.5), "size": Vector2(span_x, thickness)},
+		{"pos": Vector2(south_left_cx, PLAYABLE_MAX.y + thickness * 0.5), "size": Vector2(south_left_w, thickness)},
+		{"pos": Vector2(south_right_cx, PLAYABLE_MAX.y + thickness * 0.5), "size": Vector2(south_right_w, thickness)},
 		{"pos": Vector2(PLAYABLE_MIN.x - thickness * 0.5, mid_y), "size": Vector2(thickness, span_y)},
 		{"pos": Vector2(PLAYABLE_MAX.x + thickness * 0.5, east_top_cy), "size": Vector2(thickness, east_top_h)},
 		{"pos": Vector2(PLAYABLE_MAX.x + thickness * 0.5, east_bot_cy), "size": Vector2(thickness, east_bot_h)}
@@ -857,9 +891,10 @@ func _update_contextual_thoughts(dt: float) -> void:
 			)
 		return
 
-	# 5. Si le joueur s'éloigne trop vers la lisière fermée (hors passage Est vers le Hameau)
+	# 5. Si le joueur s'éloigne trop vers la lisière fermée (hors passages Est vers le Hameau et Sud vers le Lac Miroir)
 	var in_east_passage: bool = p_pos.x > PLAYABLE_MAX.x - 180.0 and p_pos.y > EAST_EXIT_Y_MIN - 20.0 and p_pos.y < EAST_EXIT_Y_MAX + 20.0
-	var near_edge: bool = (p_pos.x < PLAYABLE_MIN.x + 145.0 or p_pos.x > PLAYABLE_MAX.x - 145.0 or p_pos.y < PLAYABLE_MIN.y + 52.0 or p_pos.y > PLAYABLE_MAX.y - 68.0) and not in_east_passage
+	var in_south_passage: bool = p_pos.y > PLAYABLE_MAX.y - 120.0 and p_pos.x > SOUTH_EXIT_X_MIN - 30.0 and p_pos.x < SOUTH_EXIT_X_MAX + 30.0
+	var near_edge: bool = (p_pos.x < PLAYABLE_MIN.x + 145.0 or p_pos.x > PLAYABLE_MAX.x - 145.0 or p_pos.y < PLAYABLE_MIN.y + 52.0 or p_pos.y > PLAYABLE_MAX.y - 68.0) and not in_east_passage and not in_south_passage
 	if near_edge and _edge_thought_cooldown <= 0.0:
 		var edge_lines: PackedStringArray = PackedStringArray([
 			"« Plus loin, il n'y a que le froid et des arbres sans fin... Je ne devrais pas m'y perdre. »",
@@ -948,6 +983,7 @@ func _render_frame() -> void:
 
 	draw_list.append({"y": LANTERN_WORLD_POS.y, "x": LANTERN_WORLD_POS.x, "type": 2, "data": LANTERN_WORLD_POS})
 	draw_list.append({"y": EAST_LANTERN_WORLD_POS.y, "x": EAST_LANTERN_WORLD_POS.x, "type": 2, "data": EAST_LANTERN_WORLD_POS})
+	draw_list.append({"y": SOUTH_LANTERN_WORLD_POS.y, "x": SOUTH_LANTERN_WORLD_POS.x, "type": 2, "data": SOUTH_LANTERN_WORLD_POS})
 	draw_list.append({"y": BURROW_WORLD_POS.y, "x": BURROW_WORLD_POS.x, "type": 3, "data": null})
 	draw_list.append({"y": player_pos.y, "x": player_pos.x, "type": 4, "data": null})
 	if _shadow_active and _shadow_alpha > 0.02:
@@ -1041,6 +1077,11 @@ func _draw_snow_ground(
 	_apply_ground_radial_light(
 		origin_cx, origin_cy, x_start, x_end, y_start, y_end, base_src_x,
 		(EAST_LANTERN_WORLD_POS.x + 16.0) / _canvas.cell_w, EAST_LANTERN_WORLD_POS.y / _canvas.cell_h,
+		17.0, 6.0, 2.4, 1.6, 0.78 * l_flick, 0.84, 0.88, 0.16, warm_fire_lo, warm_fire_hi
+	)
+	_apply_ground_radial_light(
+		origin_cx, origin_cy, x_start, x_end, y_start, y_end, base_src_x,
+		(SOUTH_LANTERN_WORLD_POS.x + 16.0) / _canvas.cell_w, SOUTH_LANTERN_WORLD_POS.y / _canvas.cell_h,
 		17.0, 6.0, 2.4, 1.6, 0.78 * l_flick, 0.84, 0.88, 0.16, warm_fire_lo, warm_fire_hi
 	)
 

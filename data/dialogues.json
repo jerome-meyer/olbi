@@ -55,5 +55,27 @@
 	},
 	"workshop_window": {
 		"default": "Le carreau est pris dans un voile de givre laiteux, impossible d'y voir son reflet.\nDehors, la neige continue de tomber lentement sur les toits silencieux."
+	},
+	"lake_pier_note": {
+		"default": "« 23 déc., soir — Le lac a pris en glace en quelques minutes à peine.\nLe brouillard descend du Col sans un souffle de vent.\nLes barques sont bloquées, il faudra passer par la route demain. »",
+		"tag_new": "[ note conservée ]"
+	},
+	"beaver_compass": {
+		"default": "Une boussole en laiton, posée parmi les galets tièdes.\nL'aiguille refuse le Nord : elle pointe obstinément vers les hauteurs du Col.",
+		"tag_new": "[ indice conservé ]"
+	},
+	"beaver_note": {
+		"default": "Un vieux feuillet plié, à l'abri de l'humidité sous la mousse.\n« Quand le blizzard ferme le sentier du haut, les anciens coupaient\npar la galerie de cristal, sous l'îlot au milieu du lac. »",
+		"tag_new": "[ fragment conservé ]"
+	},
+	"islet_stele": {
+		"default": "Une pierre rongée par le givre, face à l'escalier souterrain.\n« Ici commence le chemin de ceux qui cherchent le Veilleur.\nNe portez point de feu si vous craignez ce que la nuit retient. »",
+		"tag_new": "[ inscription conservée ]"
+	},
+	"beaver_observe": {
+		"default": "Deux castors au poil épais partagent la tiédeur des branches et de la mousse.\nL'un guette l'eau sombre sans bouger ; l'autre respire lentement dans son sommeil.\nIls ne semblent pas s'inquiéter de la nuit qui dure dehors."
+	},
+	"lake_caves_arch": {
+		"default": "Des marches de pierre s'enfoncent sous l'îlot dans une obscurité cristalline.\nUn souffle froid et pâle remonte des profondeurs, chargé d'éclats cyan.\nLa glace et les pierres scellent encore le bas du passage."
 	}
 }

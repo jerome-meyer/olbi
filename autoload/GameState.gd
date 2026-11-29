@@ -32,7 +32,9 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"hamlet": "res://scenes/Hamlet.tscn",
 	"rabbit_warren": "res://scenes/RabbitWarren.tscn",
 	"hamlet_house": "res://scenes/HamletHouse.tscn",
-	"hamlet_workshop": "res://scenes/HamletWorkshop.tscn"
+	"hamlet_workshop": "res://scenes/HamletWorkshop.tscn",
+	"mirror_lake": "res://scenes/MirrorLake.tscn",
+	"beaver_lodge": "res://scenes/BeaverLodge.tscn"
 }
 
 const CLUE_TITLES: Dictionary = {
@@ -43,7 +45,11 @@ const CLUE_TITLES: Dictionary = {
 	"hamlet_table": "Table encore tiède (Chalet Silencieux)",
 	"hamlet_diary": "Carnet près de la fenêtre givrée (Chalet Silencieux)",
 	"workshop_plans": "Plans des galeries sous le Lac Miroir (Ancien Atelier)",
-	"workshop_ledger": "Registre d'entretien du 23 décembre (Ancien Atelier)"
+	"workshop_ledger": "Registre d'entretien du 23 décembre (Ancien Atelier)",
+	"lake_pier_note": "Note du 23 décembre au soir (Ponton du Lac Miroir)",
+	"beaver_compass": "Boussole en laiton figée (Hutte des castors)",
+	"beaver_note": "Feuillet humide sur la galerie de cristal (Hutte des castors)",
+	"islet_stele": "Stèle rongée par le givre (Îlot du Lac Miroir)"
 }
 
 const ITEM_LABELS: Dictionary = {
