@@ -1,0 +1,408 @@
+class_name BiomeProfiles
+extends RefCounted
+
+## Profils de biomes Pure-ASCII TrueColor pour les 6 régions interconnectées d'OLBI.
+## Chaque profil définit sky_mode, palette complète, météo/particules et rendu de ciel/plafond réutilisable.
+
+const BIOME_ORDER: PackedStringArray = [
+	"forest",
+	"hamlet",
+	"mirror_lake",
+	"crystal_caves",
+	"dead_woods",
+	"col_station"
+]
+
+static var _cache: Dictionary = {}
+
+
+static func get_profile(biome_id: String) -> Dictionary:
+	_ensure_profiles()
+	if _cache.has(biome_id):
+		return _cache[biome_id] as Dictionary
+	return _cache["forest"] as Dictionary
+
+
+static func get_biome_display_name(zone_id: String) -> String:
+	match zone_id:
+		"forest":
+			return "Forêt de Givre"
+		"fox_burrow":
+			return "Tanière du Renard"
+		"hamlet":
+			return "Le Hameau Endormi"
+		"rabbit_warren":
+			return "Terrier des Lapins"
+		"hamlet_house":
+			return "Chalet Silencieux"
+		"mirror_lake":
+			return "Lac Miroir & Marais Gelés"
+		"crystal_caves":
+			return "Grottes de Cristal"
+		"dead_woods":
+			return "Bois Mort & Vieux Clocher"
+		"col_station":
+			return "L'Ascension & La Gare du Col"
+		_:
+			return "Vallée d'Hiver"
+
+
+static func get_parent_biome(zone_id: String) -> String:
+	match zone_id:
+		"forest", "fox_burrow":
+			return "forest"
+		"hamlet", "rabbit_warren", "hamlet_house":
+			return "hamlet"
+		"mirror_lake", "beaver_lodge":
+			return "mirror_lake"
+		"crystal_caves":
+			return "crystal_caves"
+		"dead_woods", "bird_sanctuary":
+			return "dead_woods"
+		"col_station":
+			return "col_station"
+		_:
+			return "forest"
+
+
+static func _ensure_profiles() -> void:
+	if not _cache.is_empty():
+		return
+
+	# 1. FORÊT DE GIVRE (Hub central)
+	_cache["forest"] = {
+		"id": "forest",
+		"name": "Forêt de Givre",
+		"sky_mode": "night_aurora",
+		"palette": {
+			"bg": Color(0.020, 0.035, 0.086, 1.0),
+			"aurora_lo": Color(0.055, 0.149, 0.204, 1.0),
+			"aurora_hi": Color(0.071, 0.125, 0.212, 1.0),
+			"aurora_a": Color(0.204, 0.560, 0.530, 1.0),
+			"aurora_b": Color(0.275, 0.405, 0.635, 1.0),
+			"ridge_far": Color(0.210, 0.300, 0.460, 1.0),
+			"ridge_mid": Color(0.155, 0.235, 0.380, 1.0),
+			"ground_valley": Color(0.118, 0.176, 0.278, 1.0), # #1e2d47 nuit douce au loin
+			"ground_mid": Color(0.169, 0.247, 0.376, 1.0),    # #2b3f60 neige calme
+			"ground_crest": Color(0.231, 0.322, 0.471, 1.0),  # #3b5278 congères douces
+			"trail": Color(0.141, 0.204, 0.310, 1.0),         # #24344f sentier discret
+			"tree_dark": Color(0.055, 0.155, 0.145, 1.0),
+			"tree_mid": Color(0.105, 0.245, 0.215, 1.0),
+			"tree_snow": Color(0.490, 0.588, 0.729, 1.0),
+			"fog": Color(0.140, 0.205, 0.340, 1.0),
+			"ambient_tint": Color(0.75, 0.85, 1.0, 1.0)
+		},
+		"weather": {
+			"type": "snow_slow",
+			"count": 125,
+			"wind_base": 0.90,
+			"speed_scale": 0.65,
+			"c0": Color(0.45, 0.58, 0.78, 0.82),
+			"c1": Color(0.72, 0.84, 0.96, 0.90),
+			"c2": Color(0.94, 0.97, 1.00, 0.96)
+		}
+	}
+
+	# 2. LE HAMEAU ENDORMI (Est)
+	_cache["hamlet"] = {
+		"id": "hamlet",
+		"name": "Le Hameau Endormi",
+		"sky_mode": "night_aurora",
+		"palette": {
+			"bg": Color(0.020, 0.035, 0.086, 1.0),
+			"aurora_lo": Color(0.055, 0.149, 0.204, 1.0),
+			"aurora_hi": Color(0.071, 0.125, 0.212, 1.0),
+			"aurora_a": Color(0.204, 0.560, 0.530, 1.0),
+			"aurora_b": Color(0.275, 0.405, 0.635, 1.0),
+			"ridge_far": Color(0.220, 0.310, 0.470, 1.0),
+			"ridge_mid": Color(0.165, 0.245, 0.390, 1.0),
+			"ground_valley": Color(0.118, 0.176, 0.278, 1.0), # #1e2d47 nuit douce au loin
+			"ground_mid": Color(0.169, 0.247, 0.376, 1.0),    # #2b3f60 neige calme
+			"ground_crest": Color(0.231, 0.322, 0.471, 1.0),  # #3b5278 congères douces
+			"trail": Color(0.141, 0.204, 0.310, 1.0),         # #24344f sentier discret
+			"tree_dark": Color(0.055, 0.155, 0.145, 1.0),
+			"tree_mid": Color(0.105, 0.245, 0.215, 1.0),
+			"tree_snow": Color(0.490, 0.588, 0.729, 1.0),
+			"fog": Color(0.165, 0.225, 0.360, 1.0),
+			"ambient_tint": Color(0.82, 0.88, 1.0, 1.0)
+		},
+		"weather": {
+			"type": "snow_slow",
+			"count": 185,
+			"wind_base": 0.85,
+			"speed_scale": 1.0,
+			"c0": Color(0.45, 0.58, 0.78, 0.82),
+			"c1": Color(0.72, 0.84, 0.96, 0.90),
+			"c2": Color(0.94, 0.97, 1.00, 0.96)
+		}
+	}
+
+	# 3. LE LAC MIROIR & MARAIS GELÉS (Sud)
+	_cache["mirror_lake"] = {
+		"id": "mirror_lake",
+		"name": "Lac Miroir & Marais Gelés",
+		"sky_mode": "misty_lake",
+		"palette": {
+			"bg": Color(0.016, 0.032, 0.068, 1.0),
+			"aurora_lo": Color(0.050, 0.130, 0.190, 1.0),
+			"aurora_hi": Color(0.080, 0.140, 0.230, 1.0),
+			"aurora_a": Color(0.240, 0.580, 0.660, 1.0),
+			"aurora_b": Color(0.350, 0.520, 0.760, 1.0),
+			"ridge_far": Color(0.180, 0.290, 0.430, 1.0),
+			"ridge_mid": Color(0.140, 0.230, 0.350, 1.0),
+			"ground_valley": Color(0.300, 0.455, 0.610, 1.0), # glace bleu profond
+			"ground_mid": Color(0.550, 0.725, 0.865, 1.0),   # glace translucide
+			"ground_crest": Color(0.845, 0.940, 0.995, 1.0), # givre & reflets étoiles
+			"trail": Color(0.245, 0.365, 0.495, 1.0),        # roseaux & pontons
+			"tree_dark": Color(0.120, 0.220, 0.245, 1.0),
+			"tree_mid": Color(0.215, 0.320, 0.365, 1.0),
+			"tree_snow": Color(0.790, 0.890, 0.965, 1.0),
+			"fog": Color(0.340, 0.475, 0.630, 1.0),
+			"ambient_tint": Color(0.72, 0.90, 1.0, 1.0)
+		},
+		"weather": {
+			"type": "mist_snow",
+			"count": 150,
+			"wind_base": 0.45,
+			"speed_scale": 0.72,
+			"c0": Color(0.40, 0.58, 0.74, 0.68),
+			"c1": Color(0.64, 0.82, 0.94, 0.80),
+			"c2": Color(0.86, 0.95, 1.00, 0.90)
+		}
+	}
+
+	# 4. LES GROTTES DE CRISTAL (Sous-sol : zéro ciel, voûte rocheuse, bioluminescence cyan/émeraude)
+	_cache["crystal_caves"] = {
+		"id": "crystal_caves",
+		"name": "Grottes de Cristal",
+		"sky_mode": "cave_ceiling",
+		"palette": {
+			"bg": Color(0.012, 0.022, 0.036, 1.0),
+			"aurora_lo": Color(0.040, 0.120, 0.145, 1.0),
+			"aurora_hi": Color(0.030, 0.085, 0.115, 1.0),
+			"aurora_a": Color(0.120, 0.840, 0.760, 1.0), # cristaux cyan-émeraude
+			"aurora_b": Color(0.180, 0.660, 0.920, 1.0), # reflets minéraux
+			"ridge_far": Color(0.160, 0.195, 0.250, 1.0), # stalactites fond
+			"ridge_mid": Color(0.220, 0.265, 0.335, 1.0), # voûte rocheuse
+			"ground_valley": Color(0.155, 0.195, 0.255, 1.0), # pierre humide sombre
+			"ground_mid": Color(0.255, 0.320, 0.405, 1.0),    # roche polie
+			"ground_crest": Color(0.360, 0.640, 0.690, 1.0),  # reflets cristallins
+			"trail": Color(0.330, 0.285, 0.260, 1.0),         # vieux rails & traverses
+			"tree_dark": Color(0.140, 0.220, 0.260, 1.0),     # piliers rocheux
+			"tree_mid": Color(0.150, 0.720, 0.680, 1.0),      # veines bioluminescentes
+			"tree_snow": Color(0.480, 0.950, 0.920, 1.0),     # pointes de cristaux
+			"fog": Color(0.070, 0.160, 0.195, 1.0),
+			"ambient_tint": Color(0.55, 0.92, 0.88, 1.0)
+		},
+		"weather": {
+			"type": "cave_spores",
+			"count": 115,
+			"wind_base": 0.18,
+			"speed_scale": 0.42,
+			"c0": Color(0.16, 0.62, 0.66, 0.72),
+			"c1": Color(0.24, 0.88, 0.78, 0.86),
+			"c2": Color(0.62, 1.00, 0.95, 0.96)
+		}
+	}
+
+	# 5. LE BOIS MORT & VIEUX CLOCHER (Nord-Ouest)
+	_cache["dead_woods"] = {
+		"id": "dead_woods",
+		"name": "Bois Mort & Vieux Clocher",
+		"sky_mode": "dead_woods",
+		"palette": {
+			"bg": Color(0.024, 0.028, 0.048, 1.0),
+			"aurora_lo": Color(0.095, 0.105, 0.150, 1.0),
+			"aurora_hi": Color(0.130, 0.140, 0.195, 1.0),
+			"aurora_a": Color(0.420, 0.470, 0.565, 1.0), # nuages glacés
+			"aurora_b": Color(0.340, 0.380, 0.485, 1.0),
+			"ridge_far": Color(0.240, 0.265, 0.335, 1.0),
+			"ridge_mid": Color(0.180, 0.200, 0.265, 1.0),
+			"ground_valley": Color(0.365, 0.395, 0.485, 1.0),
+			"ground_mid": Color(0.585, 0.620, 0.710, 1.0),
+			"ground_crest": Color(0.840, 0.865, 0.920, 1.0),
+			"trail": Color(0.310, 0.280, 0.275, 1.0),
+			"tree_dark": Color(0.410, 0.415, 0.455, 1.0), # écorce bouleaux nus
+			"tree_mid": Color(0.680, 0.690, 0.735, 1.0),
+			"tree_snow": Color(0.870, 0.895, 0.945, 1.0),
+			"fog": Color(0.280, 0.310, 0.395, 1.0),
+			"ambient_tint": Color(0.80, 0.82, 0.90, 1.0)
+		},
+		"weather": {
+			"type": "wind_ash",
+			"count": 210,
+			"wind_base": 2.45,
+			"speed_scale": 1.35,
+			"c0": Color(0.48, 0.52, 0.62, 0.74),
+			"c1": Color(0.70, 0.74, 0.84, 0.85),
+			"c2": Color(0.88, 0.90, 0.96, 0.92)
+		}
+	}
+
+	# 6. L'ASCENSION & LA GARE DU COL (Sommet — Finale)
+	_cache["col_station"] = {
+		"id": "col_station",
+		"name": "L'Ascension & La Gare du Col",
+		"sky_mode": "blizzard",
+		"palette": {
+			"bg": Color(0.022, 0.032, 0.064, 1.0),
+			"aurora_lo": Color(0.090, 0.145, 0.245, 1.0),
+			"aurora_hi": Color(0.145, 0.195, 0.315, 1.0),
+			"aurora_a": Color(0.550, 0.720, 0.940, 1.0),
+			"aurora_b": Color(0.720, 0.820, 0.980, 1.0),
+			"ridge_far": Color(0.320, 0.415, 0.585, 1.0),
+			"ridge_mid": Color(0.235, 0.325, 0.485, 1.0),
+			"ground_valley": Color(0.485, 0.585, 0.745, 1.0),
+			"ground_mid": Color(0.755, 0.835, 0.945, 1.0),
+			"ground_crest": Color(0.985, 0.992, 1.000, 1.0),
+			"trail": Color(0.335, 0.390, 0.505, 1.0), # quais & rails enneigés
+			"tree_dark": Color(0.130, 0.220, 0.285, 1.0),
+			"tree_mid": Color(0.230, 0.340, 0.425, 1.0),
+			"tree_snow": Color(0.910, 0.955, 1.000, 1.0),
+			"fog": Color(0.450, 0.560, 0.730, 1.0),
+			"ambient_tint": Color(0.88, 0.94, 1.0, 1.0)
+		},
+		"weather": {
+			"type": "blizzard",
+			"count": 280,
+			"wind_base": 4.20,
+			"speed_scale": 1.85,
+			"c0": Color(0.58, 0.68, 0.86, 0.82),
+			"c1": Color(0.82, 0.89, 0.98, 0.92),
+			"c2": Color(0.98, 0.99, 1.00, 0.98)
+		}
+	}
+
+
+static func render_sky_backdrop(
+	canvas: AsciiGridCanvas,
+	profile: Dictionary,
+	origin_cx: int,
+	origin_cy: int,
+	world_tl: Vector2,
+	horizon_world_y: float,
+	sim_time: float,
+	stars: Array[Dictionary]
+) -> void:
+	var ch_h: float = canvas.cell_h
+	var c_count: int = canvas.cols
+	var r_count: int = canvas.rows
+	var horizon_row: int = int(floor(horizon_world_y / ch_h)) - origin_cy
+	var sky_rows: int = mini(r_count, horizon_row)
+	if sky_rows <= 0:
+		return
+
+	var sky_mode: String = str(profile.get("sky_mode", "night_aurora"))
+	var pal: Dictionary = profile["palette"] as Dictionary
+	var par_x: float = world_tl.x * 0.018
+
+	if sky_mode == "cave_ceiling":
+		# Voûte rocheuse + stalactites + cristaux bioluminescents (zéro ciel ni lune)
+		var rock_lo: Color = pal["ridge_far"] as Color
+		var rock_hi: Color = pal["ridge_mid"] as Color
+		var crys_a: Color = pal["aurora_a"] as Color
+		var crys_b: Color = pal["aurora_b"] as Color
+		for x: int in range(c_count):
+			var wx: int = origin_cx + x
+			var stal_len: int = 2 + int(absf(sin(float(wx) * 0.17) * 3.2 + cos(float(wx) * 0.43) * 2.1))
+			for y: int in range(mini(sky_rows, stal_len + 2)):
+				var h: int = ((wx * 73856093) ^ (y * 19349663)) & 31
+				var code: int = 35 if y < stal_len - 1 else (86 if y == stal_len - 1 else 118) # # V v
+				var col: Color = rock_lo.lerp(rock_hi, float(h) / 31.0)
+				if y == stal_len - 1 and h < 5:
+					var pulse: float = 0.55 + 0.45 * sin(sim_time * 2.2 + float(wx) * 0.3)
+					col = crys_a.lerp(crys_b, pulse) * 1.15
+					code = 42 # * cristal lumineux
+				var di: int = y * c_count + x
+				canvas.chars[di] = code
+				canvas.fg[di] = col
+		return
+
+	# Étoiles fines et calmes (tous modes extérieurs sauf blizzard très dense)
+	var star_stride: int = 3 if sky_mode == "blizzard" else (2 if sky_mode == "dead_woods" else 1)
+	for i: int in range(0, stars.size(), star_stride):
+		var st: Dictionary = stars[i]
+		var sx: int = int(posmod((st["x"] as float) * float(c_count) - par_x * 0.25, float(c_count)))
+		var sy: int = int((st["y"] as float) * float(maxi(1, sky_rows - 3)))
+		if sy < 0 or sy >= sky_rows:
+			continue
+		var tw: float = 0.40 + 0.60 * sin(sim_time * (st["speed"] as float) * 0.7 + (st["phase"] as float))
+		var col: Color = Color(0.18, 0.25, 0.38, 1.0).lerp(Color(0.68, 0.78, 0.94, 1.0), tw)
+		var di: int = sy * c_count + sx
+		canvas.chars[di] = st["code"] as int
+		canvas.fg[di] = col
+
+	# Bandes atmosphériques (aurore boréale douce, nuages sombres de bois mort, rafales blizzard, brume lac)
+	var aurora_center: float = float(sky_rows) * 0.46
+	var aurora_lo: Color = pal["aurora_lo"] as Color
+	var aurora_hi: Color = pal["aurora_hi"] as Color
+	var aurora_a: Color = pal["aurora_a"] as Color
+	var aurora_b: Color = pal["aurora_b"] as Color
+	var ridge_far_col: Color = pal["ridge_far"] as Color
+	var ridge_mid_col: Color = pal["ridge_mid"] as Color
+	var speed_mult: float = 2.0 if sky_mode == "blizzard" else (1.4 if sky_mode == "dead_woods" else 0.85)
+
+	for x: int in range(c_count):
+		var wx_p: float = float(x) + par_x
+		var ridge_scale: float = 0.45 if sky_mode == "misty_lake" else 1.0
+		var ridge_far_y: int = horizon_row - 2 - int(round((2.6 + sin(wx_p * 0.040) * 2.0 + cos(wx_p * 0.095 + 0.7) * 1.1) * ridge_scale))
+		var ridge_mid_y: int = horizon_row - 1 - int(round((1.1 + sin(wx_p * 0.062 + 2.0) * 0.9) * ridge_scale))
+
+		var wave: float = sin(wx_p * 0.036 + sim_time * 0.07 * speed_mult) * 2.4 + cos(wx_p * 0.070 - sim_time * 0.04 * speed_mult) * 1.4
+		var band_y: float = aurora_center + wave
+		var y_lo: int = maxi(1, int(floor(band_y - 3.6)))
+		var y_hi: int = mini(sky_rows, int(ceil(band_y + 3.6)))
+		for y: int in range(y_lo, y_hi):
+			if y >= ridge_far_y - 2:
+				continue
+			if ((x + origin_cx + y * 3) % 5) != 0:
+				continue
+			var dy_a: float = float(y) - band_y
+			var band: float = exp(-(dy_a * dy_a) / 8.0)
+			if band > 0.26:
+				var shimmer: float = 0.50 + 0.40 * sin(wx_p * 0.09 + sim_time * 0.20 * speed_mult)
+				var code: int
+				if sky_mode == "blizzard":
+					code = 47 if band > 0.52 else 45
+				elif sky_mode == "dead_woods":
+					code = 45 if band > 0.54 else 46
+				else:
+					code = 126 if band > 0.62 else (46 if band > 0.38 else 39)
+				var col: Color = aurora_hi.lerp(aurora_b, band * shimmer * 0.85) if dy_a < -1.0 else aurora_lo.lerp(aurora_a, band * shimmer * 0.85)
+				var di: int = y * c_count + x
+				canvas.chars[di] = code
+				canvas.fg[di] = col
+
+		if ridge_far_y >= 0 and ridge_far_y < sky_rows:
+			var df: int = ridge_far_y * c_count + x
+			canvas.chars[df] = 95 if ((x + origin_cx) & 1) == 0 else 45
+			canvas.fg[df] = ridge_far_col
+		if ridge_mid_y >= 0 and ridge_mid_y < sky_rows and ((x + origin_cx) % 4) == 0:
+			var dm: int = ridge_mid_y * c_count + x
+			canvas.chars[dm] = 46
+			canvas.fg[dm] = ridge_mid_col
+
+	# Lune hivernale douce tracée en dernier dans le haut du ciel (intérieur nettoyé, zéro caractère parasite)
+	if (sky_mode == "night_aurora" or sky_mode == "misty_lake") and sky_rows >= 8:
+		var moon_x: int = clampi(int(round(float(c_count) * 0.76 - par_x * 0.12)), 8, c_count - 12)
+		var moon_y: int = clampi(int(round(float(sky_rows) * 0.18)), 2, sky_rows - 5)
+		var moon_col: Color = Color(0.88, 0.93, 1.0, 1.0)
+		var moon_halo: Color = Color(0.32, 0.42, 0.62, 1.0)
+		var moon_art: PackedStringArray = PackedStringArray([
+			"  .-.  ",
+			" (   ) ",
+			"  `-'  "
+		])
+		for my: int in range(moon_art.size()):
+			var line: String = moon_art[my]
+			for mx: int in range(line.length()):
+				var ch: String = line.substr(mx, 1)
+				var px: int = moon_x - 3 + mx
+				var py: int = moon_y - 1 + my
+				if ch == " ":
+					if my == 1 and mx >= 2 and mx <= 4:
+						canvas.clear_cell(px, py)
+					continue
+				canvas.put_str_char(px, py, ch, moon_col)
+		canvas.put_str_char(moon_x - 4, moon_y, ".", moon_halo)
+		canvas.put_str_char(moon_x + 4, moon_y, ".", moon_halo)
