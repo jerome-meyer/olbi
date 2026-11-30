@@ -141,10 +141,22 @@ func _test_dialogue_and_clue_integrity() -> void:
 		return
 	var dlg: Dictionary = parsed as Dictionary
 
-	# Clés v1.1 (chalet ouest condamné & Easter egg premier caillou)
+	# Clés v1.1 (chalet ouest condamné, Easter egg premier caillou, Renard Guide, aiguillage & wagon)
 	_assert(dlg.has("hamlet_boarded_house"), "Clé hamlet_boarded_house manquante dans dialogues.json")
 	_assert(dlg.has("first_pebble_gag"), "Clé first_pebble_gag manquante dans dialogues.json")
 	_assert(not dlg.has("hamlet_closed_door"), "Ancienne clé hamlet_closed_door doit être remplacée par hamlet_boarded_house")
+	for v11_key: String in [
+		"fox_guide_observe",
+		"viaduct_switch_frozen",
+		"viaduct_switch_thawed",
+		"viaduct_car_locked",
+		"viaduct_signal_locked",
+		"train_luggage",
+		"train_tickets",
+		"train_conductor_log",
+		"train_window_memory"
+	]:
+		_assert(dlg.has(v11_key), "Clé v1.1 manquante dans dialogues.json : %s" % v11_key)
 
 	# Aucune clé morte héritée des anciens placeholders
 	for dead_key: String in ["lake_caves_arch", "cave_north_stairs", "dead_woods_bridge_open"]:
@@ -164,8 +176,8 @@ func _test_dialogue_and_clue_integrity() -> void:
 					_assert(not lines.is_empty(), "Texte vide pour %s.%s" % [key_str, variant_key])
 					_assert(lines.size() <= 3, "Note > 3 lignes pour %s.%s (%d lignes)" % [key_str, variant_key, lines.size()])
 
-	# Chaque clé CLUE_TITLES (23 indices) existe dans dialogues.json et renvoie des lignes pour homme & femme
-	_assert(GameState.CLUE_TITLES.size() == 23, "CLUE_TITLES doit contenir 23 indices (trouvé %d)" % GameState.CLUE_TITLES.size())
+	# Chaque clé CLUE_TITLES (26 indices) existe dans dialogues.json et renvoie des lignes pour homme & femme
+	_assert(GameState.CLUE_TITLES.size() == 26, "CLUE_TITLES doit contenir 26 indices (trouvé %d)" % GameState.CLUE_TITLES.size())
 	for clue_id: Variant in GameState.CLUE_TITLES.keys():
 		var cid: String = str(clue_id)
 		_assert(dlg.has(cid), "Clé d'indice manquante dans dialogues.json : %s" % cid)
@@ -174,26 +186,30 @@ func _test_dialogue_and_clue_integrity() -> void:
 		GameState.set_player_gender("femme")
 		_assert(GameState.get_dialogue_lines(cid).size() > 0, "Lignes vides (femme) pour %s" % cid)
 
-	# Vérification explicite des accords homme/femme sur station_last_note & revelation_lines
+	# Vérification explicite des accords homme/femme sur train_window_memory, station_last_note & revelation_lines
 	GameState.set_player_gender("homme")
+	var win_h: String = "\n".join(GameState.get_dialogue_lines("train_window_memory"))
 	var last_h: String = "\n".join(GameState.get_dialogue_lines("station_last_note"))
 	var rev_h: String = "\n".join(GameState.get_dialogue_lines("revelation_lines"))
 	GameState.set_player_gender("femme")
+	var win_f: String = "\n".join(GameState.get_dialogue_lines("train_window_memory"))
 	var last_f: String = "\n".join(GameState.get_dialogue_lines("station_last_note"))
 	var rev_f: String = "\n".join(GameState.get_dialogue_lines("revelation_lines"))
 
+	_assert("saisi par le silence" in win_h, "Accord homme manquant dans train_window_memory")
+	_assert("saisie par le silence" in win_f, "Accord femme manquant dans train_window_memory")
 	_assert("J'étais seul sur ce quai" in last_h, "Accord homme manquant dans station_last_note")
 	_assert("J'étais seule sur ce quai" in last_f, "Accord femme manquant dans station_last_note")
 	_assert("es monté ici à 23h42" in rev_h, "Accord homme manquant dans revelation_lines")
 	_assert("es montée ici à 23h42" in rev_f, "Accord femme manquant dans revelation_lines")
-	print("  -> %d clés JSON valides, 23/23 indices cohérents, accords homme/femme vérifiés." % dlg.size())
+	print("  -> %d clés JSON valides, 26/26 indices cohérents, accords homme/femme vérifiés." % dlg.size())
 
 
 # =============================================================================
-# 2. INSTANCIATION DE TOUTES LES SCÈNES (17 SCÈNES, 0 ERREUR)
+# 2. INSTANCIATION DE TOUTES LES SCÈNES (19 SCÈNES, 0 ERREUR)
 # =============================================================================
 func _test_all_scenes_instantiation() -> void:
-	_section("2. Instanciation complète des 17 scènes")
+	_section("2. Instanciation complète des 19 scènes")
 	var all_scenes: Array[String] = [
 		"res://scenes/MainMenu.tscn",
 		"res://scenes/IntroCutscene.tscn",
@@ -209,6 +225,8 @@ func _test_all_scenes_instantiation() -> void:
 		"res://scenes/ErmineHollow.tscn",
 		"res://scenes/DeadWoods.tscn",
 		"res://scenes/BellTowerSanctuary.tscn",
+		"res://scenes/ViaductApproach.tscn",
+		"res://scenes/TrainCarInterior.tscn",
 		"res://scenes/SummitStation.tscn",
 		"res://scenes/StationWaitingRoom.tscn",
 		"res://scenes/EndingCredits.tscn"
@@ -231,7 +249,7 @@ func _test_all_scenes_instantiation() -> void:
 # 3. VALIDATION DES COORDONNÉES DE TOUTES LES TRANSITIONS ALLER-RETOUR
 # =============================================================================
 func _test_all_portal_and_spawn_bounds() -> void:
-	_section("3. Audit des coordonnées de spawn aller-retour (6 biomes + 8 intérieurs)")
+	_section("3. Audit des coordonnées de spawn aller-retour (6 biomes + Viaduc + 9 intérieurs)")
 
 	var bounds: Dictionary = {
 		"forest": [Vector2(-920.0, 8.0), Vector2(920.0, 390.0)],
@@ -239,6 +257,8 @@ func _test_all_portal_and_spawn_bounds() -> void:
 		"mirror_lake": [Vector2(-2100.0, 92.0), Vector2(2100.0, 440.0)],
 		"crystal_caves": [Vector2(-2040.0, 114.0), Vector2(2040.0, 420.0)],
 		"dead_woods": [Vector2(-2040.0, 108.0), Vector2(2040.0, 430.0)],
+		"viaduct_approach": [Vector2(-2120.0, 114.0), Vector2(2060.0, 430.0)],
+		"train_car_interior": [Vector2(-325.0, -90.0), Vector2(325.0, 90.0)],
 		"summit_station": [Vector2(-2360.0, 114.0), Vector2(2260.0, 430.0)],
 		"interior": [Vector2(-220.0, -110.0), Vector2(220.0, 175.0)]
 	}
@@ -267,8 +287,12 @@ func _test_all_portal_and_spawn_bounds() -> void:
 		{"label": "DeadWoods Ouest -> CrystalCaves", "zone": "crystal_caves", "pos": Vector2(1878.0, 248.0)},
 		{"label": "DeadWoods -> BellTowerSanctuary", "zone": "interior", "pos": Vector2(0.0, 122.0)},
 		{"label": "BellTowerSanctuary -> DeadWoods", "zone": "dead_woods", "pos": Vector2(520.0, 218.0)},
-		{"label": "DeadWoods Pont -> SummitStation", "zone": "summit_station", "pos": Vector2(-2160.0, 260.0)},
-		{"label": "SummitStation Ouest -> DeadWoods", "zone": "dead_woods", "pos": Vector2(1840.0, 250.0)},
+		{"label": "DeadWoods Pont -> ViaductApproach", "zone": "viaduct_approach", "pos": Vector2(-1940.0, 255.0)},
+		{"label": "ViaductApproach Ouest -> DeadWoods", "zone": "dead_woods", "pos": Vector2(1840.0, 250.0)},
+		{"label": "ViaductApproach -> TrainCarInterior", "zone": "train_car_interior", "pos": Vector2(-240.0, 12.0)},
+		{"label": "TrainCarInterior -> ViaductApproach", "zone": "viaduct_approach", "pos": Vector2(1240.0, 274.0)},
+		{"label": "ViaductApproach Est -> SummitStation", "zone": "summit_station", "pos": Vector2(-2160.0, 260.0)},
+		{"label": "SummitStation Ouest -> ViaductApproach", "zone": "viaduct_approach", "pos": Vector2(1820.0, 255.0)},
 		{"label": "SummitStation -> StationWaitingRoom", "zone": "interior", "pos": Vector2(0.0, 122.0)},
 		{"label": "StationWaitingRoom -> SummitStation", "zone": "summit_station", "pos": Vector2(-80.0, 222.0)},
 		{"label": "SummitStation PEDESTAL_SAVE_POS", "zone": "summit_station", "pos": Vector2(1660.0, 268.0)}
@@ -478,16 +502,131 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 	_assert(bool(woods_reload.get("_bridge_open")), "Le Pont Suspendu doit rester ouvert après rechargement")
 	await _free_scene(woods_reload)
 
-	# --- BIOME 6 : Gare du Col & Salle d'attente (23/23 indices) ---
+	# --- TRANSITION 5b : Approche du Viaduc & Voie de Triage (Renard Guide, Aiguillage Gelé & Wagon) ---
+	GameState.queue_spawn_position(Vector2(-1940.0, 255.0))
+	var viaduct: Node = await _spawn_scene("res://scenes/ViaductApproach.tscn")
+	_assert(GameState.current_zone == "viaduct_approach", "Zone active attendue : viaduct_approach")
+	var v_player: Player = viaduct.get_node("Player") as Player
+	var v_dlg: DialogueBox = viaduct.get_node_or_null("DialogueBox") as DialogueBox
+	_assert(str(viaduct.call("get_fox_state")) == "waiting", "Le Renard Guide doit attendre le joueur au premier repère")
+	_assert(int(viaduct.call("get_fox_waypoint_index")) == 0, "Le Renard Guide doit démarrer au repère 0")
+
+	# Si le joueur s'arrête trop loin, le renard attend et se retourne vers lui (gauche)
+	v_player.teleport_to(Vector2(-2020.0, 255.0))
+	viaduct.call("step_fox_guide", 0.1)
+	_assert(str(viaduct.call("get_fox_state")) == "waiting" and not bool(viaduct.get("_fox_facing_right")), "Le Renard Guide doit se retourner vers le joueur quand celui-ci reste loin")
+
+	# Simule le joueur qui suit le Renard Guide de repère en repère jusqu'à l'aiguillage
+	var waypoints: Array[Vector2] = [
+		Vector2(-1680.0, 252.0),
+		Vector2(-1120.0, 240.0),
+		Vector2(-480.0, 266.0),
+		Vector2(180.0, 248.0),
+		Vector2(665.0, 246.0)
+	]
+	for wp_i: int in range(waypoints.size()):
+		v_player.teleport_to(waypoints[wp_i] + Vector2(-80.0, 0.0))
+		for _step: int in range(45):
+			viaduct.call("step_fox_guide", 0.08)
+	_assert(int(viaduct.call("get_fox_footprints_count")) > 0, "Le Renard Guide doit laisser des empreintes dorées/ambre dans la neige")
+	_assert(str(viaduct.call("get_fox_state")) == "arrived", "Le Renard Guide doit s'asseoir à l'arrivée près de l'aiguillage")
+	_assert(GameState.has_flag("fox_guide_completed"), "Flag fox_guide_completed doit être activé à la fin du guidage")
+
+	# Observation du renard assis
+	var fox_obs: Interactable = viaduct.get_node_or_null("FoxGuideObserveInteractable") as Interactable
+	_assert(fox_obs != null and fox_obs.monitoring, "FoxGuideObserveInteractable doit être actif une fois le renard assis")
+	if fox_obs != null and v_dlg != null:
+		fox_obs.interact(v_player)
+		_assert(GameState.is_dialogue_open and "renard roux" in str(v_dlg.get("_full_text")), "Dialogue fox_guide_observe attendu")
+		v_dlg.close_dialogue()
+
+	# Aiguillage ferroviaire gelé -> portière du wagon & signal vers le Col verrouillés avant dégel
+	var rail_switch: ThermalTarget = viaduct.get_node_or_null("FrozenRailSwitch") as ThermalTarget
+	var switch_exam: Interactable = viaduct.get_node_or_null("SwitchExamineInteractable") as Interactable
+	var car_portal: LockablePassage = viaduct.get_node_or_null("TrainCarPortal") as LockablePassage
+	var east_portal: LockablePassage = viaduct.get_node_or_null("EastSummitPortal") as LockablePassage
+	_assert(rail_switch != null and switch_exam != null and car_portal != null and east_portal != null, "Aiguillage, portière du wagon et passage Est doivent exister dans ViaductApproach")
+	if rail_switch != null and switch_exam != null and car_portal != null and east_portal != null:
+		_assert(not car_portal.is_unlocked(), "La portière du wagon doit être gelée avant dégel de l'aiguillage")
+		_assert(not east_portal.is_unlocked(), "Le signal vers le Col doit être bloqué avant dégel de l'aiguillage")
+		switch_exam.interact(v_player)
+		_assert(GameState.is_dialogue_open and "gangue de givre" in str(v_dlg.get("_full_text")), "Dialogue viaduct_switch_frozen attendu avant dégel")
+		v_dlg.close_dialogue()
+
+		for _step: int in range(35):
+			rail_switch.update_thermal(0.1, rail_switch.global_position)
+		_assert(rail_switch.is_melted and GameState.has_flag("viaduct_switch_thawed"), "La chaleur de la lanterne doit dégeler l'aiguillage ferroviaire")
+		_assert(car_portal.is_unlocked(), "La portière du wagon doit s'ouvrir après dégel de l'aiguillage")
+		_assert(east_portal.is_unlocked(), "Le passage vers la Gare du Col doit s'ouvrir après dégel de l'aiguillage")
+
+		switch_exam.interact(v_player)
+		_assert(GameState.is_dialogue_open and "basculé" in str(v_dlg.get("_full_text")), "Dialogue viaduct_switch_thawed attendu après dégel")
+		v_dlg.close_dialogue()
+	await _free_scene(viaduct)
+
+	_verify_save_reload("Transition 5b (Viaduc)", "viaduct_approach", [], ["fox_guide_completed", "viaduct_switch_thawed"])
+
+	# Intérieur du Wagon de Voyageurs (TrainCarInterior.tscn : vide à 23h42, 3 indices + fenêtre + Écho + sortie)
+	GameState.queue_spawn_position(Vector2(-240.0, 12.0))
+	var train_car: Node = await _spawn_scene("res://scenes/TrainCarInterior.tscn")
+	_assert(GameState.current_zone == "train_car_interior", "Zone active attendue : train_car_interior")
+	var tc_player: Player = train_car.get_node("Player") as Player
+	var tc_dlg: DialogueBox = train_car.get_node_or_null("DialogueBox") as DialogueBox
+	var lug_i: Interactable = train_car.get_node_or_null("LuggageInteractable") as Interactable
+	var tkt_i: Interactable = train_car.get_node_or_null("TicketsInteractable") as Interactable
+	var log_i: Interactable = train_car.get_node_or_null("ConductorLogInteractable") as Interactable
+	var win_i: Interactable = train_car.get_node_or_null("WindowMemoryInteractable") as Interactable
+	var tc_exit: Portal = train_car.get_node_or_null("ExitToViaductPortal") as Portal
+	var tc_echo: EchoSilhouette = train_car.get_node_or_null("TrainCarEcho") as EchoSilhouette
+	_assert(lug_i != null and tkt_i != null and log_i != null and win_i != null and tc_exit != null and tc_echo != null, "Tous les interactables, l'Écho et la sortie doivent exister dans TrainCarInterior")
+	if lug_i != null and tkt_i != null and log_i != null and win_i != null and tc_dlg != null:
+		lug_i.interact(tc_player)
+		_assert(GameState.has_clue("train_luggage") and "Moreau" in str(tc_dlg.get("_full_text")), "Indice train_luggage attendu")
+		tc_dlg.close_dialogue()
+
+		tkt_i.interact(tc_player)
+		_assert(GameState.has_clue("train_tickets") and "06h15" in str(tc_dlg.get("_full_text")), "Indice train_tickets (06h15) attendu")
+		tc_dlg.close_dialogue()
+
+		log_i.interact(tc_player)
+		_assert(GameState.has_clue("train_conductor_log") and "soirée de Noël" in str(tc_dlg.get("_full_text")) and "06h15" in str(tc_dlg.get("_full_text")), "Indice train_conductor_log (repas de Noël + 06h15) attendu")
+		tc_dlg.close_dialogue()
+
+		win_i.interact(tc_player)
+		_assert(GameState.is_dialogue_open and "saisie par le silence" in str(tc_dlg.get("_full_text")), "Accord femme attendu sur train_window_memory")
+		tc_dlg.close_dialogue()
+	if tc_echo != null:
+		tc_echo.update_echo(0.1, tc_echo.global_position + Vector2(-180.0, 0.0))
+		tc_echo.update_echo(0.1, tc_echo.global_position)
+		for _step: int in range(15):
+			tc_echo.update_echo(0.1, tc_echo.global_position)
+		_assert(GameState.has_flag("seen_train_car_echo"), "L'Écho du wagon doit activer seen_train_car_echo")
+	if tc_exit != null:
+		_assert(tc_exit.target_scene == "res://scenes/ViaductApproach.tscn" and tc_exit.target_zone == "viaduct_approach", "La sortie du wagon doit ramener dans ViaductApproach")
+	await _free_scene(train_car)
+
+	_verify_save_reload("Wagon de Voyageurs", "train_car_interior", ["train_luggage", "train_tickets", "train_conductor_log"], ["viaduct_switch_thawed", "seen_train_car_echo"])
+
+	# Rétro-compatibilité sauvegarde v1.0 : si summit_station déjà visité sans viaduct_switch_thawed, retour Est vers Col non bloqué
+	GameState.set_flag("viaduct_switch_thawed", false)
+	GameState.mark_zone_visited("summit_station")
+	GameState.queue_spawn_position(Vector2(1820.0, 255.0))
+	var viaduct_legacy: Node = await _spawn_scene("res://scenes/ViaductApproach.tscn")
+	var east_legacy: LockablePassage = viaduct_legacy.get_node_or_null("EastSummitPortal") as LockablePassage
+	_assert(east_legacy != null and east_legacy.is_unlocked(), "Ancienne sauvegarde revenant du Col ne doit jamais être bloquée sur EastSummitPortal")
+	await _free_scene(viaduct_legacy)
+	GameState.set_flag("viaduct_switch_thawed", true)
+
+	# --- BIOME 6 : Gare du Col & Salle d'attente (26/26 indices) ---
 	GameState.queue_spawn_position(Vector2(-2160.0, 260.0))
 	var summit: Node = await _spawn_scene("res://scenes/SummitStation.tscn")
 	for cid: String in ["summit_sign", "station_board", "station_last_note"]:
 		GameState.register_clue(cid)
-	_assert(GameState.clues_found.size() == 23, "Tous les 23 indices doivent être collectés (trouvé %d)" % GameState.clues_found.size())
+	_assert(GameState.clues_found.size() == 26, "Tous les 26 indices doivent être collectés (trouvé %d)" % GameState.clues_found.size())
 	await _free_scene(summit)
-	_verify_save_reload("Biome 6", "summit_station", ["summit_sign", "station_board", "station_last_note"], ["dead_woods_chimes_solved"])
+	_verify_save_reload("Biome 6", "summit_station", ["summit_sign", "station_board", "station_last_note"], ["dead_woods_chimes_solved", "viaduct_switch_thawed"])
 
-	print("  -> 4 énigmes résolues, 6 sauvegardes/rechargements vérifiés, 23/23 indices persistants, 0 softlock.")
+	print("  -> 4 énigmes + Renard Guide + aiguillage/wagon résolus, sauvegardes/rechargements vérifiés, 26/26 indices persistants, 0 softlock.")
 
 
 func _verify_save_reload(label: String, expected_zone: String, expected_clues: Array[String], expected_flags: Array[String]) -> void:
@@ -614,7 +753,7 @@ func _test_revelation_and_both_endings() -> void:
 	var el_a: Label = credits_a.get_node("CenterContainer/VBoxContainer/EndingLabel") as Label
 	var sl_a: Label = credits_a.get_node("CenterContainer/VBoxContainer/StatsLabel") as Label
 	_assert("FIN I : L'AUBE DU 24 DÉCEMBRE" in el_a.text, "Titre Fin A incorrect : %s" % el_a.text)
-	_assert("23 / 23" in sl_a.text and "6 / 6" in sl_a.text and "Fins : 1 / 2" in sl_a.text, "Stats Fin A incorrectes : %s" % sl_a.text)
+	_assert("26 / 26" in sl_a.text and "6 / 6" in sl_a.text and "Fins : 1 / 2" in sl_a.text, "Stats Fin A incorrectes : %s" % sl_a.text)
 	await _free_scene(credits_a)
 
 	# 3. Simulation [ CONTINUER ] -> recharge exactement devant le socle avec Fin A conservée
@@ -768,10 +907,10 @@ func _test_gamepad_support_and_input_helper() -> void:
 
 
 # =============================================================================
-# 8. AUDIO : PISTE MUSICALE INTACTE, BUS MASTER/MUSIC/SFX, 28 WAV & ACOUSTIQUE
+# 8. AUDIO : PISTE MUSICALE INTACTE, BUS MASTER/MUSIC/SFX, 30 WAV & ACOUSTIQUE
 # =============================================================================
 func _test_audio_buses_music_and_sfx() -> void:
-	_section("8. Audio : piste musicale existante, bus Master/Music/SFX & 28 SFX WAV")
+	_section("8. Audio : piste musicale existante, bus Master/Music/SFX & 30 SFX WAV")
 
 	# 1. Intégrité stricte de la piste musicale de 15 minutes
 	_assert(FileAccess.file_exists("res://assets/audio/ambient.ogg"), "Piste musicale assets/audio/ambient.ogg introuvable")
@@ -810,6 +949,13 @@ func _test_audio_buses_music_and_sfx() -> void:
 	_assert(not AudioServer.is_bus_effect_enabled(sfx_idx, 0), "Réverb SFX doit être désactivée dans FoxBurrow")
 	_assert(AudioServer.is_bus_effect_enabled(music_idx, 0), "Filtre cocon Music doit être activé dans FoxBurrow")
 
+	GameState.set_current_zone("train_car_interior")
+	_assert(not AudioServer.is_bus_effect_enabled(sfx_idx, 0), "Réverb SFX doit être désactivée dans TrainCarInterior")
+	_assert(AudioServer.is_bus_effect_enabled(music_idx, 0), "Filtre cocon Music doit être activé dans TrainCarInterior")
+
+	GameState.set_current_zone("viaduct_approach")
+	_assert(not AudioServer.is_bus_effect_enabled(music_idx, 0), "Filtre cocon Music doit être désactivé sur le Viaduc")
+
 	# 5. Sliders Options Musique & Effets/SFX -> AudioServer en temps réel + persistance settings.cfg
 	GameState.apply_setting("music_volume", 0.0)
 	_assert(AudioServer.is_bus_mute(music_idx), "Bus Music doit être muet à music_volume = 0.0")
@@ -826,11 +972,15 @@ func _test_audio_buses_music_and_sfx() -> void:
 	# 6. Appels play_sfx, pas par surface et ducking sans erreur
 	AudioManager.play_sfx("sfx_brazier_ignite", 0.04, -4.0)
 	AudioManager.play_sfx("sfx_clock_tick", 0.0, -2.0)
+	AudioManager.play_sfx("sfx_fox_yap", 0.06, -4.5)
+	AudioManager.play_sfx("sfx_switch_clank", 0.03, -2.0)
 	AudioManager.play_footstep_for_zone("forest", 0.6)
+	AudioManager.play_footstep_for_zone("viaduct_approach", 0.7)
+	AudioManager.play_footstep_for_zone("train_car_interior", 0.5)
 	AudioManager.play_footstep_for_zone("mirror_lake", 1.0)
 	AudioManager.play_footstep_for_zone("crystal_caves", 0.8)
 	AudioManager.play_footstep_for_zone("hamlet_house", 0.5)
 	AudioManager.duck_music(-7.0, 0.1)
 	AudioManager.unduck_music(0.1)
 
-	print("  -> Piste musicale intacte sur bus Music, 28/28 SFX chargés, acoustique par zone et sliders validés.")
+	print("  -> Piste musicale intacte sur bus Music, %d/%d SFX chargés, acoustique par zone et sliders validés." % [AudioManager.get_loaded_sfx_count(), AudioManager.ALL_SFX_NAMES.size()])

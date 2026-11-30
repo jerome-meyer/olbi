@@ -26,6 +26,7 @@ const INTERIOR_ZONES: PackedStringArray = [
 	"ermine_hollow",
 	"bell_tower_sanctuary",
 	"bird_sanctuary",
+	"train_car_interior",
 	"station_waiting_room"
 ]
 
@@ -42,6 +43,8 @@ const ZONE_SCENE_PATHS: Dictionary = {
 	"ermine_hollow": "res://scenes/ErmineHollow.tscn",
 	"dead_woods": "res://scenes/DeadWoods.tscn",
 	"bell_tower_sanctuary": "res://scenes/BellTowerSanctuary.tscn",
+	"viaduct_approach": "res://scenes/ViaductApproach.tscn",
+	"train_car_interior": "res://scenes/TrainCarInterior.tscn",
 	"summit_station": "res://scenes/SummitStation.tscn",
 	"station_waiting_room": "res://scenes/StationWaitingRoom.tscn"
 }
@@ -67,6 +70,9 @@ const CLUE_TITLES: Dictionary = {
 	"sanctuary_nest_pages": "Pages arrachées d'un carnet (Sanctuaire des oiseaux)",
 	"sanctuary_bellkeeper_note": "Cahier du sonneur de cloches (Sanctuaire des oiseaux)",
 	"bridge_sign": "Panneau du Pont Suspendu (Vers la Gare du Col)",
+	"train_luggage": "Bagages étiquetés & cadeaux ficelés (Wagon de voyageurs)",
+	"train_tickets": "Billets réservés — 24 déc. 06h15 (Wagon de voyageurs)",
+	"train_conductor_log": "Feuille de service du chef de train (Wagon de voyageurs)",
 	"summit_sign": "Plaque d'altitude 1 840 m (Col de la Vallée)",
 	"station_board": "Panneau des départs 06h15 (Gare du Col)",
 	"station_last_note": "Dernière page du carnet (Salle d'attente du Col)"

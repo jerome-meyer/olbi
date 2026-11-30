@@ -72,6 +72,13 @@ const FOX_SLEEP_INHALE_MASK: PackedStringArray = [
 	" DrrrrrrrrrrrrrrD "
 ]
 
+static var _fox_hop_right: Array = []
+static var _fox_hop_left: Array = []
+static var _fox_wait_right: Array = []
+static var _fox_wait_left: Array = []
+static var _fox_sit_right: Array = []
+static var _fox_sit_left: Array = []
+
 # =============================================================================
 # 2. PERSONNAGES HUMAINS RÉALISTES DISTINCTS (HOMME & FEMME, 9 lignes x 13 cols)
 # Couleurs calibrées pour une lecture nette en HDR 2D sur fond bleu nuit #050916
@@ -1327,6 +1334,202 @@ static func get_finch_palette(amber_variant: bool = false) -> Dictionary:
 static func get_owl_frame(frame_idx: int) -> PackedStringArray:
 	var idx: int = posmod(frame_idx, OWL_FRAMES.size())
 	return PackedStringArray(OWL_FRAMES[idx] as Array)
+
+
+static func _ensure_fox_guide_frames() -> void:
+	if not _fox_hop_right.is_empty():
+		return
+
+	# Petit renard roux vif (6 lignes x 16 cols) : bonds légers dans la neige (4 frames)
+	var hop_raw: Array = [
+		[
+			[
+				"          /\\ /\\ ",
+				"         /..*.\\>",
+				"  .--..-':::::' ",
+				" (~~~):::::::: /",
+				"  `--' / /  \\ \\ ",
+				"      /_/    \\_\\"
+			],
+			[
+				"          DR DR ",
+				"         DRREWRD",
+				"  WWWWRRRRRRRRR ",
+				" WWWWWrrrrrrrRR ",
+				"  WWWW D D  D D ",
+				"      DDD    DDD"
+			]
+		],
+		[
+			[
+				"           /\\ /\\",
+				"   .--.   /..*.\\",
+				"  (~~~)`-':::::>",
+				"   `--':::::::/ ",
+				"      / /   \\_\\ ",
+				"     /_/        "
+			],
+			[
+				"           DR DR",
+				"   WWWW   DRREWR",
+				"  WWWWWRRRRRRRRD",
+				"   WWWWrrrrrrrR ",
+				"      D D   DDD ",
+				"     DDD        "
+			]
+		],
+		[
+			[
+				"          /\\ /\\ ",
+				" .--.    /..*.\\>",
+				"(~~~)`--':::::' ",
+				" `--':::::::::\\ ",
+				"     //     \\_\\ ",
+				"                "
+			],
+			[
+				"          DR DR ",
+				" WWWW    DRREWRD",
+				"WWWWWRRRRRRRRRR ",
+				" WWWWrrrrrrrrrR ",
+				"     DD     DDD ",
+				"                "
+			]
+		],
+		[
+			[
+				"          /\\ /\\ ",
+				"         /..*.\\>",
+				"  .--..-':::::' ",
+				" (~~~)::::::::| ",
+				"  `--'  ||   || ",
+				"        ||   || "
+			],
+			[
+				"          DR DR ",
+				"         DRREWRD",
+				"  WWWWRRRRRRRRR ",
+				" WWWWWrrrrrrrrR ",
+				"  WWWW  DD   DD ",
+				"        DD   DD "
+			]
+		]
+	]
+
+	# Renard qui attend le joueur (alerte, queue qui ondule doucement, oreilles dressées — 2 frames)
+	var wait_raw: Array = [
+		[
+			[
+				"         /\\ /\\  ",
+				"        /..*.\\> ",
+				"   .--.':::::'  ",
+				"  (~~~)::::::|  ",
+				"   `--'| :| ||  ",
+				"       |_||_||  "
+			],
+			[
+				"         DR DR  ",
+				"        DRREWRD ",
+				"   WWWWRRRRRRR  ",
+				"  WWWWWrrrrrrR  ",
+				"   WWWWDRRD DD  ",
+				"       DDDDDDD  "
+			]
+		],
+		[
+			[
+				"         /\\ /\\  ",
+				"  .--.  /..*.\\> ",
+				" (~~~)`':::::'  ",
+				"  `--' ::::::|  ",
+				"       | :| ||  ",
+				"       |_||_||  "
+			],
+			[
+				"         DR DR  ",
+				"  WWWW  DRREWRD ",
+				" WWWWWRRRRRRRR  ",
+				"  WWWW rrrrrrR  ",
+				"       DRRD DD  ",
+				"       DDDDDDD  "
+			]
+		]
+	]
+
+	# Renard assis calmement dans la neige une fois le joueur guidé jusqu'au wagon (2 frames)
+	var sit_raw: Array = [
+		[
+			[
+				"        /\\ /\\   ",
+				"       /..*.\\>  ",
+				"      /::::~~/  ",
+				"  .--|::::::|   ",
+				" (~~~|::::::|   ",
+				"  `--\\__||__|   "
+			],
+			[
+				"        DR DR   ",
+				"       DRREWRD  ",
+				"      RRRRWWWR  ",
+				"  WWWWRRRrrrR   ",
+				" WWWWWRRRrrrR   ",
+				"  WWWWDDDDDDD   "
+			]
+		],
+		[
+			[
+				"        /\\ /\\   ",
+				"       /..-.\\>  ",
+				"      /::::~~/  ",
+				"  .--|::::::|   ",
+				" (~~~|::::::|   ",
+				"  `--\\__||__|   "
+			],
+			[
+				"        DR DR   ",
+				"       DRRDWRD  ",
+				"      RRRRWWWR  ",
+				"  WWWWRRRrrrR   ",
+				" WWWWWRRRrrrR   ",
+				"  WWWWDDDDDDD   "
+			]
+		]
+	]
+
+	for pair: Variant in hop_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_fox_hop_right.append([art, msk])
+		_fox_hop_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	for pair: Variant in wait_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_fox_wait_right.append([art, msk])
+		_fox_wait_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+	for pair: Variant in sit_raw:
+		var arr_pair: Array = pair as Array
+		var art: PackedStringArray = _pad_lines(arr_pair[0] as Array)
+		var msk: PackedStringArray = _pad_lines(arr_pair[1] as Array)
+		_fox_sit_right.append([art, msk])
+		_fox_sit_left.append([flip_x_lines(art), flip_x_mask(msk)])
+
+
+static func get_fox_guide_frame(facing_right: bool, state: String, frame_idx: int) -> Array:
+	_ensure_fox_guide_frames()
+	match state:
+		"hop":
+			var idx_h: int = posmod(frame_idx, _fox_hop_right.size())
+			return _fox_hop_right[idx_h] if facing_right else _fox_hop_left[idx_h]
+		"sit":
+			var idx_s: int = posmod(frame_idx, _fox_sit_right.size())
+			return _fox_sit_right[idx_s] if facing_right else _fox_sit_left[idx_s]
+		_:
+			var idx_w: int = posmod(frame_idx, _fox_wait_right.size())
+			return _fox_wait_right[idx_w] if facing_right else _fox_wait_left[idx_w]
 
 
 static func _pad_lines(lines: Array) -> PackedStringArray:

@@ -330,18 +330,18 @@ func _init_stars_particles_and_footprints() -> void:
 
 
 func _create_portals_interactables_and_colliders() -> void:
-	# 1. Retour Ouest vers le Bois Mort (tant que le choix final n'est pas engagé)
+	# 1. Retour Ouest vers l'Approche du Viaduc & Voie de Triage (tant que le choix final n'est pas engagé)
 	_west_portal = Portal.new()
-	_west_portal.name = "WestDeadWoodsPortal"
+	_west_portal.name = "WestViaductPortal"
 	_west_portal.position = WEST_BRIDGE_POS + Vector2(36.0, 8.0)
 	_west_portal.prompt_text = "[E] Retour"
 	_west_portal.prompt_offset = Vector2(0.0, -86.0)
 	_west_portal.warm_theme = false
 	_west_portal.interaction_radius = 74.0
-	_west_portal.target_scene = "res://scenes/DeadWoods.tscn"
-	_west_portal.target_zone = "dead_woods"
+	_west_portal.target_scene = "res://scenes/ViaductApproach.tscn"
+	_west_portal.target_zone = "viaduct_approach"
 	_west_portal.use_saved_return_position = true
-	_west_portal.fallback_spawn_position = Vector2(1840.0, 250.0)
+	_west_portal.fallback_spawn_position = Vector2(1820.0, 255.0)
 	_west_portal.fade_duration = 0.55
 	add_child(_west_portal)
 

@@ -410,6 +410,50 @@ def gen_clock_tick() -> list[float]:
     return out
 
 
+def gen_fox_yap() -> list[float]:
+    rng = random.Random(6010)
+    dur = 0.19
+    n = int(SAMPLE_RATE * dur)
+    breath = _bandpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 900.0, 3200.0)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / n
+        # Petit jappement doux de renard : montée légère puis retombée tendre
+        pitch_curve = 640.0 + 340.0 * math.sin(min(1.0, t * 1.35) * math.pi) - 90.0 * t
+        phase += 2.0 * math.pi * pitch_curve / SAMPLE_RATE
+        env = math.sin(min(1.0, t * 5.2) * math.pi * 0.5) * ((1.0 - t) ** 1.55)
+        voice = (
+            math.sin(phase) * 0.62
+            + math.sin(phase * 2.0) * 0.24
+            + math.sin(phase * 3.0) * 0.08
+        )
+        out.append((voice * 0.80 + breath[i] * 0.22) * env)
+    return out
+
+
+def gen_switch_clank() -> list[float]:
+    rng = random.Random(6011)
+    dur = 0.42
+    n = int(SAMPLE_RATE * dur)
+    scrape = _bandpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 500.0, 2600.0)
+    out = []
+    for i in range(n):
+        sec = i / SAMPLE_RATE
+        t = i / n
+        # Bascule d'aiguillage ferroviaire en fonte : glissement bref puis verrouillage sourd
+        slide_env = math.exp(-((sec - 0.06) / 0.045) ** 2)
+        lock_t = max(0.0, sec - 0.14)
+        lock_env = (1.0 - math.exp(-lock_t * 160.0)) * math.exp(-lock_t * 18.0) if sec >= 0.14 else 0.0
+        clank = (
+            math.sin(2.0 * math.pi * 178.0 * lock_t) * 0.58
+            + math.sin(2.0 * math.pi * 415.0 * lock_t) * 0.28
+            + math.sin(2.0 * math.pi * 890.0 * lock_t) * 0.14
+        ) * lock_env
+        out.append(scrape[i] * slide_env * 0.48 + clank * 0.78)
+    return out
+
+
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -442,6 +486,8 @@ def main() -> None:
     _write_wav("sfx_ui_cancel.wav", gen_ui_cancel(), peak=0.56, fade_in_ms=2.0, fade_out_ms=12.0)
     _write_wav("sfx_page_turn.wav", gen_page_turn(), peak=0.64, fade_in_ms=4.0, fade_out_ms=16.0)
     _write_wav("sfx_clock_tick.wav", gen_clock_tick(), peak=0.76, fade_in_ms=1.5, fade_out_ms=12.0)
+    _write_wav("sfx_fox_yap.wav", gen_fox_yap(), peak=0.62, fade_in_ms=3.0, fade_out_ms=16.0)
+    _write_wav("sfx_switch_clank.wav", gen_switch_clank(), peak=0.74, fade_in_ms=2.0, fade_out_ms=22.0)
 
     files = sorted(f for f in os.listdir(OUT_DIR) if f.endswith(".wav"))
     total_kb = sum(os.path.getsize(os.path.join(OUT_DIR, f)) for f in files) / 1024.0
