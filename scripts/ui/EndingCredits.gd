@@ -14,6 +14,8 @@ const PURE_ASCII_LOGO: String = """  .----.  .      .----.  .---.
 var _can_return: bool = false
 var _returning: bool = false
 var _pulse_t: float = 0.0
+var _diary_overlay: CompleteDiaryOverlay = null
+var _extra_actions_label: Label = null
 
 @onready var _bg: ColorRect = $Background
 @onready var _ending_label: Label = $CenterContainer/VBoxContainer/EndingLabel
@@ -28,6 +30,9 @@ var _pulse_t: float = 0.0
 func _ready() -> void:
 	# Empêche les overlays (M / Tab / Mini-carte) pendant le générique sans écraser current_zone / save.json
 	GameState.is_cinematic_active = true
+	_diary_overlay = CompleteDiaryOverlay.new()
+	_diary_overlay.name = "CompleteDiaryOverlay"
+	add_child(_diary_overlay)
 	_setup_content()
 	_apply_live_settings()
 	if not GameState.settings_changed.is_connected(_apply_live_settings):
@@ -60,19 +65,28 @@ func _refresh_prompt_text() -> void:
 	if _prompt_label == null:
 		return
 	if InputHelper.is_using_gamepad:
+		if _extra_actions_label != null:
+			_extra_actions_label.text = "[Y] Revoir le film de fin   ·   [X] Lire le Journal Intime complet"
 		_prompt_label.text = "[ Appuyez sur A pour revenir au menu ]"
 	else:
+		if _extra_actions_label != null:
+			_extra_actions_label.text = "[R] Revoir le film de fin   ·   [J] Lire le Journal Intime complet"
 		_prompt_label.text = "[ Appuyez sur Entrée pour revenir au menu ]"
 
 
 func _apply_live_settings() -> void:
-	var is_dawn: bool = GameState.active_ending_id == "dawn"
+	var is_dawn: bool = _is_dawn_ending()
 	var base_bg: Color = Color(0.036, 0.042, 0.098, 1.0) if is_dawn else Color(0.020, 0.035, 0.086, 1.0)
 	if _bg != null:
 		_bg.color = GameState.resolve_bg_color(base_bg)
 	var we: WorldEnvironment = $WorldEnvironment
 	if we != null and we.environment != null:
 		GameState.apply_glow_to_environment(we.environment)
+
+
+func _is_dawn_ending() -> bool:
+	var et: String = GameState.last_ending_type if not GameState.last_ending_type.is_empty() else GameState.active_ending_id
+	return et == "dawn"
 
 
 func _process(delta: float) -> void:
@@ -85,6 +99,33 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _can_return or _returning or SceneManager.is_transitioning:
 		return
+	if _diary_overlay != null and _diary_overlay.is_open():
+		return
+
+	# [R] / [Y] : Revoir le mini-film de fin
+	if event is InputEventKey:
+		var ek: InputEventKey = event as InputEventKey
+		if ek.pressed and not ek.echo:
+			if ek.keycode == KEY_R:
+				replay_ending_film()
+				get_viewport().set_input_as_handled()
+				return
+			elif ek.keycode == KEY_J:
+				open_complete_diary()
+				get_viewport().set_input_as_handled()
+				return
+	elif event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_Y:
+				replay_ending_film()
+				get_viewport().set_input_as_handled()
+				return
+			elif jb.button_index == JOY_BUTTON_X:
+				open_complete_diary()
+				get_viewport().set_input_as_handled()
+				return
+
 	if (
 		event.is_action_pressed("ui_accept")
 		or event.is_action_pressed("interact")
@@ -93,6 +134,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	):
 		_return_to_main_menu()
 		get_viewport().set_input_as_handled()
+
+
+func replay_ending_film() -> void:
+	if _returning or SceneManager.is_transitioning:
+		return
+	_returning = true
+	AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.0)
+	GameState.ending_film_return_scene = "res://scenes/EndingCredits.tscn"
+	SceneManager.transition_to("res://scenes/EndingFilm.tscn", "", null, 0.70)
+
+
+func open_complete_diary() -> void:
+	if _diary_overlay != null and not _diary_overlay.is_open():
+		_diary_overlay.open_diary(0)
 
 
 func _return_to_main_menu() -> void:
@@ -105,7 +160,7 @@ func _return_to_main_menu() -> void:
 
 
 func _setup_content() -> void:
-	var is_dawn: bool = GameState.active_ending_id == "dawn"
+	var is_dawn: bool = _is_dawn_ending()
 
 	if is_dawn:
 		_ending_label.text = "--  FIN I : L'AUBE DU 24 DÉCEMBRE  --"
@@ -129,7 +184,7 @@ func _setup_content() -> void:
 	for b: String in BiomeProfiles.BIOME_ORDER:
 		if GameState.has_visited_zone(b):
 			visited_biomes += 1
-	var endings_count: int = (1 if GameState.has_flag("ending_dawn_seen") else 0) + (1 if GameState.has_flag("ending_eternal_night_seen") else 0)
+	var endings_count: int = GameState.get_unlocked_endings().size()
 	var total_clues: int = GameState.CLUE_TITLES.size()
 	_stats_label.text = "Souvenirs & notes : %d / %d   |   Régions explorées : %d / 6   |   Fins : %d / 2" % [
 		GameState.clues_found.size(),
@@ -141,6 +196,14 @@ func _setup_content() -> void:
 
 	_credits_label.text = "\nMoteur Pure-ASCII TrueColor  ·  Godot 4\nMerci d'avoir traversé le silence de la vallée.\n"
 	AsciiPalette.style_label(_credits_label, AsciiPalette.SMALL_FONT_SIZE, AsciiPalette.COLD_MUTED)
+
+	var vbox: VBoxContainer = $CenterContainer/VBoxContainer
+	_extra_actions_label = Label.new()
+	_extra_actions_label.name = "ExtraActionsLabel"
+	_extra_actions_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	AsciiPalette.style_label(_extra_actions_label, AsciiPalette.SMALL_FONT_SIZE + 1, Color(0.98, 0.86, 0.60, 1.0))
+	vbox.add_child(_extra_actions_label)
+	vbox.move_child(_extra_actions_label, _prompt_label.get_index())
 
 	_refresh_prompt_text()
 	AsciiPalette.style_label(_prompt_label, AsciiPalette.DEFAULT_FONT_SIZE, AsciiPalette.COLD_TEXT)

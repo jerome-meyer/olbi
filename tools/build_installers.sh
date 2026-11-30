@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Script unifié de construction des installateurs OLBI v1.0 (Linux & Windows)
+# Script unifié de construction des installateurs OLBI (Linux & Windows)
 # Usage :
-#   ./tools/build_installers.sh --linux
-#   ./tools/build_installers.sh --windows
-#   ./tools/build_installers.sh --all
+#   ./tools/build_installers.sh --linux [--version 1.1]
+#   ./tools/build_installers.sh --windows [--version 1.1]
+#   ./tools/build_installers.sh --all [--version 1.1]
 #   ./tools/build_installers.sh          (menu interactif)
 # =============================================================================
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
+APP_VERSION="${APP_VERSION:-1.1}"
 
 log() {
 	printf "\n==> %s\n" "$1"
@@ -43,8 +44,8 @@ build_linux() {
 	"$GODOT_BIN" --headless --path "$ROOT_DIR" --export-release "Linux" "$ROOT_DIR/build/linux/OLBI.x86_64"
 	chmod 755 "$ROOT_DIR/build/linux/OLBI.x86_64"
 
-	log "Construction de l'installateur Linux autonome"
-	bash "$ROOT_DIR/packaging/linux/build_linux_installer.sh"
+	log "Construction de l'installateur Linux autonome (v${APP_VERSION})"
+	APP_VERSION="$APP_VERSION" bash "$ROOT_DIR/packaging/linux/build_linux_installer.sh"
 }
 
 build_windows() {
@@ -57,9 +58,14 @@ build_windows() {
 	mkdir -p "$ROOT_DIR/build/windows" "$ROOT_DIR/dist"
 	"$GODOT_BIN" --headless --path "$ROOT_DIR" --export-release "Windows Desktop" "$ROOT_DIR/build/windows/OLBI.exe"
 
-	log "Compilation de l'installateur Windows NSIS (makensis 64-bit)"
+	local nsis_ver_full="${APP_VERSION}"
+	if [[ "$nsis_ver_full" != *.*.* ]]; then
+		nsis_ver_full="${nsis_ver_full}.0"
+	fi
+
+	log "Compilation de l'installateur Windows NSIS (makensis 64-bit, v${APP_VERSION})"
 	if [[ -f "/usr/share/nsis/Stubs/zlib-x86-unicode" ]]; then
-		(cd "$ROOT_DIR/packaging/windows" && makensis -V2 olbi.nsi)
+		(cd "$ROOT_DIR/packaging/windows" && makensis -V2 "-DAPP_VERSION_SHORT=${APP_VERSION}" "-DAPP_VERSION=${nsis_ver_full}" olbi.nsi)
 	elif [[ -f "/usr/share/nsis/Stubs/zlib-amd64-unicode" ]]; then
 		# Sur Fedora (mingw64-nsis sans mingw32-nsis), makensis vérifie zlib-x86-unicode à l'init
 		# avant de basculer sur `Target amd64-unicode` dans olbi.nsi.
@@ -74,7 +80,7 @@ build_windows() {
 		done
 		ln -s "/usr/share/nsis/Stubs/zlib-amd64-unicode" "$tmp_nsis/Stubs/zlib-x86-unicode"
 		local rc=0
-		(cd "$ROOT_DIR/packaging/windows" && NSISDIR="$tmp_nsis" makensis -V2 olbi.nsi) || rc=$?
+		(cd "$ROOT_DIR/packaging/windows" && NSISDIR="$tmp_nsis" makensis -V2 "-DAPP_VERSION_SHORT=${APP_VERSION}" "-DAPP_VERSION=${nsis_ver_full}" olbi.nsi) || rc=$?
 		rm -rf "$tmp_nsis"
 		if [[ "$rc" -ne 0 ]]; then
 			exit "$rc"
@@ -86,8 +92,8 @@ build_windows() {
 }
 
 print_summary() {
-	log "Résumé des installateurs générés dans dist/"
-	for f in "$ROOT_DIR/dist/OLBI-v1.0-Linux-Installer.sh" "$ROOT_DIR/dist/OLBI-v1.0-Windows-Setup.exe"; do
+	log "Résumé des installateurs générés dans dist/ (v${APP_VERSION})"
+	for f in "$ROOT_DIR/dist/OLBI-v${APP_VERSION}-Linux-Installer.sh" "$ROOT_DIR/dist/OLBI-v${APP_VERSION}-Windows-Setup.exe"; do
 		if [[ -f "$f" ]]; then
 			ls -lh "$f"
 			sha256sum "$f"
@@ -97,17 +103,48 @@ print_summary() {
 
 usage() {
 	cat <<EOF
-Usage : $0 [--linux | --windows | --all]
-  --linux    Exporte Linux x86_64 et génère dist/OLBI-v1.0-Linux-Installer.sh
-  --windows  Exporte Windows x86_64 et génère dist/OLBI-v1.0-Windows-Setup.exe
-  --all      Génère les deux installateurs (Linux + Windows)
+Usage : $0 [--linux | --windows | --all] [--version <ver>]
+  --linux           Exporte Linux x86_64 et génère dist/OLBI-v<ver>-Linux-Installer.sh
+  --windows         Exporte Windows x86_64 et génère dist/OLBI-v<ver>-Windows-Setup.exe
+  --all             Génère les deux installateurs (Linux + Windows)
+  --version <ver>   Numéro de version (défaut : ${APP_VERSION}, ex. 1.1)
 EOF
 }
 
 main() {
-	local mode="${1:-}"
+	local mode=""
+	while [[ $# -gt 0 ]]; do
+		case "$1" in
+			--linux|--windows|--all)
+				mode="$1"
+				shift
+				;;
+			--version)
+				if [[ $# -lt 2 ]]; then
+					echo "[ERREUR] --version attend un argument (ex. --version 1.1)" >&2
+					exit 1
+				fi
+				APP_VERSION="${2#v}"
+				shift 2
+				;;
+			--version=*)
+				APP_VERSION="${1#--version=}"
+				APP_VERSION="${APP_VERSION#v}"
+				shift
+				;;
+			-h|--help)
+				usage
+				exit 0
+				;;
+			*)
+				usage >&2
+				exit 1
+				;;
+		esac
+	done
+
 	if [[ -z "$mode" ]]; then
-		echo "=== OLBI v1.0 — Construction des installateurs ==="
+		echo "=== OLBI v${APP_VERSION} — Construction des installateurs ==="
 		echo "  1) Linux uniquement (.sh)"
 		echo "  2) Windows uniquement (.exe)"
 		echo "  3) Tous (Linux + Windows)"
@@ -121,12 +158,6 @@ main() {
 			*) exit 0 ;;
 		esac
 	fi
-
-	case "$mode" in
-		--linux|--windows|--all) ;;
-		-h|--help) usage; exit 0 ;;
-		*) usage >&2; exit 1 ;;
-	esac
 
 	check_templates
 	prepare_assets_and_import

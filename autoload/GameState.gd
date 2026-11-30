@@ -96,6 +96,7 @@ var current_zone: String = "menu"
 var last_scene_path: String = "res://scenes/Forest.tscn"
 var last_player_pos: Vector2 = Vector2(0.0, 200.0)
 var return_positions: Dictionary = {}
+var unlocked_endings: Array[String] = [] # Liste persistante des fins débloquées ("dawn", "eternal_night")
 
 # --- État temps réel ---
 var has_pending_spawn: bool = false
@@ -103,7 +104,19 @@ var pending_spawn_position: Vector2 = Vector2.ZERO
 var is_dialogue_open: bool = false
 var is_cinematic_active: bool = false
 var is_overlay_open: bool = false
-var active_ending_id: String = "" # "dawn" | "eternal_night"
+var ending_film_return_scene: String = "res://scenes/EndingCredits.tscn"
+
+var active_ending_id: String = "": # "dawn" | "eternal_night"
+	set(value):
+		active_ending_id = value
+		if last_ending_type != value:
+			last_ending_type = value
+
+var last_ending_type: String = "": # "dawn" | "eternal_night" (synchronisé avec active_ending_id)
+	set(value):
+		last_ending_type = value
+		if active_ending_id != value:
+			active_ending_id = value
 
 # --- Options graphiques & audio (sauvegardées dans user://settings.cfg) ---
 var ascii_density: String = "standard" # "fine" | "standard" | "retro"
@@ -198,6 +211,35 @@ func get_item_label(item_id: String) -> String:
 	return str(ITEM_LABELS.get(item_id, item_id))
 
 
+func get_complete_diary_pages(gender_override: String = "") -> Array[Dictionary]:
+	_load_dialogues()
+	var out: Array[Dictionary] = []
+	if not _dialogues.has("complete_diary"):
+		return out
+	var diary_entry: Variant = _dialogues["complete_diary"]
+	if not (diary_entry is Dictionary):
+		return out
+	var raw_pages: Variant = (diary_entry as Dictionary).get("pages", [])
+	if not (raw_pages is Array):
+		return out
+	var g: String = gender_override.to_lower() if not gender_override.is_empty() else player_gender
+	if g != "homme" and g != "femme":
+		g = "homme"
+	for p: Variant in raw_pages as Array:
+		if not (p is Dictionary):
+			continue
+		var pd: Dictionary = p as Dictionary
+		var body: String = str(pd.get(g, pd.get("default", "")))
+		out.append({
+			"id": str(pd.get("id", "")),
+			"number": int(pd.get("number", out.size() + 1)),
+			"title": str(pd.get("title", "")),
+			"date": str(pd.get("date", "")),
+			"text": body
+		})
+	return out
+
+
 # =============================================================================
 # 2. PROGRESSION : GENRE, ZONES, FLAGS, INVENTAIRE & INDICES
 # =============================================================================
@@ -250,9 +292,21 @@ func set_flag(flag_id: String, value: Variant = true) -> void:
 		return
 	var changed: bool = (not flags.has(flag_id)) or (flags[flag_id] != value)
 	flags[flag_id] = value
+	if flag_id == "ending_dawn_seen":
+		_sync_unlocked_ending("dawn", bool(value))
+	elif flag_id == "ending_eternal_night_seen":
+		_sync_unlocked_ending("eternal_night", bool(value))
 	if changed:
 		flag_changed.emit(flag_id, value)
 		save_game()
+
+
+func _sync_unlocked_ending(ending_id: String, unlocked: bool) -> void:
+	if unlocked:
+		if not unlocked_endings.has(ending_id):
+			unlocked_endings.append(ending_id)
+	else:
+		unlocked_endings.erase(ending_id)
 
 
 func get_flag(flag_id: String, default_value: Variant = false) -> Variant:
@@ -369,7 +423,7 @@ func save_game(capture_player_pos: bool = true) -> void:
 		ret_serialized[str(k)] = [v.x, v.y]
 
 	var payload: Dictionary = {
-		"version": 1,
+		"version": 2,
 		"player_gender": player_gender,
 		"current_zone": current_zone,
 		"last_scene_path": last_scene_path,
@@ -379,7 +433,9 @@ func save_game(capture_player_pos: bool = true) -> void:
 		"flags": flags,
 		"inventory": inventory,
 		"visited_zones": visited_zones,
-		"return_positions": ret_serialized
+		"return_positions": ret_serialized,
+		"unlocked_endings": unlocked_endings,
+		"last_ending_type": last_ending_type
 	}
 
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
@@ -394,11 +450,70 @@ func record_ending_unlocked(flag_id: String, preserve_scene: String, preserve_zo
 	if flag_id.is_empty():
 		return
 	flags[flag_id] = true
+	if flag_id == "ending_dawn_seen":
+		_sync_unlocked_ending("dawn", true)
+		last_ending_type = "dawn"
+	elif flag_id == "ending_eternal_night_seen":
+		_sync_unlocked_ending("eternal_night", true)
+		last_ending_type = "eternal_night"
 	current_zone = preserve_zone
 	last_scene_path = preserve_scene
 	last_player_pos = preserve_pos
 	flag_changed.emit(flag_id, true)
 	save_game(false)
+
+
+func get_unlocked_endings() -> Array[String]:
+	var res: Array[String] = []
+	for e: String in unlocked_endings:
+		if (e == "dawn" or e == "eternal_night") and not res.has(e):
+			res.append(e)
+	if has_flag("ending_dawn_seen") and not res.has("dawn"):
+		res.append("dawn")
+	if has_flag("ending_eternal_night_seen") and not res.has("eternal_night"):
+		res.append("eternal_night")
+	return res
+
+
+func get_saved_unlocked_endings() -> Array[String]:
+	# Inspecte à la fois la mémoire courante et user://save.json (pour le menu SOUVENIRS dès le démarrage)
+	var res: Array[String] = get_unlocked_endings()
+	if not FileAccess.file_exists(SAVE_FILE_PATH):
+		return res
+	var raw: String = FileAccess.get_file_as_string(SAVE_FILE_PATH)
+	var parsed: Variant = JSON.parse_string(raw)
+	if not (parsed is Dictionary):
+		return res
+	var data: Dictionary = parsed as Dictionary
+	var saved_list: Variant = data.get("unlocked_endings", [])
+	if saved_list is Array:
+		for item: Variant in saved_list as Array:
+			var eid: String = str(item)
+			if (eid == "dawn" or eid == "eternal_night") and not res.has(eid):
+				res.append(eid)
+	var saved_flags: Variant = data.get("flags", {})
+	if saved_flags is Dictionary:
+		var sf: Dictionary = saved_flags as Dictionary
+		if bool(sf.get("ending_dawn_seen", false)) and not res.has("dawn"):
+			res.append("dawn")
+		if bool(sf.get("ending_eternal_night_seen", false)) and not res.has("eternal_night"):
+			res.append("eternal_night")
+	return res
+
+
+func has_any_unlocked_ending() -> bool:
+	return not get_saved_unlocked_endings().is_empty()
+
+
+func sync_gender_from_save() -> void:
+	if not FileAccess.file_exists(SAVE_FILE_PATH):
+		return
+	var raw: String = FileAccess.get_file_as_string(SAVE_FILE_PATH)
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary:
+		var g: String = str((parsed as Dictionary).get("player_gender", ""))
+		if g == "homme" or g == "femme":
+			set_player_gender(g)
 
 
 func load_game() -> bool:
@@ -433,6 +548,22 @@ func load_game() -> bool:
 	if saved_flags is Dictionary:
 		flags = (saved_flags as Dictionary).duplicate(true)
 
+	unlocked_endings.clear()
+	var saved_endings: Variant = data.get("unlocked_endings", [])
+	if saved_endings is Array:
+		for e: Variant in saved_endings as Array:
+			var eid: String = str(e)
+			if (eid == "dawn" or eid == "eternal_night") and not unlocked_endings.has(eid):
+				unlocked_endings.append(eid)
+	if bool(flags.get("ending_dawn_seen", false)) and not unlocked_endings.has("dawn"):
+		unlocked_endings.append("dawn")
+	if bool(flags.get("ending_eternal_night_seen", false)) and not unlocked_endings.has("eternal_night"):
+		unlocked_endings.append("eternal_night")
+
+	var saved_last_ending: String = str(data.get("last_ending_type", ""))
+	if saved_last_ending == "dawn" or saved_last_ending == "eternal_night":
+		last_ending_type = saved_last_ending
+
 	var saved_ret: Variant = data.get("return_positions", {})
 	if saved_ret is Dictionary:
 		for k: Variant in (saved_ret as Dictionary).keys():
@@ -452,6 +583,8 @@ func continue_saved_game() -> bool:
 
 
 func delete_save() -> void:
+	unlocked_endings.clear()
+	last_ending_type = ""
 	if FileAccess.file_exists(SAVE_FILE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE_PATH))
 

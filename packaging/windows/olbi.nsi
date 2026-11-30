@@ -9,13 +9,18 @@ Target amd64-unicode
 
 !define APP_NAME "OLBI"
 !define APP_FULL_NAME "OLBI — La Nuit de 23h42"
-!define APP_VERSION "1.0.0"
+!ifndef APP_VERSION_SHORT
+	!define APP_VERSION_SHORT "1.1"
+!endif
+!ifndef APP_VERSION
+	!define APP_VERSION "1.1.0"
+!endif
 !define APP_PUBLISHER "OLBI"
 !define APP_EXE "OLBI.exe"
 !define UNINST_REG_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\OLBI"
 
 Name "${APP_FULL_NAME} ${APP_VERSION}"
-OutFile "..\..\dist\OLBI-v1.0-Windows-Setup.exe"
+OutFile "..\..\dist\OLBI-v${APP_VERSION_SHORT}-Windows-Setup.exe"
 InstallDir "$LOCALAPPDATA\OLBI"
 InstallDirRegKey HKCU "${UNINST_REG_KEY}" "InstallLocation"
 RequestExecutionLevel user

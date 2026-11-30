@@ -180,5 +180,58 @@
 	"revelation_lines": {
 		"homme": "Dans l'eau calme du bassin, ton reflet est net pour la première fois : la même silhouette, la même lanterne de verre prise dans la galerie.\nIl n'y a jamais eu de Veilleur au Col — c'est toi qui es monté ici à 23h42, incapable de les laisser partir au matin.\nLe souffle du mécanisme a tout figé sous le givre, jusqu'à ton propre souvenir... mais la flamme est toujours entre tes mains.",
 		"femme": "Dans l'eau calme du bassin, ton reflet est net pour la première fois : la même silhouette, la même lanterne de verre prise dans la galerie.\nIl n'y a jamais eu de Veilleur au Col — c'est toi qui es montée ici à 23h42, incapable de les laisser partir au matin.\nLe souffle du mécanisme a tout figé sous le givre, jusqu'à ton propre souvenir... mais la flamme est toujours entre tes mains."
+	},
+	"complete_diary": {
+		"title": "JOURNAL INTIME COMPLET — LA NUIT DE 23h42",
+		"pages": [
+			{
+				"id": "diary_page_1",
+				"number": 1,
+				"title": "I · Le Repas de Noël au Hameau",
+				"date": "23 décembre — Soirée",
+				"homme": "Les bougies ambre brûlaient tout le long de la grande table. Les Moreau, les Delacroix, les Vasseur — même le chef de train avant sa relève — riaient autour du sapin en levant leurs verres, comme si ce réveillon n'était pas un adieu.\n\nLeurs valises attendaient déjà sur les porte-bagages du wagon, là-haut, prêtes pour le départ unique de 06h15. Moi, je suis resté à l'écart près de la fenêtre givrée. Derrière la vitre, au-dessus des cimes du Col, une faible lueur turquoise et ambre palpitait dans la nuit. Je savais ce qui m'y attendait.",
+				"femme": "Les bougies ambre brûlaient tout le long de la grande table. Les Moreau, les Delacroix, les Vasseur — même le chef de train avant sa relève — riaient autour du sapin en levant leurs verres, comme si ce réveillon n'était pas un adieu.\n\nLeurs valises attendaient déjà sur les porte-bagages du wagon, là-haut, prêtes pour le départ unique de 06h15. Moi, je suis restée à l'écart près de la fenêtre givrée. Derrière la vitre, au-dessus des cimes du Col, une faible lueur turquoise et ambre palpitait dans la nuit. Je savais ce qui m'y attendait."
+			},
+			{
+				"id": "diary_page_2",
+				"number": 2,
+				"title": "II · La Lanterne de Verre",
+				"date": "19 décembre — Nuit",
+				"homme": "Quatre nuits plus tôt, je m'étais déjà éloigné seul des fenêtres éclairées du Hameau. Les anciens murmuraient que les galeries de cristal, sous l'îlot du Lac Miroir, gardaient encore une vieille flamme capable de retenir la chaleur d'une nuit entière.\n\nJ'ai forcé la grille de fer dans le silence souterrain et j'ai soulevé la lanterne de verre de son socle. Dès que mes doigts l'ont refermée, sa lueur s'est mise à battre au rythme de mon cœur, comme si la montagne elle-même refusait de voir la vallée se vider.",
+				"femme": "Quatre nuits plus tôt, je m'étais déjà éloignée seule des fenêtres éclairées du Hameau. Les anciens murmuraient que les galeries de cristal, sous l'îlot du Lac Miroir, gardaient encore une vieille flamme capable de retenir la chaleur d'une nuit entière.\n\nJ'ai forcé la grille de fer dans le silence souterrain et j'ai soulevé la lanterne de verre de son socle. Dès que mes doigts l'ont refermée, sa lueur s'est mise à battre au rythme de mon cœur, comme si la montagne elle-même refusait de voir la vallée se vider."
+			},
+			{
+				"id": "diary_page_3",
+				"number": 3,
+				"title": "III · L'Ascension du Col",
+				"date": "23 décembre — 23h35",
+				"homme": "J'ai quitté le chalet sans un mot, la lanterne cachée sous mon manteau, tandis que les braises du repas crépitaient encore. À travers le Bois Mort et la pente balayée de rafales, je suis monté vers la Gare du Col, convaincu qu'il suffisait de retenir cette nuit pour que personne ne disparaisse au matin.\n\nPrès de la vieille scierie, j'ai compris que quelque chose avait déjà commencé : partout où passait ma flamme, les flocons hésitaient en apesanteur, et le vent se taisait derrière mes pas.",
+				"femme": "J'ai quitté le chalet sans un mot, la lanterne cachée sous mon manteau, tandis que les braises du repas crépitaient encore. À travers le Bois Mort et la pente balayée de rafales, je suis montée vers la Gare du Col, convaincue qu'il suffisait de retenir cette nuit pour que personne ne disparaisse au matin.\n\nPrès de la vieille scierie, j'ai compris que quelque chose avait déjà commencé : partout où passait ma flamme, les flocons hésitaient en apesanteur, et le vent se taisait derrière mes pas."
+			},
+			{
+				"id": "diary_page_4",
+				"number": 4,
+				"title": "IV · 23h42 : L'Instant Figé",
+				"date": "23 décembre — 23h42",
+				"homme": "Sur le quai désert, j'ai regardé la grande horloge approcher minuit. Le train de 06h15 dormait déjà sur les rails, silencieux, ses banquettes vides et ses bagages alignés. À l'instant précis où les aiguilles ont glissé de 23h41 à 23h42, j'ai posé la flamme sur le mécanisme du Col.\n\nUne onde d'or et de givre a balayé toute la vallée sans un cri. Ébranlé, j'ai titubé en lâchant les pages de ce carnet. Les voix se sont tues, les feux sont restés tièdes — et le choc m'a pris jusqu'au souvenir de mon propre geste.",
+				"femme": "Sur le quai désert, j'ai regardé la grande horloge approcher minuit. Le train de 06h15 dormait déjà sur les rails, silencieux, ses banquettes vides et ses bagages alignés. À l'instant précis où les aiguilles ont glissé de 23h41 à 23h42, j'ai posé la flamme sur le mécanisme du Col.\n\nUne onde d'or et de givre a balayé toute la vallée sans un cri. Ébranlée, j'ai titubé en lâchant les pages de ce carnet. Les voix se sont tues, les feux sont restés tièdes — et le choc m'a pris jusqu'au souvenir de mon propre geste."
+			},
+			{
+				"id": "diary_page_5",
+				"number": 5,
+				"title": "V · L'Errance & Le Reflet",
+				"date": "La Nuit de 23h42",
+				"homme": "Je me suis éveillé dans la Forêt de Givre, la lanterne à la main, persuadé de suivre la piste d'un mystérieux « Veilleur ». Des terriers du Hameau au Lac Miroir, des cristaux souterrains aux cloches du beffroi, jusqu'au petit renard roux qui m'a guidé vers le viaduc, chaque indice me ramenait vers moi-même.\n\nSeules les bêtes n'avaient pas disparu : elles ne craignent pas le lendemain. Et devant l'unique bassin d'eau claire du sommet, mon reflet net m'a enfin rendu la vérité que je fuyais.",
+				"femme": "Je me suis éveillée dans la Forêt de Givre, la lanterne à la main, persuadée de suivre la piste d'un mystérieux « Veilleur ». Des terriers du Hameau au Lac Miroir, des cristaux souterrains aux cloches du beffroi, jusqu'au petit renard roux qui m'a guidée vers le viaduc, chaque indice me ramenait vers moi-même.\n\nSeules les bêtes n'avaient pas disparu : elles ne craignent pas le lendemain. Et devant l'unique bassin d'eau claire du sommet, mon reflet net m'a enfin rendu la vérité que je fuyais."
+			},
+			{
+				"id": "diary_page_6",
+				"number": 6,
+				"title": "VI · Le Socle & Le Choix",
+				"date": "23h42 — ou 06h15",
+				"homme": "Devant le socle de pierre, il ne restait plus de mensonge. Éteindre la lanterne, c'était accepter l'adieu, laisser l'horloge atteindre 23h43 puis 06h15 et rendre l'aube du 24 décembre au train qui s'éloigne vers l'Est. Garder la flamme, c'était choisir la paix immobile de cette nuit éternelle, avec la neige lente et le renard à mes côtés.\n\nQuelle que soit la voie que j'aie prise ce soir-là, je suis enfin prêt à habiter ce silence — ou à regarder le jour se lever.",
+				"femme": "Devant le socle de pierre, il ne restait plus de mensonge. Éteindre la lanterne, c'était accepter l'adieu, laisser l'horloge atteindre 23h43 puis 06h15 et rendre l'aube du 24 décembre au train qui s'éloigne vers l'Est. Garder la flamme, c'était choisir la paix immobile de cette nuit éternelle, avec la neige lente et le renard à mes côtés.\n\nQuelle que soit la voie que j'aie prise ce soir-là, je suis enfin prête à habiter ce silence — ou à regarder le jour se lever."
+			}
+		]
 	}
 }

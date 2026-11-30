@@ -107,6 +107,7 @@ func _run_all_tests() -> void:
 	await _test_full_playthrough_puzzles_and_saves()
 	await _test_overlays_genders_and_graphic_presets()
 	await _test_revelation_and_both_endings()
+	await _test_ending_film_diary_and_souvenirs()
 	await _test_gamepad_support_and_input_helper()
 	_test_audio_buses_music_and_sfx()
 
@@ -206,10 +207,10 @@ func _test_dialogue_and_clue_integrity() -> void:
 
 
 # =============================================================================
-# 2. INSTANCIATION DE TOUTES LES SCÈNES (19 SCÈNES, 0 ERREUR)
+# 2. INSTANCIATION DE TOUTES LES SCÈNES (20 SCÈNES, 0 ERREUR)
 # =============================================================================
 func _test_all_scenes_instantiation() -> void:
-	_section("2. Instanciation complète des 19 scènes")
+	_section("2. Instanciation complète des 20 scènes")
 	var all_scenes: Array[String] = [
 		"res://scenes/MainMenu.tscn",
 		"res://scenes/IntroCutscene.tscn",
@@ -229,6 +230,7 @@ func _test_all_scenes_instantiation() -> void:
 		"res://scenes/TrainCarInterior.tscn",
 		"res://scenes/SummitStation.tscn",
 		"res://scenes/StationWaitingRoom.tscn",
+		"res://scenes/EndingFilm.tscn",
 		"res://scenes/EndingCredits.tscn"
 	]
 
@@ -788,6 +790,151 @@ func _test_revelation_and_both_endings() -> void:
 	_assert(GameState.last_player_pos.distance_to(expected_pedestal_pos) < 1.0, "[ CONTINUER ] après Fin B doit toujours recharger devant le socle")
 
 	print("  -> Révélation, Fin A, Fin B, EndingCredits et rechargements [ CONTINUER ] validés.")
+
+
+# =============================================================================
+# 6b. MINI-FILM DE FIN (6 ACTES), JOURNAL INTIME COMPLET (6 PAGES) & SOUVENIRS
+# =============================================================================
+func _test_ending_film_diary_and_souvenirs() -> void:
+	_section("6b. Mini-film de fin (6 actes, 2 fins), Journal Intime (6 pages H/F) & SOUVENIRS")
+
+	# 1. Journal Intime complet : 6 pages + accords homme / femme vérifiés sur chaque page
+	var pages_h: Array[Dictionary] = GameState.get_complete_diary_pages("homme")
+	var pages_f: Array[Dictionary] = GameState.get_complete_diary_pages("femme")
+	_assert(pages_h.size() == 6 and pages_f.size() == 6, "Le Journal Intime complet doit contenir exactement 6 pages (H=%d, F=%d)" % [pages_h.size(), pages_f.size()])
+	for i: int in range(mini(pages_h.size(), pages_f.size())):
+		var th: String = str(pages_h[i].get("text", ""))
+		var tf: String = str(pages_f[i].get("text", ""))
+		_assert(not th.is_empty() and not tf.is_empty(), "Page %d du Journal Intime vide" % (i + 1))
+		_assert(not str(pages_h[i].get("title", "")).is_empty(), "Titre manquant pour page %d du Journal Intime" % (i + 1))
+		_assert(not str(pages_h[i].get("date", "")).is_empty(), "Date manquante pour page %d du Journal Intime" % (i + 1))
+		_assert(th != tf, "Accord homme/femme distinct attendu sur la page %d du Journal Intime" % (i + 1))
+
+	_assert("je suis resté à l'écart" in str(pages_h[0]["text"]), "Accord homme manquant page 1")
+	_assert("je suis restée à l'écart" in str(pages_f[0]["text"]), "Accord femme manquant page 1")
+	_assert("éloigné seul" in str(pages_h[1]["text"]) and "éloignée seule" in str(pages_f[1]["text"]), "Accord H/F manquant page 2")
+	_assert("monté vers la Gare" in str(pages_h[2]["text"]) and "montée vers la Gare" in str(pages_f[2]["text"]), "Accord H/F manquant page 3")
+	_assert("Ébranlé," in str(pages_h[3]["text"]) and "Ébranlée," in str(pages_f[3]["text"]), "Accord H/F manquant page 4")
+	_assert("éveillé dans la Forêt" in str(pages_h[4]["text"]) and "éveillée dans la Forêt" in str(pages_f[4]["text"]), "Accord H/F manquant page 5")
+	_assert("enfin prêt à" in str(pages_h[5]["text"]) and "enfin prête à" in str(pages_f[5]["text"]), "Accord H/F manquant page 6")
+
+	# 2. Mini-film de fin (EndingFilm.tscn) sur Fin I ("dawn") et Fin II ("eternal_night"), Homme & Femme
+	for ending_type: String in ["dawn", "eternal_night"]:
+		for g: String in ["homme", "femme"]:
+			GameState.set_player_gender(g)
+			GameState.last_ending_type = ending_type
+			GameState.ending_film_return_scene = "res://scenes/EndingCredits.tscn" if ending_type == "dawn" else "res://scenes/MainMenu.tscn"
+			var film: Node = await _spawn_scene("res://scenes/EndingFilm.tscn")
+			_assert(film != null, "EndingFilm.tscn doit s'instancier (%s / %s)" % [ending_type, g])
+			if film != null:
+				_assert(int(film.call("get_act_count")) == 6, "EndingFilm doit contenir 6 actes")
+				var total_dur: float = float(film.call("get_total_duration"))
+				_assert(total_dur >= 60.0 and total_dur <= 70.0, "Durée totale attendue ~65s (obtenu %.1fs)" % total_dur)
+				_assert(str(film.call("get_ending_type")) == ending_type, "EndingFilm doit lire GameState.last_ending_type='%s'" % ending_type)
+				_assert(str(film.call("get_return_scene")) == GameState.ending_film_return_scene, "Scène de retour EndingFilm incorrecte")
+
+				# Parcourt et rend chaque acte (y compris les sous-plans des Actes II, IV, V & VI) sans erreur
+				var sample_times: Array[Array] = [
+					[1.5, 7.5],
+					[2.0, 7.8],
+					[2.5, 7.0],
+					[1.8, 5.5],
+					[1.5, 4.5, 7.5],
+					[1.2, 5.0, 8.5, 11.5]
+				]
+				for act_i: int in range(6):
+					for st: float in sample_times[act_i]:
+						film.call("jump_to_act", act_i, st)
+					var subs: Array[String] = film.call("get_act_subtitles", act_i)
+					_assert(subs.size() >= 2, "Acte %d doit avoir au moins 2 sous-titres" % (act_i + 1))
+
+				var act1_txt: String = " ".join(film.call("get_act_subtitles", 0))
+				var act2_txt: String = " ".join(film.call("get_act_subtitles", 1))
+				var act4_txt: String = " ".join(film.call("get_act_subtitles", 3))
+				var act6_txt: String = " ".join(film.call("get_act_subtitles", 5))
+				_assert(("happée" if g == "femme" else "happé") in act1_txt, "Accord H/F manquant dans Acte I (%s)" % g)
+				_assert(("éloignée seule" if g == "femme" else "éloigné seul") in act2_txt, "Accord H/F manquant dans Acte II (%s)" % g)
+				_assert(("ébranlée" if g == "femme" else "ébranlé") in act4_txt, "Accord H/F manquant dans Acte IV (%s)" % g)
+				if ending_type == "dawn":
+					_assert("une autre horloge attend encore" in act6_txt, "Sous-titre d'ouverture Fin I manquant dans Acte VI")
+				else:
+					_assert(("restée chez toi" if g == "femme" else "resté chez toi") in act6_txt, "Accord H/F manquant dans Acte VI Fin II (%s)" % g)
+					_assert("nuit éternelle" in act6_txt, "Sous-titre poétique Fin II manquant dans Acte VI")
+
+				await _free_scene(film)
+
+	# 3. EndingCredits : prompts [R]/[Y], [J]/[X] & overlay du Journal Intime navigable page par page
+	GameState.set_player_gender("femme")
+	GameState.last_ending_type = "dawn"
+	InputHelper.set_using_gamepad(false)
+	var credits: Node = await _spawn_scene("res://scenes/EndingCredits.tscn")
+	var extra_lbl: Label = credits.get_node_or_null("CenterContainer/VBoxContainer/ExtraActionsLabel") as Label
+	_assert(extra_lbl != null and "[R]" in extra_lbl.text and "[J]" in extra_lbl.text, "EndingCredits doit afficher [R] et [J] au clavier")
+	InputHelper.set_using_gamepad(true)
+	_assert(extra_lbl != null and "[Y]" in extra_lbl.text and "[X]" in extra_lbl.text, "EndingCredits doit afficher [Y] et [X] à la manette")
+	InputHelper.set_using_gamepad(false)
+
+	credits.call("open_complete_diary")
+	var diary_ov: CompleteDiaryOverlay = credits.get_node_or_null("CompleteDiaryOverlay") as CompleteDiaryOverlay
+	_assert(diary_ov != null and diary_ov.is_open(), "CompleteDiaryOverlay doit s'ouvrir depuis EndingCredits")
+	if diary_ov != null:
+		_assert(diary_ov.get_page_count() == 6 and diary_ov.get_current_page_index() == 0, "Le Journal Intime doit démarrer page 1 / 6")
+		for _p: int in range(5):
+			diary_ov.next_page()
+		_assert(diary_ov.get_current_page_index() == 5, "Navigation jusqu'à la page 6 / 6")
+		_assert("enfin prête à" in diary_ov.get_current_page_text(), "Le texte de page 6 doit être accordé femme dans l'overlay")
+		diary_ov.prev_page()
+		_assert(diary_ov.get_current_page_index() == 4, "Retour à la page 5 / 6")
+		diary_ov.close_diary()
+		_assert(not diary_ov.is_open(), "CompleteDiaryOverlay doit se fermer proprement")
+	await _free_scene(credits)
+
+	# 4. MainMenu : menu SOUVENIRS masqué si 0 fin, puis affiché dès 1 fin / 2 fins dans user://save.json
+	GameState.reset_run()
+	GameState.delete_save()
+	var menu_locked: Node = await _spawn_scene("res://scenes/MainMenu.tscn")
+	var actions_locked: Array = menu_locked.get("_main_actions") as Array
+	var has_souvenirs_0: bool = false
+	for a: Variant in actions_locked:
+		if str((a as Dictionary).get("id", "")) == "souvenirs":
+			has_souvenirs_0 = true
+	_assert(not has_souvenirs_0, "SOUVENIRS ne doit pas apparaître dans MainMenu sans fin débloquée")
+	await _free_scene(menu_locked)
+
+	# Débloque Fin I uniquement dans user://save.json
+	GameState.set_player_gender("homme")
+	GameState.record_ending_unlocked("ending_dawn_seen", "res://scenes/SummitStation.tscn", "summit_station", Vector2(1660.0, 268.0))
+	var menu_one: Node = await _spawn_scene("res://scenes/MainMenu.tscn")
+	var actions_one: Array = menu_one.get("_main_actions") as Array
+	var souv_one: Array = menu_one.get("_souvenirs_actions") as Array
+	var has_souvenirs_1: bool = false
+	for a: Variant in actions_one:
+		if str((a as Dictionary).get("id", "")) == "souvenirs":
+			has_souvenirs_1 = true
+	_assert(has_souvenirs_1, "SOUVENIRS doit apparaître dès qu'une fin est débloquée dans user://save.json")
+	var souv_ids_1: Array[String] = []
+	for s: Variant in souv_one:
+		souv_ids_1.append(str((s as Dictionary).get("id", "")))
+	_assert(souv_ids_1.has("film_dawn") and not souv_ids_1.has("film_eternal_night") and souv_ids_1.has("complete_diary"), "SOUVENIRS (1 fin) doit exposer Fin I + Journal Intime uniquement")
+	await _free_scene(menu_one)
+
+	# Débloque aussi Fin II dans user://save.json
+	GameState.record_ending_unlocked("ending_eternal_night_seen", "res://scenes/SummitStation.tscn", "summit_station", Vector2(1660.0, 268.0))
+	var menu_two: Node = await _spawn_scene("res://scenes/MainMenu.tscn")
+	var souv_two: Array = menu_two.get("_souvenirs_actions") as Array
+	var souv_ids_2: Array[String] = []
+	for s: Variant in souv_two:
+		souv_ids_2.append(str((s as Dictionary).get("id", "")))
+	_assert(souv_ids_2.has("film_dawn") and souv_ids_2.has("film_eternal_night") and souv_ids_2.has("complete_diary"), "SOUVENIRS (2 fins) doit exposer Fin I, Fin II et le Journal Intime complet")
+	var diary_idx: int = souv_ids_2.find("complete_diary")
+	menu_two.call("_activate_souvenirs_action", diary_idx)
+	var menu_diary: CompleteDiaryOverlay = menu_two.get_node_or_null("CompleteDiaryOverlay") as CompleteDiaryOverlay
+	_assert(menu_diary != null and menu_diary.is_open() and menu_diary.get_page_count() == 6, "Le Journal Intime complet doit s'ouvrir depuis MainMenu -> SOUVENIRS")
+	if menu_diary != null:
+		menu_diary.close_diary()
+	await _free_scene(menu_two)
+
+	print("  -> EndingFilm (6 actes × 2 fins × 2 genres), Journal Intime (6 pages H/F), EndingCredits et SOUVENIRS validés.")
 
 
 # =============================================================================

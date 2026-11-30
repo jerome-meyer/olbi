@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # =============================================================================
-# OLBI — La Nuit de 23h42 (v1.0) — Installateur Linux autonome (sans sudo)
+# OLBI — La Nuit de 23h42 (v__APP_VERSION__) — Installateur Linux autonome (sans sudo)
 # Interface : KDE Plasma (kdialog) -> GNOME/GTK (zenity) -> Terminal interactif
 # =============================================================================
 set -euo pipefail
 
 APP_NAME="OLBI"
-APP_TITLE="OLBI — La Nuit de 23h42 (v1.0)"
+APP_TITLE="OLBI — La Nuit de 23h42 (v__APP_VERSION__)"
 DEFAULT_DIR="$HOME/.local/share/olbi"
 DESKTOP_ENTRY="$HOME/.local/share/applications/olbi.desktop"
 ICON_256_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"

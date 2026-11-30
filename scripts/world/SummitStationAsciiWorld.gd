@@ -661,8 +661,9 @@ func _confirm_final_choice(choice_idx: int) -> void:
 
 
 func _play_ending_dawn() -> void:
-	# FIN A : L'AUBE DU 24 DÉCEMBRE (~12s)
-	GameState.active_ending_id = "dawn"
+	# FIN A : L'AUBE DU 24 DÉCEMBRE -> geste au socle puis mini-film narratif en 6 actes -> EndingCredits
+	GameState.last_ending_type = "dawn"
+	GameState.ending_film_return_scene = "res://scenes/EndingCredits.tscn"
 	GameState.record_ending_unlocked(
 		ENDING_DAWN_FLAG,
 		"res://scenes/SummitStation.tscn",
@@ -674,17 +675,10 @@ func _play_ending_dawn() -> void:
 	_player.facing_right = true
 
 	var start_cam: Vector2 = _clamp_camera_target(Vector2(PEDESTAL_POS.x - 40.0, 220.0))
-	var station_cam: Vector2 = _clamp_camera_target(Vector2(80.0, 210.0))
 	var steps: Array[Dictionary] = [
 		{"type": "call", "callable": Callable(self, "_ending_a_extinguish_lantern")},
-		{"type": "wait", "duration": 2.4},
-		{"type": "caption", "text": "La flamme s'éteint sans un bruit. La neige reprend enfin sa chute ordinaire.", "duration": 2.8},
-		{"type": "pan", "target": station_cam, "duration": 2.6},
-		{"type": "call", "callable": Callable(self, "_ending_a_tick_clock_2343")},
-		{"type": "wait", "duration": 1.15},
-		{"type": "call", "callable": Callable(self, "_ending_a_dawn_0615")},
-		{"type": "caption", "text": "Dans la vallée, le givre cède. Le matin du 24 décembre commence à peine.", "duration": 3.0},
-		{"type": "call", "callable": Callable(self, "_go_to_ending_credits")}
+		{"type": "wait", "duration": 2.2},
+		{"type": "call", "callable": Callable(self, "_go_to_ending_film")}
 	]
 	CinematicManager.play_sequence("ending_dawn", start_cam, steps, "")
 
@@ -695,8 +689,8 @@ func _ending_a_extinguish_lantern() -> void:
 	_play_chime_tone(440.0, 293.66, 1.1, -15.0)
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(self, "_dawn_t", 1.0, 8.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(self, "_wind_scale", 0.35, 3.2)
+	tw.tween_property(self, "_dawn_t", 0.22, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "_wind_scale", 0.35, 2.2)
 
 
 func _ending_a_tick_clock_2343() -> void:
@@ -711,8 +705,9 @@ func _ending_a_dawn_0615() -> void:
 
 
 func _play_ending_eternal_night() -> void:
-	# FIN B : LA NUIT DE 23:42 (~12s)
-	GameState.active_ending_id = "eternal_night"
+	# FIN B : LA NUIT DE 23:42 -> geste au socle puis mini-film narratif en 6 actes -> EndingCredits
+	GameState.last_ending_type = "eternal_night"
+	GameState.ending_film_return_scene = "res://scenes/EndingCredits.tscn"
 	GameState.record_ending_unlocked(
 		ENDING_NIGHT_FLAG,
 		"res://scenes/SummitStation.tscn",
@@ -724,16 +719,10 @@ func _play_ending_eternal_night() -> void:
 	_player.facing_right = true
 
 	var start_cam: Vector2 = _clamp_camera_target(Vector2(PEDESTAL_POS.x - 60.0, 220.0))
-	var west_terrace_cam: Vector2 = _clamp_camera_target(Vector2(1440.0, 220.0))
-	var alone_word: String = "Seule" if GameState.player_gender == "femme" else "Seul"
 	var steps: Array[Dictionary] = [
 		{"type": "call", "callable": Callable(self, "_ending_b_calm_blizzard")},
-		{"type": "wait", "duration": 2.3},
-		{"type": "caption", "text": "La tempête s'apaise autour de ta flamme. Le temps reste posé sur 23h42.", "duration": 3.0},
-		{"type": "call", "callable": Callable(self, "_ending_b_turn_toward_forest")},
-		{"type": "pan", "target": west_terrace_cam, "duration": 3.2},
-		{"type": "caption", "text": "%s avec la neige lente, les feux tièdes et les bêtes... personne ne partira jamais." % alone_word, "duration": 3.2},
-		{"type": "call", "callable": Callable(self, "_go_to_ending_credits")}
+		{"type": "wait", "duration": 2.2},
+		{"type": "call", "callable": Callable(self, "_go_to_ending_film")}
 	]
 	CinematicManager.play_sequence("ending_eternal_night", start_cam, steps, "")
 
@@ -754,6 +743,11 @@ func _ending_b_turn_toward_forest() -> void:
 	_player.facing_right = false
 	var tw: Tween = create_tween()
 	tw.tween_property(_player, "global_position", Vector2(1540.0, 266.0), 3.4).set_trans(Tween.TRANS_SINE)
+
+
+func _go_to_ending_film() -> void:
+	GameState.ending_film_return_scene = "res://scenes/EndingCredits.tscn"
+	SceneManager.transition_to("res://scenes/EndingFilm.tscn", "", null, 0.85)
 
 
 func _go_to_ending_credits() -> void:
