@@ -416,15 +416,16 @@ func _draw_beam_chime_carving(origin_cx: int, origin_cy: int, l_flick: float) ->
 
 	var lines: PackedStringArray = PackedStringArray([
 		"========================================",
-		"|   .---.        .          .-.        |",
-		"|  / ### \\      (_)        / : \\       |",
-		"|  ===O===      (*)        ==o==       |",
+		"|    .---.                             |",
+		"|   / ::: \\                  .-.       |",
+		"|   | ::# |       ._.       / : \\      |",
+		"|   `=(O)='       (*)       ==o==      |",
 		"========================================"
 	])
 	var sh: int = lines.size()
 	var sw: int = lines[0].length()
 	var x0: int = cx - sw / 2
-	var y0: int = cy - sh / 2
+	var y0: int = cy - 2
 
 	for ry: int in range(sh):
 		var line: String = lines[ry]
@@ -435,7 +436,7 @@ func _draw_beam_chime_carving(origin_cx: int, origin_cy: int, l_flick: float) ->
 			if ch == " ":
 				_canvas.clear_cell(px, py)
 				continue
-			var is_carving: bool = (ry >= 1 and ry <= 3 and rx >= 2 and rx <= sw - 3)
+			var is_carving: bool = (ry >= 1 and ry <= 4 and rx >= 2 and rx <= sw - 3)
 			_canvas.put_str_char(px, py, ch, carve_hi if is_carving else beam_lo)
 
 

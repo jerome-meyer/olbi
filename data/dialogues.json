@@ -1,4 +1,7 @@
 {
+	"first_pebble_gag": {
+		"default": "C'est juste un caillou couvert de givre. Promis, il n'y a rien sous les autres."
+	},
 	"fox_scarf": {
 		"default": "Une écharpe en laine sombre, roulée contre le flanc du renard.\nElle sent encore la fumée de bois... et quelque chose d'étrangement familier.",
 		"tag_new": "[ souvenir conservé ]"
@@ -35,8 +38,8 @@
 	"hamlet_window": {
 		"default": "Une épaisse fleur de givre opaque recouvre tout le carreau.\nÀ travers la glace, on ne distingue dehors que la neige qui tombe."
 	},
-	"hamlet_closed_door": {
-		"default": "La porte est verrouillée de l'intérieur, la poignée glacée.\nDe la chaleur filtre sous le seuil, mais personne ne répond quand tu frappes."
+	"hamlet_boarded_house": {
+		"default": "Les volets sont cloués de l'intérieur depuis des hivers ; personne n'y habite plus."
 	},
 	"hamlet_workshop_locked": {
 		"default": "La serrure de l'ancien atelier est scellée par une épaisse gangue de givre.\nUne vieille conduite de fonte file sous la neige vers les braseros éteints du hameau."

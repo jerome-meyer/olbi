@@ -141,6 +141,11 @@ func _test_dialogue_and_clue_integrity() -> void:
 		return
 	var dlg: Dictionary = parsed as Dictionary
 
+	# Clés v1.1 (chalet ouest condamné & Easter egg premier caillou)
+	_assert(dlg.has("hamlet_boarded_house"), "Clé hamlet_boarded_house manquante dans dialogues.json")
+	_assert(dlg.has("first_pebble_gag"), "Clé first_pebble_gag manquante dans dialogues.json")
+	_assert(not dlg.has("hamlet_closed_door"), "Ancienne clé hamlet_closed_door doit être remplacée par hamlet_boarded_house")
+
 	# Aucune clé morte héritée des anciens placeholders
 	for dead_key: String in ["lake_caves_arch", "cave_north_stairs", "dead_woods_bridge_open"]:
 		_assert(not dlg.has(dead_key), "Clé morte détectée dans dialogues.json : %s" % dead_key)
@@ -295,6 +300,16 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 	var forest: Node = await _spawn_scene("res://scenes/Forest.tscn")
 	_assert(GameState.current_zone == "forest", "Zone active attendue : forest")
 	_assert(GameState.last_player_pos.distance_to(Vector2(0.0, 200.0)) < 2.0, "save.json doit enregistrer la position post-téléportation en Forêt")
+	# Easter egg du premier caillou près du départ
+	var first_pebble: Interactable = forest.get_node_or_null("FirstPebbleInteractable") as Interactable
+	var forest_dlg: DialogueBox = forest.get_node_or_null("DialogueBox") as DialogueBox
+	_assert(first_pebble != null and forest_dlg != null, "FirstPebbleInteractable et DialogueBox doivent exister dans Forest")
+	if first_pebble != null and forest_dlg != null:
+		first_pebble.interact(forest.get_node("Player"))
+		_assert(GameState.is_dialogue_open, "Interagir avec le premier caillou doit ouvrir DialogueBox")
+		_assert("rien sous les autres" in str(forest_dlg.get("_full_text")), "Texte first_pebble_gag attendu dans DialogueBox")
+		forest_dlg.close_dialogue()
+		_assert(not GameState.is_dialogue_open, "DialogueBox Forest doit se refermer proprement")
 	await _free_scene(forest)
 
 	var burrow: Node = await _spawn_scene("res://scenes/FoxBurrow.tscn")
@@ -308,6 +323,17 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 	var hamlet: Node = await _spawn_scene("res://scenes/Hamlet.tscn")
 	_assert(GameState.last_player_pos.distance_to(Vector2(-1750.0, 185.0)) < 2.0, "Spawn Hamlet sauvegardé incorrectement : %s" % str(GameState.last_player_pos))
 	_assert(not GameState.has_flag("hamlet_workshop_unlocked"), "Atelier doit être verrouillé avant les 2 braseros")
+
+	# Chalet fermé décoratif à l'Ouest du Hameau (hamlet_boarded_house)
+	var boarded_chalet: Interactable = hamlet.get_node_or_null("ClosedChalet_0") as Interactable
+	var hamlet_dlg: DialogueBox = hamlet.get_node_or_null("DialogueBox") as DialogueBox
+	_assert(boarded_chalet != null and hamlet_dlg != null, "ClosedChalet_0 et DialogueBox doivent exister dans Hamlet")
+	if boarded_chalet != null and hamlet_dlg != null:
+		boarded_chalet.interact(hamlet.get_node("Player"))
+		_assert(GameState.is_dialogue_open, "Interagir avec le chalet ouest doit ouvrir DialogueBox")
+		_assert("volets sont cloués" in str(hamlet_dlg.get("_full_text")), "Texte hamlet_boarded_house attendu dans DialogueBox")
+		hamlet_dlg.close_dialogue()
+		_assert(not GameState.is_dialogue_open, "DialogueBox Hamlet doit se refermer proprement")
 
 	# Chauffe les 2 braseros ThermalTarget
 	var bw: ThermalTarget = hamlet.get_node_or_null("BrazierWest") as ThermalTarget
@@ -410,11 +436,29 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 
 	if c_small != null and c_large != null and c_med != null:
 		var dummy_p: Node = woods.get_node("Player")
-		# Test mauvais ordre (Petite -> Moyenne -> Grande)
+		# Compteur initial à 0 : rien affiché au-dessus du clocher
+		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Compteur cloches doit démarrer à 0")
+
+		# Test progression 1 -> 2 puis reset automatique après 8s d'inactivité
+		c_large.interact(dummy_p)
+		_assert(int(woods.call("get_chime_indicator_count")) == 1, "1er coup de cloche doit afficher 1 point")
+		c_small.interact(dummy_p)
+		_assert(int(woods.call("get_chime_indicator_count")) == 2, "2e coup de cloche doit afficher 2 points")
+		woods.call("_update_chime_sequence", 4.0)
+		_assert(int(woods.call("get_chime_indicator_count")) == 2, "Après 4s (< 8s), les 2 points doivent rester affichés")
+		woods.call("_update_chime_sequence", 4.2)
+		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Après 8s d'inactivité, la séquence doit se réinitialiser à 0")
+
+		# Test mauvais ordre (Petite -> Moyenne -> Grande) : maintien 0.6s des 3 points puis effacement simultané
 		c_small.interact(dummy_p)
 		c_med.interact(dummy_p)
 		c_large.interact(dummy_p)
 		_assert(not GameState.has_flag("dead_woods_chimes_solved"), "Mauvais ordre de carillons ne doit pas ouvrir le pont")
+		_assert(int(woods.call("get_chime_indicator_count")) == 3, "Les 3 points doivent rester visibles immédiatement après un mauvais 3e coup")
+		woods.call("_update_chime_sequence", 0.30)
+		_assert(int(woods.call("get_chime_indicator_count")) == 3, "Pendant les 0.6s de maintien, les 3 points doivent rester affichés")
+		woods.call("_update_chime_sequence", 0.35)
+		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Après 0.6s sur une mauvaise combinaison, les 3 points doivent disparaître d'un coup")
 
 		# Test bon ordre (Grande -> Petite -> Moyenne)
 		c_large.interact(dummy_p)
@@ -422,6 +466,7 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 		c_med.interact(dummy_p)
 		_assert(GameState.has_flag("dead_woods_chimes_solved"), "L'ordre Grande -> Petite -> Moyenne doit ouvrir le Pont Suspendu")
 		_assert(GameState.has_flag("bell_tower_solved"), "bell_tower_solved doit aussi être activé")
+		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Une fois l'énigme résolue, l'indicateur du clocher doit revenir à 0")
 	CinematicManager.cancel()
 	await _free_scene(woods)
 

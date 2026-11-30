@@ -639,11 +639,11 @@ func _create_portals_and_colliders() -> void:
 		else:
 			var closed_door: Interactable = Interactable.new()
 			closed_door.name = "ClosedChalet_%d" % i
-			closed_door.position = c_pos + Vector2(0.0, 22.0)
+			closed_door.position = c_pos + Vector2(0.0, 24.0)
 			closed_door.prompt_text = "[E]"
-			closed_door.prompt_offset = Vector2(0.0, -138.0)
-			closed_door.warm_theme = true
-			closed_door.interaction_radius = 56.0
+			closed_door.prompt_offset = Vector2(0.0, -142.0)
+			closed_door.warm_theme = false
+			closed_door.interaction_radius = 68.0
 			closed_door.interacted.connect(_on_closed_door_interacted)
 			add_child(closed_door)
 
@@ -1066,7 +1066,7 @@ func _on_player_step_taken(world_pos: Vector2) -> void:
 func _on_closed_door_interacted(_player_node: Node) -> void:
 	if _thought_overlay != null:
 		_thought_overlay.hide_immediately()
-	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("hamlet_closed_door"), "")
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines("hamlet_boarded_house"), "")
 
 
 func _render_frame() -> void:
