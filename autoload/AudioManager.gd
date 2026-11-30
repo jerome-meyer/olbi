@@ -16,6 +16,7 @@ const INTERIOR_ZONES: Array[String] = [
 	"beaver_lodge",
 	"ermine_hollow",
 	"bell_tower_sanctuary",
+	"train_car_interior",
 	"station_waiting_room"
 ]
 
@@ -23,6 +24,7 @@ const SURFACE_BY_ZONE: Dictionary = {
 	"forest": "step_snow",
 	"hamlet": "step_snow",
 	"dead_woods": "step_snow",
+	"viaduct_approach": "step_snow",
 	"summit_station": "step_snow",
 	"mirror_lake": "step_ice",
 	"crystal_caves": "step_stone",
@@ -33,6 +35,7 @@ const SURFACE_BY_ZONE: Dictionary = {
 	"hamlet_workshop": "step_wood",
 	"beaver_lodge": "step_wood",
 	"bell_tower_sanctuary": "step_wood",
+	"train_car_interior": "step_wood",
 	"station_waiting_room": "step_wood"
 }
 
@@ -47,7 +50,8 @@ const ALL_SFX_NAMES: Array[String] = [
 	"sfx_passage_unlock",
 	"sfx_echo_whisper",
 	"sfx_ui_move", "sfx_ui_confirm", "sfx_ui_cancel",
-	"sfx_page_turn", "sfx_clock_tick"
+	"sfx_page_turn", "sfx_clock_tick",
+	"sfx_fox_yap", "sfx_switch_clank"
 ]
 
 var _sfx_cache: Dictionary = {} # String -> AudioStream

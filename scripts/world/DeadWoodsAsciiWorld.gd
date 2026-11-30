@@ -460,7 +460,7 @@ func _create_portals_puzzles_and_colliders() -> void:
 	if _bridge_open:
 		_disable_bridge_blocking()
 
-	# 8. Tablier du pont suspendu au-delà du portail -> Biome 6 (L'Ascension & La Gare du Col)
+	# 8. Tablier du pont suspendu au-delà du portail -> Approche du Viaduc & Voie de Triage (Renard Guide + Wagon)
 	var bridge_deck: Portal = Portal.new()
 	bridge_deck.name = "ColSuspensionBridgePortal"
 	bridge_deck.position = BRIDGE_DECK_POS
@@ -468,11 +468,11 @@ func _create_portals_puzzles_and_colliders() -> void:
 	bridge_deck.prompt_offset = Vector2(0.0, -82.0)
 	bridge_deck.warm_theme = false
 	bridge_deck.interaction_radius = 78.0
-	bridge_deck.target_scene = "res://scenes/SummitStation.tscn"
-	bridge_deck.target_zone = "summit_station"
+	bridge_deck.target_scene = "res://scenes/ViaductApproach.tscn"
+	bridge_deck.target_zone = "viaduct_approach"
 	bridge_deck.save_current_zone = "dead_woods"
 	bridge_deck.return_position = Vector2(1840.0, 250.0)
-	bridge_deck.fallback_spawn_position = Vector2(-2160.0, 260.0)
+	bridge_deck.fallback_spawn_position = Vector2(-1940.0, 255.0)
 	bridge_deck.fade_duration = 0.55
 	add_child(bridge_deck)
 

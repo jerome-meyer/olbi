@@ -318,10 +318,20 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 240.0) / 480.0, 0.0, 1.0)
 				py_norm = clampf((p.y + 125.0) / 290.0, 0.0, 1.0)
 				_mm_plot(rows, 7, 6, "v")  # Descente vers le Bois Mort
+			"viaduct_approach":
+				px_norm = clampf((p.x + 2120.0) / 4180.0, 0.0, 1.0)
+				py_norm = clampf((p.y - 114.0) / 316.0, 0.0, 1.0)
+				_mm_plot(rows, 0, 3, "<")  # Retour Ouest vers le Bois Mort
+				_mm_plot(rows, 10, 1, "+" if GameState.has_flag("viaduct_switch_thawed") else "x") # Wagon de voyageurs
+				_mm_plot(rows, 14, 3, ">" if (GameState.has_flag("viaduct_switch_thawed") or GameState.has_visited_zone("summit_station")) else "x") # Vers la Gare du Col
+			"train_car_interior":
+				px_norm = clampf((p.x + 336.0) / 672.0, 0.0, 1.0)
+				py_norm = clampf((p.y + 96.0) / 192.0, 0.0, 1.0)
+				_mm_plot(rows, 0, 3, "<")  # Sortie vers la voie de triage
 			"summit_station":
 				px_norm = clampf((p.x + 2360.0) / 4620.0, 0.0, 1.0)
 				py_norm = clampf((p.y - 114.0) / 316.0, 0.0, 1.0)
-				_mm_plot(rows, 0, 3, "<")  # Retour Ouest vers le Bois Mort
+				_mm_plot(rows, 0, 3, "<")  # Retour Ouest vers le Viaduc & Voie de Triage
 				_mm_plot(rows, 7, 1, "+")  # Salle d'attente de la Gare
 				_mm_plot(rows, 12, 3, "o") # Bassin d'eau calme & Socle
 			"station_waiting_room":

@@ -133,6 +133,37 @@
 	"dead_woods_bridge_locked": {
 		"default": "Les câbles et le portail du pont suspendu sont pris dans un givre cristallin.\nLa glace vibre faiblement au vent, comme une corde qui attend un accord.\nImpossible de forcer le passage tant que le gel tient les attaches."
 	},
+	"fox_guide_observe": {
+		"default": "Le petit renard roux reste assis dans la neige près de la voie, la queue repliée.\nIl te regarde calmement, puis tourne un instant le museau vers le wagon\navant de cligner des yeux dans le froid."
+	},
+	"viaduct_switch_frozen": {
+		"default": "Un lourd levier d'aiguillage en fonte, soudé dans une gangue de givre.\nSa tringle file le long des traverses vers le signal du viaduc et la portière du wagon.\nUne chaleur prolongée suffirait peut-être à briser la glace."
+	},
+	"viaduct_switch_thawed": {
+		"default": "Le givre a cédé : le levier d'aiguillage a basculé avec un choc sourd.\nSur la voie de triage, le signal s'est réchauffé et la portière du wagon est libre."
+	},
+	"viaduct_car_locked": {
+		"default": "La portière coulissante du wagon est bloquée par une épaisse croûte de gel.\nUne tringle de commande court sous la neige jusqu'à l'aiguillage voisin."
+	},
+	"viaduct_signal_locked": {
+		"default": "Le sémaphore du viaduc reste figé en travers de la voie vers la Gare du Col.\nLa commande d'aiguillage de la voie de triage n'a pas encore basculé."
+	},
+	"train_luggage": {
+		"default": "Des valises sanglées et des paquets ficelés s'empilent déjà sur les porte-bagages.\nSur les étiquettes cartonnées : « Moreau », « Delacroix », « Vasseur — 24 déc. ».\nTout le hameau a chargé ses affaires avant le repas de Noël, pour le départ du matin.",
+		"tag_new": "[ indice conservé ]"
+	},
+	"train_tickets": {
+		"default": "Deux billets de train soigneusement posés sur une banquette réservée près de la vitre.\n« Vallée -> Sud — Départ : 24 déc. — 06h15 — Voiture 1, places 12 & 14. »\nLe wagon est vide : à cette heure de la nuit, personne n'est encore monté à bord.",
+		"tag_new": "[ indice conservé ]"
+	},
+	"train_conductor_log": {
+		"default": "Feuille de service du chef de train, laissée sur la tablette de contrôle :\n« Très belle soirée de Noël avec les miens au Hameau. Je dois malheureusement\nreprendre mon poste tôt : le wagon est prêt, départ maintenu pour 06h15. »",
+		"tag_new": "[ fragment conservé ]"
+	},
+	"train_window_memory": {
+		"homme": "À travers le givre du carreau, les rails filent seuls vers la Gare du Col.\nDans ce wagon désert prêt pour l'aube, tu restes un instant saisi par le silence.\nComme si quelqu'un avait voulu retenir cette nuit avant que tout ne s'éloigne.",
+		"femme": "À travers le givre du carreau, les rails filent seuls vers la Gare du Col.\nDans ce wagon désert prêt pour l'aube, tu restes un instant saisie par le silence.\nComme si quelqu'un avait voulu retenir cette nuit avant que tout ne s'éloigne."
+	},
 	"summit_sign": {
 		"default": "Une plaque métallique rongée par le givre au bord des rails.\n« Col de la Vallée — Alt. 1 840 m — Gare terminale. »",
 		"tag_new": "[ inscription conservée ]"

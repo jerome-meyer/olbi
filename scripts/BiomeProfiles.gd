@@ -49,6 +49,10 @@ static func get_biome_display_name(zone_id: String) -> String:
 			return "Bois Mort & Vieux Clocher"
 		"bell_tower_sanctuary", "bird_sanctuary":
 			return "Sanctuaire des Oiseaux"
+		"viaduct_approach":
+			return "Approche du Viaduc & Voie de Triage"
+		"train_car_interior":
+			return "Wagon de Voyageurs (Voie de Triage)"
 		"summit_station", "col_station":
 			return "L'Ascension & La Gare du Col"
 		"station_waiting_room":
@@ -67,7 +71,7 @@ static func get_parent_biome(zone_id: String) -> String:
 			return "mirror_lake"
 		"crystal_caves", "ermine_hollow":
 			return "crystal_caves"
-		"dead_woods", "bell_tower_sanctuary", "bird_sanctuary":
+		"dead_woods", "bell_tower_sanctuary", "bird_sanctuary", "viaduct_approach", "train_car_interior":
 			return "dead_woods"
 		"summit_station", "station_waiting_room", "col_station":
 			return "summit_station"
@@ -246,6 +250,40 @@ static func _ensure_profiles() -> void:
 			"c0": Color(0.46, 0.46, 0.62, 0.72),
 			"c1": Color(0.70, 0.72, 0.84, 0.84),
 			"c2": Color(0.90, 0.92, 0.98, 0.92)
+		}
+	}
+
+	# 5b. APPROCHE DU VIADUC & VOIE DE TRIAGE (Transition entre Bois Mort et Gare du Col)
+	_cache["viaduct_approach"] = {
+		"id": "viaduct_approach",
+		"name": "Approche du Viaduc & Voie de Triage",
+		"sky_mode": "dead_woods",
+		"palette": {
+			"bg": Color(0.028, 0.033, 0.082, 1.0), # #070815 transition indigo-ardoise vers le Col
+			"aurora_lo": Color(0.070, 0.082, 0.160, 1.0),
+			"aurora_hi": Color(0.105, 0.118, 0.210, 1.0),
+			"aurora_a": Color(0.280, 0.325, 0.475, 1.0),
+			"aurora_b": Color(0.265, 0.310, 0.460, 1.0),
+			"ridge_far": Color(0.205, 0.245, 0.380, 1.0),
+			"ridge_mid": Color(0.150, 0.185, 0.300, 1.0),
+			"ground_valley": Color(0.110, 0.145, 0.235, 1.0),
+			"ground_mid": Color(0.172, 0.218, 0.335, 1.0),
+			"ground_crest": Color(0.250, 0.315, 0.460, 1.0),
+			"trail": Color(0.180, 0.205, 0.295, 1.0),
+			"tree_dark": Color(0.260, 0.310, 0.420, 1.0),
+			"tree_mid": Color(0.450, 0.510, 0.630, 1.0),
+			"tree_snow": Color(0.820, 0.870, 0.960, 1.0),
+			"fog": Color(0.210, 0.255, 0.385, 1.0),
+			"ambient_tint": Color(0.83, 0.85, 0.98, 1.0)
+		},
+		"weather": {
+			"type": "wind_snow",
+			"count": 110,
+			"wind_base": 2.45,
+			"speed_scale": 1.08,
+			"c0": Color(0.46, 0.52, 0.68, 0.72),
+			"c1": Color(0.70, 0.77, 0.90, 0.84),
+			"c2": Color(0.92, 0.95, 1.00, 0.92)
 		}
 	}
 
