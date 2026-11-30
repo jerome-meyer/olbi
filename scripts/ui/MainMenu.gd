@@ -1,6 +1,7 @@
 extends Control
 
-## Menu principal Neo-ASCII : [ CONTINUER ] (si sauvegarde), [ NOUVELLE PARTIE ] (Homme/Femme), [ OPTIONS ], [ QUITTER ].
+## Menu principal Neo-ASCII : [ CONTINUER ] (si sauvegarde), [ NOUVELLE PARTIE ] (Homme/Femme),
+## [ SOUVENIRS ] (dès qu'au moins une fin est débloquée), [ OPTIONS ], [ QUITTER ].
 
 const TITLE_ART: String = """   ██████╗ ██╗     ██████╗ ██╗
   ██╔═══██╗██║     ██╔══██╗██║
@@ -12,19 +13,25 @@ const TITLE_ART: String = """   ██████╗ ██╗     ████
 const GENDERS: Array[String] = ["homme", "femme"]
 const GENDER_LABELS: Array[String] = ["HOMME", "FEMME"]
 
-var _mode: String = "main" # "main" | "gender"
+var _mode: String = "main" # "main" | "gender" | "souvenirs"
 var _main_actions: Array[Dictionary] = []
+var _souvenirs_actions: Array[Dictionary] = []
+var _unlocked_endings: Array[String] = []
 var _selected_index: int = 0
 var _gender_index: int = 0
+var _souvenirs_index: int = 0
 var _pulse_time: float = 0.0
 var _launched: bool = false
 
 var _prompt_label: Label = null
 var _hint_label: Label = null
 var _main_menu_box: VBoxContainer = null
+var _souvenirs_box: VBoxContainer = null
 var _choice_row: HBoxContainer = null
 var _main_buttons: Array[Button] = []
+var _souvenirs_buttons: Array[Button] = []
 var _gender_buttons: Array[Button] = []
+var _diary_overlay: CompleteDiaryOverlay = null
 
 
 func _ready() -> void:
@@ -66,6 +73,10 @@ func _process(delta: float) -> void:
 		for i: int in range(_main_buttons.size()):
 			var b: Button = _main_buttons[i]
 			b.modulate = Color(1.16 * pulse, 1.30 * pulse, 1.52 * pulse, 1.0) if i == _selected_index else Color.WHITE
+	elif _mode == "souvenirs":
+		for i: int in range(_souvenirs_buttons.size()):
+			var b: Button = _souvenirs_buttons[i]
+			b.modulate = Color(1.18 * pulse, 1.32 * pulse, 1.56 * pulse, 1.0) if i == _souvenirs_index else Color.WHITE
 	else:
 		for i: int in range(_gender_buttons.size()):
 			var b: Button = _gender_buttons[i]
@@ -74,6 +85,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _launched or SceneManager.is_transitioning or PauseOverlay.is_open():
+		return
+	if _diary_overlay != null and _diary_overlay.is_open():
 		return
 
 	if _mode == "main":
@@ -90,6 +103,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 			AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.0)
 			_activate_main_action(_selected_index)
+			get_viewport().set_input_as_handled()
+	elif _mode == "souvenirs":
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			_mode = "main"
+			_refresh_view()
+			AudioManager.play_sfx("sfx_ui_cancel", 0.02, -5.0)
+			get_viewport().set_input_as_handled()
+		elif InputHelper.is_menu_nav_pressed(event, "move_up", "ui_up"):
+			_souvenirs_index = posmod(_souvenirs_index - 1, _souvenirs_actions.size())
+			_refresh_souvenirs_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
+			get_viewport().set_input_as_handled()
+		elif InputHelper.is_menu_nav_pressed(event, "move_down", "ui_down"):
+			_souvenirs_index = posmod(_souvenirs_index + 1, _souvenirs_actions.size())
+			_refresh_souvenirs_buttons()
+			AudioManager.play_sfx("sfx_ui_move", 0.03, -5.5)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+			AudioManager.play_sfx("sfx_ui_confirm", 0.02, -4.0)
+			_activate_souvenirs_action(_souvenirs_index)
 			get_viewport().set_input_as_handled()
 	else:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
@@ -133,10 +166,13 @@ func _setup_ui() -> void:
 	AsciiPalette.style_label(_prompt_label, AsciiPalette.DEFAULT_FONT_SIZE, AsciiPalette.COLD_TEXT)
 
 	# Construction de la liste d'actions du menu principal
+	_unlocked_endings = GameState.get_saved_unlocked_endings()
 	_main_actions.clear()
 	if GameState.has_save_file():
 		_main_actions.append({"id": "continue", "label": "CONTINUER"})
 	_main_actions.append({"id": "new_game", "label": "NOUVELLE PARTIE"})
+	if not _unlocked_endings.is_empty():
+		_main_actions.append({"id": "souvenirs", "label": "SOUVENIRS"})
 	_main_actions.append({"id": "options", "label": "OPTIONS"})
 	_main_actions.append({"id": "quit", "label": "QUITTER"})
 
@@ -157,6 +193,39 @@ func _setup_ui() -> void:
 		btn.pressed.connect(_activate_main_action.bind(i))
 		_main_menu_box.add_child(btn)
 		_main_buttons.append(btn)
+
+	# Sous-menu SOUVENIRS (mini-films débloqués + Journal Intime complet)
+	_souvenirs_actions.clear()
+	if _unlocked_endings.has("dawn"):
+		_souvenirs_actions.append({"id": "film_dawn", "label": "FIN I — L'AUBE DU 24 DÉCEMBRE (Film)"})
+	if _unlocked_endings.has("eternal_night"):
+		_souvenirs_actions.append({"id": "film_eternal_night", "label": "FIN II — LA NUIT DE 23h42 (Film)"})
+	if not _unlocked_endings.is_empty():
+		_souvenirs_actions.append({"id": "complete_diary", "label": "LIRE LE JOURNAL INTIME COMPLET (6 pages)"})
+		_souvenirs_actions.append({"id": "back", "label": "RETOUR"})
+
+	_souvenirs_box = VBoxContainer.new()
+	_souvenirs_box.name = "SouvenirsActionsBox"
+	_souvenirs_box.add_theme_constant_override("separation", 12)
+	_souvenirs_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_souvenirs_box.visible = false
+	vbox.add_child(_souvenirs_box)
+
+	for i: int in range(_souvenirs_actions.size()):
+		var btn: Button = Button.new()
+		btn.flat = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.add_theme_font_override("font", AsciiPalette.get_font())
+		btn.add_theme_font_size_override("font_size", AsciiPalette.DEFAULT_FONT_SIZE + 1)
+		btn.mouse_entered.connect(_on_souvenirs_hovered.bind(i))
+		btn.pressed.connect(_activate_souvenirs_action.bind(i))
+		_souvenirs_box.add_child(btn)
+		_souvenirs_buttons.append(btn)
+
+	_diary_overlay = CompleteDiaryOverlay.new()
+	_diary_overlay.name = "CompleteDiaryOverlay"
+	add_child(_diary_overlay)
 
 	_choice_row = $CenterContainer/VBoxContainer/ChoiceRow
 	var btn_homme: Button = $CenterContainer/VBoxContainer/ChoiceRow/HommeButton
@@ -189,15 +258,26 @@ func _refresh_hints() -> void:
 
 func _refresh_view() -> void:
 	var is_main: bool = _mode == "main"
+	var is_souvenirs: bool = _mode == "souvenirs"
 	_main_menu_box.visible = is_main
-	_choice_row.visible = not is_main
-	_prompt_label.text = "" if is_main else ("Qui s'éveille dans la neige ?   (%s : retour)" % InputHelper.get_prompt_label("ui_cancel"))
-	_prompt_label.visible = not is_main
-	_refresh_hints()
+	_souvenirs_box.visible = is_souvenirs
+	_choice_row.visible = _mode == "gender"
 	if is_main:
+		_prompt_label.text = ""
+		_prompt_label.visible = false
 		_refresh_main_buttons()
+	elif is_souvenirs:
+		_prompt_label.text = "Souvenirs de la vallée (%d / 2 fins débloquées)   ·   %s : retour" % [
+			_unlocked_endings.size(),
+			InputHelper.get_prompt_label("ui_cancel")
+		]
+		_prompt_label.visible = true
+		_refresh_souvenirs_buttons()
 	else:
+		_prompt_label.text = "Qui s'éveille dans la neige ?   (%s : retour)" % InputHelper.get_prompt_label("ui_cancel")
+		_prompt_label.visible = true
 		_refresh_gender_buttons()
+	_refresh_hints()
 
 
 func _refresh_main_buttons() -> void:
@@ -206,6 +286,17 @@ func _refresh_main_buttons() -> void:
 		var active: bool = i == _selected_index
 		btn.text = ("▸ [  %s  ] ◂" if active else "  [  %s  ]  ") % (_main_actions[i]["label"] as String)
 		var col: Color = AsciiPalette.COLD_TEXT if active else AsciiPalette.COLD_MUTED
+		btn.add_theme_color_override("font_color", col)
+		btn.add_theme_color_override("font_hover_color", AsciiPalette.COLD_TEXT)
+		btn.add_theme_color_override("font_pressed_color", AsciiPalette.COLD_TEXT)
+
+
+func _refresh_souvenirs_buttons() -> void:
+	for i: int in range(_souvenirs_buttons.size()):
+		var btn: Button = _souvenirs_buttons[i]
+		var active: bool = i == _souvenirs_index
+		btn.text = ("▸ [  %s  ] ◂" if active else "  [  %s  ]  ") % (_souvenirs_actions[i]["label"] as String)
+		var col: Color = Color(1.0, 0.88, 0.62, 1.0) if active else AsciiPalette.COLD_MUTED
 		btn.add_theme_color_override("font_color", col)
 		btn.add_theme_color_override("font_hover_color", AsciiPalette.COLD_TEXT)
 		btn.add_theme_color_override("font_pressed_color", AsciiPalette.COLD_TEXT)
@@ -229,6 +320,13 @@ func _on_main_hovered(index: int) -> void:
 	_refresh_main_buttons()
 
 
+func _on_souvenirs_hovered(index: int) -> void:
+	if _launched or _mode != "souvenirs":
+		return
+	_souvenirs_index = index
+	_refresh_souvenirs_buttons()
+
+
 func _on_gender_hovered(index: int) -> void:
 	if _launched or _mode != "gender":
 		return
@@ -248,16 +346,50 @@ func _activate_main_action(index: int) -> void:
 		"new_game":
 			_mode = "gender"
 			_refresh_view()
+		"souvenirs":
+			_mode = "souvenirs"
+			_souvenirs_index = 0
+			_refresh_view()
 		"options":
 			PauseOverlay.open_options_standalone()
 		"quit":
 			get_tree().quit()
 
 
+func _activate_souvenirs_action(index: int) -> void:
+	if _launched or SceneManager.is_transitioning:
+		return
+	if index < 0 or index >= _souvenirs_actions.size():
+		return
+	var action_id: String = _souvenirs_actions[index]["id"] as String
+	match action_id:
+		"film_dawn":
+			_launch_souvenirs_film("dawn")
+		"film_eternal_night":
+			_launch_souvenirs_film("eternal_night")
+		"complete_diary":
+			GameState.sync_gender_from_save()
+			if _diary_overlay != null:
+				_diary_overlay.open_diary(0)
+		"back":
+			_mode = "main"
+			_refresh_view()
+
+
+func _launch_souvenirs_film(ending_type: String) -> void:
+	_launched = true
+	GameState.sync_gender_from_save()
+	GameState.last_ending_type = ending_type
+	GameState.ending_film_return_scene = "res://scenes/MainMenu.tscn"
+	SceneManager.transition_to("res://scenes/EndingFilm.tscn", "", null, 0.70)
+
+
 func _start_new_game(index: int) -> void:
 	if _launched or SceneManager.is_transitioning:
 		return
 	_launched = true
+	var preserved_endings: Array[String] = GameState.get_saved_unlocked_endings()
 	GameState.reset_run()
+	GameState.unlocked_endings = preserved_endings
 	GameState.set_player_gender(GENDERS[index])
 	SceneManager.transition_to("res://scenes/IntroCutscene.tscn", "menu", null, 0.6)

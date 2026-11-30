@@ -1,7 +1,7 @@
 # CONTEXT.md — Architecture, État Actuel & Conventions (OLBI)
 
 > **Guide de reprise pour toute nouvelle session** : Lis `CONTEXT.md`, `WORLD.md` et `TODO.md` avant toute modification.
-> **Point d'arrêt actuel** : **Les 6 biomes complets d'OLBI + la séquence de transition Viaduc / Renard Guide / Wagon de voyageurs (`v1.1`) sont jouables de bout en bout** (Forêt de Givre, Le Hameau Endormi, Le Lac Miroir & Marais Gelés, Les Grottes de Cristal & Galerie, Le Bois Mort & Le Vieux Clocher, **Approche du Viaduc & Voie de Triage** + **Wagon de Voyageurs**, **L'Ascension & La Gare du Col** + **Salle d'Attente** + **Générique Pure-ASCII**, révélation finale devant le bassin d'eau calme et **2 fins jouables**), avec **Passe Confort Visuel & Repos de l'œil** respectée sur les **19 scènes (0 erreur)**. Dépôt Git privé : `github.com/jerome-meyer/olbi`.
+> **Point d'arrêt actuel** : **`v1.1` complète et packagée** — Les 6 biomes complets d'OLBI + la séquence de transition Viaduc / Renard Guide / Wagon de voyageurs + le **mini-film narratif de fin en 6 actes** (`EndingFilm.tscn`, Pure-ASCII temps réel ~65s, 2 dénouements H/F), le **Journal Intime complet (6 pages H/F)** et le menu **`SOUVENIRS`** sont jouables de bout en bout, avec **Passe Confort Visuel & Repos de l'œil** respectée sur les **20 scènes (0 erreur, 840 assertions PASS)**. Dépôt Git privé : `github.com/jerome-meyer/olbi`.
 
 ## 1. Vision technique & Décisions validées (À NE PAS CASSER)
 **OLBI** est un jeu d'exploration contemplatif et d'énigmes (objectif 1h30–2h, 6 biomes interconnectés) en vue 2.5D sous **Godot 4.7 (GDScript)**.
@@ -40,18 +40,18 @@
 ├── tools/
 │   ├── generate_sfx.py               # Générateur Python stdlib des 28 SFX WAV dans assets/audio/sfx/
 │   ├── prepare_icons.py              # Génère assets/icons/olbi.{ico,_256.png,_512.png} (recadrage carré centré)
-│   └── build_installers.sh           # Build unifié --linux / --windows / --all -> dist/OLBI-v1.0-*
+│   └── build_installers.sh           # Build unifié --linux / --windows / --all [--version 1.1] -> dist/OLBI-v<ver>-*
 ├── data/
-│   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes homme/femme)
+│   └── dialogues.json                # Textes d'inspection centralisés (3 lignes max, variantes H/F) + Journal Intime complet (complete_diary, 6 pages H/F)
 ├── autoload/
-│   ├── GameState.gd                  # Sauvegarde JSON user://save.json, settings.cfg live (incl. gamepad_vibration, music_volume, sfx_volume), flags, dialogues.json, lecteur Music continu
+│   ├── GameState.gd                  # Sauvegarde JSON user://save.json (incl. unlocked_endings & last_ending_type), settings.cfg live, flags, dialogues.json, lecteur Music continu
 │   ├── AudioManager.gd               # Pool SFX (8 lecteurs bus SFX), chargement WAV Windows-safe, pas par surface, réverb/cocon par zone & ducking cinématique
 │   ├── InputHelper.gd                # Détection live clavier/manette (anti-drift 0.25), prompts dynamiques [E]<->[A], anti-répétition stick menu & micro-vibrations
 │   ├── SceneManager.gd               # Transitions fondu au noir + repositionnement exact du joueur
 │   ├── PauseOverlay.gd               # Menu pause + Options graphiques/audio/vibrations en direct (Échap / Start, couche 90)
 │   └── ExplorationOverlays.gd        # Carte de la Vallée (M / Y / View), Carnet (Tab / X, défilement stick, bascule LB/RB) & Mini-carte 15×7 100% opaque optionnelle (couche 35)
 ├── scenes/
-│   ├── MainMenu.tscn                 # [ CONTINUER ], [ NOUVELLE PARTIE ] (Homme/Femme), [ OPTIONS ], [ QUITTER ]
+│   ├── MainMenu.tscn                 # [ CONTINUER ], [ NOUVELLE PARTIE ] (Homme/Femme), [ SOUVENIRS ] (dès 1 fin débloquée), [ OPTIONS ], [ QUITTER ]
 │   ├── IntroCutscene.tscn            # Cinématique d'intro (écran noir, texte blanc, 4 temps sans spoil)
 │   ├── Player.tscn                   # CharacterBody2D + Camera2D (smoothing 9.0 + deadzone anti-tremblement 0.05..0.06)
 │   ├── Forest.tscn                   # Biome 1 : Forêt de Givre (hub central, micro-cinématique réveil, passages Est -> Hamlet & Sud -> MirrorLake)
@@ -68,15 +68,17 @@
 │   ├── BellTowerSanctuary.tscn       # Intérieur Biome 5 : Sanctuaire des Oiseaux (charpente, panorama Col, harfang + 2 oiseaux d'hiver, poutre Grande->Petite->Moyenne, pages & cahier)
 │   ├── ViaductApproach.tscn          # Transition 5b : Approche du Viaduc & Voie de Triage (Renard Guide avec empreintes ambre + jappements, aiguillage gelé ThermalTarget, wagon de triage -> TrainCarInterior, signal Est -> SummitStation)
 │   ├── TrainCarInterior.tscn         # Intérieur 5b : Wagon de Voyageurs vide à 23h42 (couloir, banquettes, fenêtres givrées, porte-bagages, lampe vacillante, bagages, billets 06h15, feuille de service chef de train, Écho & souvenir H/F)
-│   ├── SummitStation.tscn            # Biome 6 : L'Ascension & La Gare du Col (blizzard maîtrisé -50% torche, gare/horloge 23:42/wagon, bassin reflet net, socle, révélation & 2 fins)
+│   ├── SummitStation.tscn            # Biome 6 : L'Ascension & La Gare du Col (blizzard maîtrisé -50% torche, gare/horloge 23:42/wagon, bassin reflet net, socle, révélation & 2 fins -> EndingFilm)
 │   ├── StationWaitingRoom.tscn       # Intérieur Biome 6 : Salle d'Attente (guichet fermé, valises, tableau 06:15, horloge 23:42, dernier Écho, station_last_note H/F)
-│   ├── EndingCredits.tscn            # Générique de fin Pure-ASCII (FIN I / FIN II, logo Pure-ASCII, récapitulatif, retour MainMenu sans écraser la sauvegarde)
+│   ├── EndingFilm.tscn               # Mini-film narratif de fin en 6 actes Pure-ASCII TrueColor temps réel (~65s, lettrebox, sous-titres H/F, Fin I Aube / Fin II Nuit, skip discret)
+│   ├── EndingCredits.tscn            # Générique de fin Pure-ASCII (FIN I / FIN II, [R]/[Y] Revoir le film, [J]/[X] Journal Intime complet, retour MainMenu sans écraser la sauvegarde)
 │   └── ui/
 │       ├── DialogueBox.tscn          # Boîte terminal (couche 20) pour lecture des indices
 │       └── InteractPrompt.tscn       # Petit indicateur discret [E] (couche 20)
 └── scripts/
     ├── BiomeProfiles.gd              # Profils des 6 biomes (sky_mode, palettes nuit calmes, météo, render_sky_backdrop + lune voilée + cave_ceiling)
     ├── CinematicManager.gd           # Autoload cinématiques in-engine ASCII (couche 40, lettrebox, pan caméra, sous-titres)
+    ├── EndingFilmController.gd       # Contrôleur du mini-film de fin en 6 actes (AsciiGridCanvas, fondus 0.8s, 2 fins, accords H/F, skip maintien [Entrée]/[A]/[Échap]/[B])
     ├── puzzles/
     │   ├── ThermalTarget.gd          # Objet pris dans le givre qui fond à la chaleur de la lanterne -> flag GameState
     │   ├── CrystalRelay.gd           # Cristal harmonique interactif [E] à 3 états (CYAN / EMERAUDE / AMBRE) avec persistance GameState
@@ -92,9 +94,10 @@
     │   ├── Interactable.gd           # Base Area2D + projection écran du prompt [E] sur couche 20
     │   └── Portal.gd                 # Transition scène + sauvegarde position de retour
     ├── ui/
-    │   ├── MainMenu.gd               # Menu principal complet (Continuer / Nouvelle Partie / Options / Quitter)
+    │   ├── MainMenu.gd               # Menu principal complet (Continuer / Nouvelle Partie / Souvenirs / Options / Quitter)
     │   ├── IntroCutscene.gd          # Cinématique d'ouverture accordée Homme/Femme -> lance Forest.tscn
-    │   ├── EndingCredits.gd          # Générique de fin Pure-ASCII (FIN I / FIN II, récapitulatif, retour MainMenu)
+    │   ├── EndingCredits.gd          # Générique de fin Pure-ASCII (FIN I / FIN II, [R]/[Y] film, [J]/[X] Journal Intime, retour MainMenu)
+    │   ├── CompleteDiaryOverlay.gd   # Overlay terminal Pure-ASCII navigable page par page (6 pages H/F) partagé entre EndingCredits et SOUVENIRS
     │   ├── DialogueBox.gd            # Fenêtre terminal 3-4 lignes (couche 20)
     │   ├── InteractPrompt.gd         # Badge discret [E] flottant (couche 20)
     │   └── ThoughtOverlay.gd         # Pensées intérieures éphémères sur fond sombre lisible (couche 20)
@@ -146,15 +149,15 @@
   - **NSIS 64-bit sur Fedora (`mingw64-nsis`)** : `tools/build_installers.sh` gère automatiquement l'initialisation `NSISDIR` lorsque `zlib-x86-unicode` est absent pour compiler un véritable installateur natif `amd64-unicode`.
 - **Glow (`WorldEnvironment`)** : `BG_CANVAS`, `hdr_2d = true`, seuil `glow_hdr_threshold = 1.02` piloté dynamiquement par `GameState.glow_mode` (`off` / `subtle` / `intense`).
 
-## 4. Flux de jeu actuel & État v1.0
-- **Jeu complet `v1.0` jouable et distribuable (6 biomes, 2 fins, manette, audio/SFX, installateurs Linux & Windows)** :
-  `MainMenu.tscn` → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23h42**) → `EndingCredits.tscn` → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
-- **Installateurs locaux (`dist/`, non trackés Git)** : `./tools/build_installers.sh --all` génère `dist/OLBI-v1.0-Linux-Installer.sh` (~42 Mo) et `dist/OLBI-v1.0-Windows-Setup.exe` (~40 Mo, PE32+ x86-64).
+## 4. Flux de jeu actuel & État v1.1
+- **Jeu complet `v1.1` jouable et distribuable (6 biomes, Viaduc + Renard Guide + Wagon, 2 fins + mini-film 6 actes, Journal Intime complet, SOUVENIRS, manette, audio/SFX, installateurs Linux & Windows)** :
+  `MainMenu.tscn` (+ `SOUVENIRS` dès 1 fin débloquée) → `IntroCutscene.tscn` → `Forest.tscn` (⇄ `FoxBurrow.tscn`) ⇄ `Hamlet.tscn` (⇄ `RabbitWarren.tscn`, `HamletHouse.tscn`, `HamletWorkshop.tscn`) et ⇄ `MirrorLake.tscn` (⇄ `BeaverLodge.tscn`) ⇄ `CrystalCaves.tscn` (⇄ `ErmineHollow.tscn`) ⇄ `DeadWoods.tscn` (⇄ `BellTowerSanctuary.tscn`) ⇄ `ViaductApproach.tscn` (Renard Guide, aiguillage gelé, ⇄ `TrainCarInterior.tscn`) ⇄ `SummitStation.tscn` (⇄ `StationWaitingRoom.tscn`, révélation devant le bassin d'eau claire, choix final au socle : **Fin I — L'Aube du 24 Décembre** ou **Fin II — La Nuit de 23h42**) → **`EndingFilm.tscn`** (mini-film narratif 6 actes ~65s) → `EndingCredits.tscn` (`[R]/[Y]` film, `[J]/[X]` Journal Intime) → `MainMenu.tscn` (`[ CONTINUER ]` ramène devant le socle pour découvrir l'autre fin).
+- **Installateurs locaux (`dist/`, non trackés Git)** : `./tools/build_installers.sh --all --version 1.1` génère `dist/OLBI-v1.1-Linux-Installer.sh` et `dist/OLBI-v1.1-Windows-Setup.exe` (PE32+ x86-64).
 
 ## 5. Commandes de test & Workflow Git
 - Lancer le jeu : `godot --path /home/jerome/Documents/olbi`
-- Construire les 2 installateurs `v1.0` : `./tools/build_installers.sh --all`
+- Construire les 2 installateurs `v1.1` : `./tools/build_installers.sh --all --version 1.1`
 - Réindexer & valider sans fenêtre :
   `godot --headless --import --quit --path /home/jerome/Documents/olbi`
-  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 19 scènes, 32 spawns aller-retour, 4 énigmes + Renard Guide + aiguillage gelé & wagon de voyageurs, interactions `first_pebble_gag` & `hamlet_boarded_house`, sauvegardes/rechargements & rétro-compatibilité v1.0, 2 genres, Carte, Carnet, presets graphiques, 2 fins, support manette & intégrité audio/30 SFX — 713 assertions)
+  `godot --headless --path /home/jerome/Documents/olbi res://tests/full_playthrough_test.tscn` (suite end-to-end complète : 20 scènes, 32 spawns aller-retour, 4 énigmes + Renard Guide + aiguillage gelé & wagon de voyageurs, interactions `first_pebble_gag` & `hamlet_boarded_house`, sauvegardes/rechargements & rétro-compatibilité v1.0, 2 genres, Carte, Carnet, presets graphiques, 2 fins, **mini-film 6 actes × 2 fins × 2 genres**, **Journal Intime complet 6 pages H/F**, **menu SOUVENIRS**, support manette & intégrité audio/30 SFX — 840 assertions)
 - Dépôt Git privé : `https://github.com/jerome-meyer/olbi` (branche principale `main` + branches thématiques fusionnées en `--no-ff`).

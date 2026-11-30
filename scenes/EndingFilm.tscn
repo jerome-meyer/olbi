@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/EndingFilmController.gd" id="1_film"]
+[ext_resource type="Script" path="res://scripts/core/AsciiGridCanvas.gd" id="2_canvas"]
+
+[sub_resource type="Environment" id="Environment_ending_film"]
+background_mode = 3
+glow_enabled = true
+glow_levels/1 = 0.42
+glow_levels/2 = 0.74
+glow_levels/3 = 0.0
+glow_levels/4 = 0.0
+glow_intensity = 0.58
+glow_strength = 0.86
+glow_bloom = 0.09
+glow_blend_mode = 1
+glow_hdr_threshold = 1.02
+glow_hdr_scale = 1.6
+
+[node name="EndingFilm" type="Node2D"]
+script = ExtResource("1_film")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_ending_film")
+
+[node name="AsciiCanvasLayer" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="AsciiGridCanvas" type="Node2D" parent="AsciiCanvasLayer"]
+script = ExtResource("2_canvas")
