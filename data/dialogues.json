@@ -2,6 +2,9 @@
 	"first_pebble_gag": {
 		"default": "C'est juste un caillou couvert de givre. Promis, il n'y a rien sous les autres."
 	},
+	"forest_south_locked": {
+		"default": "D'épaisses congères et des branches prises dans le givre ferment encore le sentier du Sud.\nUne faible lueur venue de l'Est semble pourtant veiller vers le Hameau."
+	},
 	"fox_scarf": {
 		"default": "Une écharpe en laine sombre, roulée contre le flanc du renard.\nElle sent encore la fumée de bois... et quelque chose d'étrangement familier.",
 		"tag_new": "[ souvenir conservé ]"

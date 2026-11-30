@@ -5,6 +5,8 @@ extends Node2D
 const DEFAULT_SPAWN: Vector2 = Vector2(0.0, 200.0)
 const FIRST_PEBBLE_POS: Vector2 = Vector2(86.0, 218.0)
 const FIRST_PEBBLE_DIALOGUE_ID: String = "first_pebble_gag"
+const SOUTH_LOCKED_DIALOGUE_ID: String = "forest_south_locked"
+const SOUTH_LAKE_REQUIRED_FLAG: String = "hamlet_workshop_unlocked"
 const BURROW_WORLD_POS: Vector2 = Vector2(360.0, 24.0)
 const LANTERN_WORLD_POS: Vector2 = Vector2(148.0, 128.0)
 const EAST_LANTERN_WORLD_POS: Vector2 = Vector2(785.0, 122.0)
@@ -161,8 +163,14 @@ func _check_east_zone_transition() -> void:
 		)
 
 
+func is_south_lake_unlocked() -> bool:
+	return GameState.has_flag(SOUTH_LAKE_REQUIRED_FLAG) or GameState.has_visited_zone("mirror_lake")
+
+
 func _check_south_zone_transition() -> void:
 	if SceneManager.is_transitioning or GameState.is_dialogue_open or GameState.is_cinematic_active:
+		return
+	if not is_south_lake_unlocked():
 		return
 	var p: Vector2 = _player.global_position
 	if p.y > PLAYABLE_MAX.y - 10.0 and p.x >= SOUTH_EXIT_X_MIN and p.x <= SOUTH_EXIT_X_MAX:
@@ -550,6 +558,30 @@ func _create_burrow_portal_and_colliders() -> void:
 	first_pebble.interacted.connect(_on_first_pebble_interacted)
 	add_child(first_pebble)
 
+	# Barrière physique & interaction sur le sentier Sud vers le Lac Miroir tant que le Hameau n'est pas terminé
+	if not is_south_lake_unlocked():
+		var south_barrier_body: StaticBody2D = StaticBody2D.new()
+		south_barrier_body.name = "SouthLakeBarrierCollider"
+		south_barrier_body.collision_layer = 1
+		south_barrier_body.collision_mask = 0
+		south_barrier_body.position = Vector2(0.0, PLAYABLE_MAX.y - 4.0)
+		var sb_cs: CollisionShape2D = CollisionShape2D.new()
+		var sb_rect: RectangleShape2D = RectangleShape2D.new()
+		sb_rect.size = Vector2((SOUTH_EXIT_X_MAX - SOUTH_EXIT_X_MIN) + 32.0, 36.0)
+		sb_cs.shape = sb_rect
+		south_barrier_body.add_child(sb_cs)
+		_colliders_root.add_child(south_barrier_body)
+
+		var south_barrier_interact: Interactable = Interactable.new()
+		south_barrier_interact.name = "SouthLakeBarrierInteractable"
+		south_barrier_interact.position = Vector2(0.0, PLAYABLE_MAX.y - 26.0)
+		south_barrier_interact.prompt_text = "[E]"
+		south_barrier_interact.prompt_offset = Vector2(0.0, -70.0)
+		south_barrier_interact.warm_theme = false
+		south_barrier_interact.interaction_radius = 86.0
+		south_barrier_interact.interacted.connect(_on_south_barrier_interacted)
+		add_child(south_barrier_interact)
+
 
 func _create_perimeter_walls() -> void:
 	# 4 murs physiques continus contre la lisière dense : impossible de passer entre les sapins et de sortir de la carte
@@ -865,6 +897,13 @@ func _on_first_pebble_interacted(_player_node: Node) -> void:
 	_dialogue_box.open_dialogue(GameState.get_dialogue_lines(FIRST_PEBBLE_DIALOGUE_ID), "")
 
 
+func _on_south_barrier_interacted(_player_node: Node) -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+	AudioManager.play_sfx("sfx_ui_cancel", 0.03, -6.0)
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines(SOUTH_LOCKED_DIALOGUE_ID), "")
+
+
 func _update_contextual_thoughts(dt: float) -> void:
 	if _thought_overlay == null or SceneManager.is_transitioning or GameState.is_dialogue_open:
 		return
@@ -1007,7 +1046,10 @@ func _render_frame() -> void:
 
 	draw_list.append({"y": LANTERN_WORLD_POS.y, "x": LANTERN_WORLD_POS.x, "type": 2, "data": LANTERN_WORLD_POS})
 	draw_list.append({"y": EAST_LANTERN_WORLD_POS.y, "x": EAST_LANTERN_WORLD_POS.x, "type": 2, "data": EAST_LANTERN_WORLD_POS})
-	draw_list.append({"y": SOUTH_LANTERN_WORLD_POS.y, "x": SOUTH_LANTERN_WORLD_POS.x, "type": 2, "data": SOUTH_LANTERN_WORLD_POS})
+	if is_south_lake_unlocked():
+		draw_list.append({"y": SOUTH_LANTERN_WORLD_POS.y, "x": SOUTH_LANTERN_WORLD_POS.x, "type": 2, "data": SOUTH_LANTERN_WORLD_POS})
+	else:
+		draw_list.append({"y": PLAYABLE_MAX.y - 6.0, "x": 0.0, "type": 6, "data": null})
 	draw_list.append({"y": BURROW_WORLD_POS.y, "x": BURROW_WORLD_POS.x, "type": 3, "data": null})
 	draw_list.append({"y": player_pos.y, "x": player_pos.x, "type": 4, "data": null})
 	if _shadow_active and _shadow_alpha > 0.02:
@@ -1039,6 +1081,8 @@ func _render_frame() -> void:
 				_draw_lantern_post(item["data"] as Vector2, origin_cx, origin_cy, wind, l_flick)
 			3:
 				_draw_burrow_mound(origin_cx, origin_cy, b_flick)
+			6:
+				_draw_south_lake_barrier(origin_cx, origin_cy, t_gx, p_gy, t_flick)
 
 	_canvas.mark_foreground = false
 
@@ -1475,6 +1519,36 @@ func _draw_lantern_post(lantern_pos: Vector2, origin_cx: int, origin_cy: int, wi
 	_canvas.put_str_char(hx, hy_l, "*", amber_core)
 	_canvas.put_str_char(hx + 1, hy_l, "]", amber_frame)
 	_canvas.put_str_char(hx, hy_l + 1, "'", amber_frame)
+
+
+func _draw_south_lake_barrier(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
+	# Congères gelées et troncs givrés barrant le sentier Sud vers le Lac Miroir tant que le Hameau n'est pas terminé
+	var x_left: int = int(floor((SOUTH_EXIT_X_MIN - 14.0) / _canvas.cell_w)) - origin_cx
+	var x_right: int = int(ceil((SOUTH_EXIT_X_MAX + 14.0) / _canvas.cell_w)) - origin_cx
+	var base_y: int = int(round((PLAYABLE_MAX.y - 4.0) / _canvas.cell_h)) - origin_cy
+	if x_right < 0 or x_left >= _canvas.cols or base_y < -4 or base_y > _canvas.rows + 4:
+		return
+
+	var w_gx: float = 0.0
+	var w_gy: float = (PLAYABLE_MAX.y - 4.0) / _canvas.cell_h
+	var warm: float = clampf(exp(-(((w_gx - t_gx) / 26.0) ** 2 + ((w_gy - p_gy) / 14.0) ** 2) * 1.35) * t_flick, 0.0, 0.58)
+	var wood_col: Color = Color(0.24, 0.20, 0.22, 1.0).lerp(Color(0.76, 0.52, 0.28, 1.0), warm)
+	var frost_col: Color = Color(0.62, 0.74, 0.90, 1.0).lerp(Color(0.95, 0.80, 0.58, 1.0), warm * 0.45)
+	var drift_col: Color = Color(0.42, 0.54, 0.72, 1.0).lerp(Color(0.84, 0.66, 0.46, 1.0), warm * 0.40)
+
+	var span: int = maxi(1, x_right - x_left)
+	for i: int in range(span + 1):
+		var gx: int = x_left + i
+		if gx < 0 or gx >= _canvas.cols:
+			continue
+		var top_ch: String = "~" if (i % 3 == 0) else ("*" if (i % 5 == 0) else "_")
+		var mid_ch: String = "/" if (i % 4 == 0) else ("\\" if (i % 4 == 2) else "=")
+		var bot_ch: String = "#" if (i % 3 == 1) else "="
+		_canvas.put_str_char(gx, base_y - 2, top_ch, frost_col)
+		_canvas.put_str_char(gx, base_y - 1, mid_ch, wood_col if (mid_ch == "/" or mid_ch == "\\") else drift_col)
+		_canvas.put_str_char(gx, base_y, bot_ch, wood_col)
+		if i % 6 == 3:
+			_canvas.put_str_char(gx, base_y - 3, "^", frost_col * 0.88)
 
 
 func _draw_burrow_mound(origin_cx: int, origin_cy: int, b_flick: float) -> void:

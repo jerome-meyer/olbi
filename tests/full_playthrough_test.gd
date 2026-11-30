@@ -336,6 +336,15 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 		_assert("rien sous les autres" in str(forest_dlg.get("_full_text")), "Texte first_pebble_gag attendu dans DialogueBox")
 		forest_dlg.close_dialogue()
 		_assert(not GameState.is_dialogue_open, "DialogueBox Forest doit se refermer proprement")
+	# Le sentier Sud vers le Lac Miroir doit être bloqué au début tant que le Hameau n'est pas terminé
+	_assert(not bool(forest.call("is_south_lake_unlocked")), "Le passage Sud vers le Lac Miroir doit être verrouillé au départ")
+	var south_col: Node = forest.get_node_or_null("WorldColliders/SouthLakeBarrierCollider")
+	var south_int: Interactable = forest.get_node_or_null("SouthLakeBarrierInteractable") as Interactable
+	_assert(south_col != null and south_int != null, "SouthLakeBarrierCollider et SouthLakeBarrierInteractable doivent bloquer le Sud au départ")
+	if south_int != null and forest_dlg != null:
+		south_int.interact(forest.get_node("Player"))
+		_assert(GameState.is_dialogue_open and "sentier du Sud" in str(forest_dlg.get("_full_text")), "Dialogue forest_south_locked attendu devant la barrière Sud")
+		forest_dlg.close_dialogue()
 	await _free_scene(forest)
 
 	var burrow: Node = await _spawn_scene("res://scenes/FoxBurrow.tscn")
@@ -385,6 +394,12 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 	var be_r: ThermalTarget = hamlet_reload.get_node_or_null("BrazierEast") as ThermalTarget
 	_assert(bw_r != null and bw_r.is_melted and be_r != null and be_r.is_melted, "Les 2 braseros doivent rester allumés après rechargement")
 	await _free_scene(hamlet_reload)
+
+	# Une fois le Hameau terminé (hamlet_workshop_unlocked), le passage Sud de la Forêt vers le Lac Miroir est ouvert
+	var forest_unlocked: Node = await _spawn_scene("res://scenes/Forest.tscn")
+	_assert(bool(forest_unlocked.call("is_south_lake_unlocked")), "Le passage Sud vers le Lac Miroir doit se débloquer après le Hameau")
+	_assert(forest_unlocked.get_node_or_null("WorldColliders/SouthLakeBarrierCollider") == null, "La barrière Sud de Forest doit disparaître une fois le Hameau terminé")
+	await _free_scene(forest_unlocked)
 
 	# --- BIOME 3 : Lac Miroir (3 braseros dans l'ordre ~ -> ^ -> o -> Îlot Central) ---
 	GameState.queue_spawn_position(Vector2(-1835.0, 148.0))
@@ -465,15 +480,15 @@ func _test_full_playthrough_puzzles_and_saves() -> void:
 		# Compteur initial à 0 : rien affiché au-dessus du clocher
 		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Compteur cloches doit démarrer à 0")
 
-		# Test progression 1 -> 2 puis reset automatique après 8s d'inactivité
+		# Test progression 1 -> 2 puis maintien pendant la longue traversée Petite -> Moyenne (> 12.2s) et reset après 45s d'inactivité
 		c_large.interact(dummy_p)
 		_assert(int(woods.call("get_chime_indicator_count")) == 1, "1er coup de cloche doit afficher 1 point")
 		c_small.interact(dummy_p)
 		_assert(int(woods.call("get_chime_indicator_count")) == 2, "2e coup de cloche doit afficher 2 points")
-		woods.call("_update_chime_sequence", 4.0)
-		_assert(int(woods.call("get_chime_indicator_count")) == 2, "Après 4s (< 8s), les 2 points doivent rester affichés")
-		woods.call("_update_chime_sequence", 4.2)
-		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Après 8s d'inactivité, la séquence doit se réinitialiser à 0")
+		woods.call("_update_chime_sequence", 16.0)
+		_assert(int(woods.call("get_chime_indicator_count")) == 2, "Après 16s (> trajet Petite -> Moyenne), les 2 points doivent toujours rester affichés")
+		woods.call("_update_chime_sequence", 30.0)
+		_assert(int(woods.call("get_chime_indicator_count")) == 0, "Après 45s d'inactivité complète, la séquence doit se réinitialiser à 0")
 
 		# Test mauvais ordre (Petite -> Moyenne -> Grande) : maintien 0.6s des 3 points puis effacement simultané
 		c_small.interact(dummy_p)

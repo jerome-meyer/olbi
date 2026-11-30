@@ -278,7 +278,8 @@ func _update_minimap_content() -> void:
 				px_norm = clampf((p.x + 920.0) / 1840.0, 0.0, 1.0)
 				py_norm = clampf((p.y - 8.0) / 382.0, 0.0, 1.0)
 				_mm_plot(rows, 14, 3, ">") # Passage Est vers le Hameau
-				_mm_plot(rows, 7, 6, "v")  # Passage Sud vers le Lac Miroir
+				var south_open: bool = GameState.has_flag("hamlet_workshop_unlocked") or GameState.has_visited_zone("mirror_lake")
+				_mm_plot(rows, 7, 6, "v" if south_open else "x") # Passage Sud vers le Lac Miroir (débloqué après le Hameau)
 				_mm_plot(rows, 10, 1, "+") # Tanière du renard
 			"hamlet":
 				px_norm = clampf((p.x + 1860.0) / 3720.0, 0.0, 1.0)
@@ -381,7 +382,8 @@ func _refresh_map_text() -> void:
 
 	var col_unlocked: bool = GameState.has_flag("dead_woods_chimes_solved") or GameState.has_flag("bell_tower_solved")
 	var link_col: String = "=====" if col_unlocked else "=[x]="
-	var link_south: String = " | "
+	var south_unlocked: bool = GameState.has_flag("hamlet_workshop_unlocked") or GameState.has_visited_zone("mirror_lake")
+	var link_south: String = " | " if south_unlocked else "[x]"
 	var link_caves_l: String = " . . "
 	if GameState.has_flag("lake_braziers_solved") or GameState.has_flag("lake_caves_open") or GameState.has_visited_zone("crystal_caves"):
 		link_caves_l = "====="

@@ -47,7 +47,7 @@ const CHIME_DEFS: Array[Dictionary] = [
 ]
 const CHIME_SOLUTION: PackedStringArray = ["large", "small", "medium"]
 const CHIME_FAIL_HOLD_DURATION: float = 0.6
-const CHIME_INACTIVITY_TIMEOUT: float = 8.0
+const CHIME_INACTIVITY_TIMEOUT: float = 45.0 # Large marge (> 12.2s de marche Petite -> Moyenne) pour ne jamais réinitialiser en marchant
 
 @onready var _canvas: AsciiGridCanvas = $AsciiCanvasLayer/AsciiGridCanvas
 @onready var _player: Player = $Player
