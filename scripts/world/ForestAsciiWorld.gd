@@ -3,6 +3,8 @@ extends Node2D
 ## Zone 1 : Forêt enneigée en Pure-ASCII TrueColor (méthode exacte winterfall.py) avec caméra fluide 2.5D et Y-Sort.
 
 const DEFAULT_SPAWN: Vector2 = Vector2(0.0, 200.0)
+const FIRST_PEBBLE_POS: Vector2 = Vector2(86.0, 218.0)
+const FIRST_PEBBLE_DIALOGUE_ID: String = "first_pebble_gag"
 const BURROW_WORLD_POS: Vector2 = Vector2(360.0, 24.0)
 const LANTERN_WORLD_POS: Vector2 = Vector2(148.0, 128.0)
 const EAST_LANTERN_WORLD_POS: Vector2 = Vector2(785.0, 122.0)
@@ -23,6 +25,7 @@ const PINE_INNER_GLYPHS: PackedInt32Array = [94, 65, 35, 77, 118, 42] # ^ A # M 
 @onready var _player: Player = $Player
 @onready var _camera: Camera2D = $Player/Camera2D
 @onready var _colliders_root: Node2D = $WorldColliders
+@onready var _dialogue_box: DialogueBox = $DialogueBox
 
 var _biome: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -94,6 +97,7 @@ func _ready() -> void:
 
 	_biome = BiomeProfiles.get_profile("forest")
 	_canvas.apply_biome_profile(_biome)
+	_dialogue_box.set_theme_mode("cold")
 	_shadow_cooldown = randf_range(26.0, 40.0)
 	_build_trails()
 	_rebuild_ground_cache()
@@ -336,7 +340,10 @@ func _populate_world() -> void:
 	for p: Vector2 in burrow_pines:
 		_add_tree(p, rng, 16, 20)
 
-	# 3. Rochers enneigés et buissons givrés épars
+	# 3. Premier caillou givré près du départ (Easter egg interactif) + rochers/buissons épars
+	_rocks.append({"pos": FIRST_PEBBLE_POS, "kind": 0})
+	_add_circle_collider(FIRST_PEBBLE_POS, 16.0)
+
 	var rock_placed: int = 0
 	var attempts: int = 0
 	while rock_placed < 12 and attempts < 240:
@@ -531,6 +538,17 @@ func _create_burrow_portal_and_colliders() -> void:
 	portal.return_position = BURROW_WORLD_POS + Vector2(0.0, 74.0)
 	portal.fade_duration = 0.5
 	add_child(portal)
+
+	# Easter egg discret sur le tout premier caillou givré près du départ
+	var first_pebble: Interactable = Interactable.new()
+	first_pebble.name = "FirstPebbleInteractable"
+	first_pebble.position = FIRST_PEBBLE_POS + Vector2(0.0, 6.0)
+	first_pebble.prompt_text = "[E]"
+	first_pebble.prompt_offset = Vector2(0.0, -48.0)
+	first_pebble.warm_theme = false
+	first_pebble.interaction_radius = 52.0
+	first_pebble.interacted.connect(_on_first_pebble_interacted)
+	add_child(first_pebble)
 
 
 func _create_perimeter_walls() -> void:
@@ -841,8 +859,14 @@ func _spawn_shadow_apparition() -> void:
 	_shadow_alpha = 0.0
 
 
+func _on_first_pebble_interacted(_player_node: Node) -> void:
+	if _thought_overlay != null:
+		_thought_overlay.hide_immediately()
+	_dialogue_box.open_dialogue(GameState.get_dialogue_lines(FIRST_PEBBLE_DIALOGUE_ID), "")
+
+
 func _update_contextual_thoughts(dt: float) -> void:
-	if _thought_overlay == null or SceneManager.is_transitioning:
+	if _thought_overlay == null or SceneManager.is_transitioning or GameState.is_dialogue_open:
 		return
 	if _edge_thought_cooldown > 0.0:
 		_edge_thought_cooldown -= dt

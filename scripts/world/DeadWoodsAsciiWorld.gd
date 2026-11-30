@@ -46,6 +46,8 @@ const CHIME_DEFS: Array[Dictionary] = [
 	{"name": "MediumResonanceChime", "pos": MEDIUM_CHIME_POS, "size": "medium"}
 ]
 const CHIME_SOLUTION: PackedStringArray = ["large", "small", "medium"]
+const CHIME_FAIL_HOLD_DURATION: float = 0.6
+const CHIME_INACTIVITY_TIMEOUT: float = 8.0
 
 @onready var _canvas: AsciiGridCanvas = $AsciiCanvasLayer/AsciiGridCanvas
 @onready var _player: Player = $Player
@@ -67,6 +69,8 @@ var _fx_particles: Array[Dictionary] = []
 
 var _chimes: Array[ResonanceChime] = []
 var _chime_sequence: Array[String] = []
+var _chime_inactivity_timer: float = 0.0
+var _chime_fail_hold_timer: float = 0.0
 var _sawmill_echo: EchoSilhouette = null
 
 var _bridge_open: bool = false
@@ -121,6 +125,7 @@ func _ready() -> void:
 
 	_sfx_player = AudioStreamPlayer.new()
 	_sfx_player.name = "DeadWoodsSfxPlayer"
+	_sfx_player.bus = &"SFX"
 	add_child(_sfx_player)
 
 	_bridge_open = GameState.has_flag(CHIMES_SOLVED_FLAG)
@@ -177,6 +182,7 @@ func _process(delta: float) -> void:
 	if _ground_cache_cell_w != _canvas.cell_w or _ground_cache_cell_h != _canvas.cell_h:
 		_rebuild_ground_cache()
 
+	_update_chime_sequence(dt)
 	_update_bridge_shatter(dt)
 	_update_echo_and_bird(dt)
 	_update_particles(dt)
@@ -378,8 +384,8 @@ func _create_portals_puzzles_and_colliders() -> void:
 	_sawmill_echo.echo_triggered.connect(_on_sawmill_echo_triggered)
 	add_child(_sawmill_echo)
 
-	# 4. Base du Vieux Clocher en bois -> Sanctuaire des Oiseaux ([E] Monter)
-	_add_rect_collider(BELL_TOWER_POS + Vector2(0.0, -24.0), Vector2(168.0, 56.0))
+	# 4. Base du Vieux Clocher en bois (incl. socle gravé extérieur à gauche) -> Sanctuaire des Oiseaux ([E] Monter)
+	_add_rect_collider(BELL_TOWER_POS + Vector2(-28.0, -24.0), Vector2(224.0, 56.0))
 	var tower_portal: Portal = Portal.new()
 	tower_portal.name = "BellTowerSanctuaryPortal"
 	tower_portal.position = BELL_TOWER_POS + Vector2(0.0, 28.0)
@@ -398,20 +404,22 @@ func _create_portals_puzzles_and_colliders() -> void:
 	for i: int in range(CHIME_DEFS.size()):
 		var cd: Dictionary = CHIME_DEFS[i]
 		var cpos: Vector2 = cd["pos"] as Vector2
+		var csize: String = str(cd["size"])
 		var chime: ResonanceChime = ResonanceChime.new()
 		chime.name = str(cd["name"])
 		chime.position = cpos
-		chime.chime_size = str(cd["size"])
+		chime.chime_size = csize
 		chime.chime_index = i
 		chime.solved_flag_id = CHIMES_SOLVED_FLAG
 		chime.prompt_text = "[E]"
-		chime.prompt_offset = Vector2(0.0, -104.0)
+		chime.prompt_offset = Vector2(0.0, -174.0 if csize == "large" else (-82.0 if csize == "small" else -118.0))
 		chime.warm_theme = false
 		chime.interaction_radius = 72.0
 		chime.chime_rung.connect(_on_chime_rung)
 		add_child(chime)
 		_chimes.append(chime)
-		_add_circle_collider(cpos + Vector2(-28.0, 0.0), 12.0)
+		var post_off_x: float = -54.0 if csize == "large" else (-22.0 if csize == "small" else -35.0)
+		_add_circle_collider(cpos + Vector2(post_off_x, 0.0), 12.0)
 
 	# 6. Panneau de bois fendu devant le pont suspendu à l'Est (bridge_sign)
 	_add_circle_collider(BRIDGE_SIGN_POS, 12.0)
@@ -539,11 +547,43 @@ func _add_rect_collider(pos: Vector2, size: Vector2) -> void:
 # =============================================================================
 # ÉNIGME SILENCIEUSE DES 3 CARILLONS (Grande -> Petite -> Moyenne)
 # =============================================================================
+func get_chime_indicator_count() -> int:
+	if _bridge_open:
+		return 0
+	return mini(_chime_sequence.size(), CHIME_SOLUTION.size())
+
+
+func _update_chime_sequence(dt: float) -> void:
+	if _bridge_open:
+		_chime_inactivity_timer = 0.0
+		_chime_fail_hold_timer = 0.0
+		return
+
+	if _chime_fail_hold_timer > 0.0:
+		_chime_fail_hold_timer -= dt
+		if _chime_fail_hold_timer <= 0.0:
+			_chime_fail_hold_timer = 0.0
+			_execute_chime_reset()
+		return
+
+	if not _chime_sequence.is_empty():
+		_chime_inactivity_timer += dt
+		if _chime_inactivity_timer >= CHIME_INACTIVITY_TIMEOUT:
+			_execute_chime_reset()
+
+
 func _on_chime_rung(chime_size: String, _chime_idx: int) -> void:
 	if _bridge_open:
 		return
 
+	# Si une mauvaise séquence de 3 coups attendait encore son effacement, repartir proprement à 0
+	if _chime_fail_hold_timer > 0.0:
+		_chime_fail_hold_timer = 0.0
+		_chime_sequence.clear()
+		_chime_inactivity_timer = 0.0
+
 	_chime_sequence.append(chime_size)
+	_chime_inactivity_timer = 0.0
 	if _chime_sequence.size() < CHIME_SOLUTION.size():
 		return
 
@@ -557,20 +597,55 @@ func _on_chime_rung(chime_size: String, _chime_idx: int) -> void:
 		GameState.set_flag(CHIMES_SOLVED_FLAG, true)
 		GameState.set_flag("bell_tower_solved", true)
 		_chime_sequence.clear()
+		_chime_inactivity_timer = 0.0
+		_chime_fail_hold_timer = 0.0
 		_play_bridge_unlock_cinematic()
 	else:
-		# Mauvais ordre après 3 cloches : onde terne gris-bleu & réinitialisation silencieuse (0 texte UI)
-		_chime_sequence.clear()
-		call_deferred("_reset_chimes_silently")
+		# Maintient les 3 points neutres 0.6s puis les fait tous disparaître d'un coup avec un bruit sourd/grave
+		_chime_fail_hold_timer = CHIME_FAIL_HOLD_DURATION
 
 
-func _reset_chimes_silently() -> void:
-	await get_tree().create_timer(0.45).timeout
-	if not is_inside_tree() or _bridge_open:
+func _execute_chime_reset() -> void:
+	if _bridge_open:
 		return
+	_chime_sequence.clear()
+	_chime_inactivity_timer = 0.0
+	_chime_fail_hold_timer = 0.0
 	for ch: ResonanceChime in _chimes:
 		ch.trigger_dull_reset()
-	AudioManager.play_sfx("sfx_brazier_fail", 0.03, -4.5)
+	_play_chime_reset_thud()
+	AudioManager.play_sfx("sfx_brazier_fail", 0.02, -6.5)
+
+
+func _play_chime_reset_thud() -> void:
+	if _sfx_player == null or GameState.sfx_volume <= 0.01:
+		return
+	var sample_rate: int = 22050
+	var duration: float = 0.48
+	var sample_count: int = maxi(64, int(duration * float(sample_rate)))
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(sample_count * 2)
+	var phase: float = 0.0
+	for i: int in range(sample_count):
+		var t: float = float(i) / float(sample_count)
+		var freq: float = lerpf(132.0, 68.0, t)
+		phase += TAU * freq / float(sample_rate)
+		var attack: float = sin(minf(1.0, t * 22.0) * PI * 0.5)
+		var env: float = attack * pow(1.0 - t, 1.95)
+		# Coup sourd/grave de bronze étouffé signalant le retour du compteur à 0
+		var sample_f: float = (sin(phase) * 0.72 + sin(phase * 1.49) * 0.20) * env * 0.44
+		var s16: int = clampi(int(sample_f * 32767.0), -32768, 32767)
+		data[i * 2] = s16 & 0xFF
+		data[i * 2 + 1] = (s16 >> 8) & 0xFF
+
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	_sfx_player.stream = wav
+	_sfx_player.volume_db = -5.0
+	_sfx_player.play()
 
 
 func _play_bridge_unlock_cinematic() -> void:
@@ -631,7 +706,7 @@ func _update_bridge_shatter(dt: float) -> void:
 
 
 func _play_bell_tone(base_freq: float, duration: float, volume_db: float) -> void:
-	if _sfx_player == null or GameState.ambient_volume <= 0.01:
+	if _sfx_player == null or GameState.sfx_volume <= 0.01:
 		return
 	var sample_rate: int = 22050
 	var sample_count: int = maxi(64, int(duration * float(sample_rate)))
@@ -659,12 +734,12 @@ func _play_bell_tone(base_freq: float, duration: float, volume_db: float) -> voi
 	wav.stereo = false
 	wav.data = data
 	_sfx_player.stream = wav
-	_sfx_player.volume_db = volume_db + linear_to_db(clampf(GameState.ambient_volume, 0.05, 1.0))
+	_sfx_player.volume_db = volume_db
 	_sfx_player.play()
 
 
 func _play_bell_chord(duration: float, volume_db: float) -> void:
-	if _sfx_player == null or GameState.ambient_volume <= 0.01:
+	if _sfx_player == null or GameState.sfx_volume <= 0.01:
 		return
 	var sample_rate: int = 22050
 	var sample_count: int = maxi(64, int(duration * float(sample_rate)))
@@ -689,7 +764,7 @@ func _play_bell_chord(duration: float, volume_db: float) -> void:
 	wav.stereo = false
 	wav.data = data
 	_sfx_player.stream = wav
-	_sfx_player.volume_db = volume_db + linear_to_db(clampf(GameState.ambient_volume, 0.05, 1.0))
+	_sfx_player.volume_db = volume_db
 	_sfx_player.play()
 
 
@@ -951,7 +1026,7 @@ func _render_frame() -> void:
 			3:
 				_draw_bell_tuning_plank(origin_cx, origin_cy, t_gx, p_gy, t_flick)
 			4:
-				_draw_old_bell_tower(origin_cx, origin_cy)
+				_draw_old_bell_tower(origin_cx, origin_cy, t_gx, p_gy, t_flick)
 			5:
 				var ch: ResonanceChime = _chimes[ei]
 				var w_gx: float = ch.global_position.x / cw
@@ -966,7 +1041,8 @@ func _render_frame() -> void:
 				_draw_bridge_frost_gate(origin_cx, origin_cy, true)
 	_canvas.mark_foreground = false
 
-	# 5. OISEAU DE CINÉMATIQUE, NEIGE OBLIQUE & PARTICULES FLOTTANTES
+	# 5. INDICATEUR DISCRET DE SÉQUENCE AU-DESSUS DU CLOCHER (0 texte, 0 code couleur), OISEAU & MÉTÉO
+	_draw_bell_tower_sequence_dots(origin_cx, origin_cy)
 	if _bird_active:
 		_draw_intro_bird(world_tl)
 	_draw_weather_and_particles(world_tl, vp_size)
@@ -1215,44 +1291,54 @@ func _draw_log_pile(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_
 
 
 func _draw_bell_tuning_plank(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
-	# Indice visuel silencieux 2/2 : vieille planche de réglage près de la scierie
-	# Montre l'ordre des 3 tailles de cloches : Grande -> Petite -> Moyenne (zéro texte d'aide)
+	# Indice visuel silencieux : panneau gravé dessinant directement les 3 silhouettes/tailles de cloches
+	# dans l'ordre attendu : Grande -> Petite -> Moyenne (fidèle aux cloches réelles, zéro texte d'aide)
 	var cx: int = int(round(TUNING_PLANK_POS.x / _canvas.cell_w)) - origin_cx
 	var base_y: int = int(round(TUNING_PLANK_POS.y / _canvas.cell_h)) - origin_cy
-	if cx < -14 or cx > _canvas.cols + 14:
+	if cx < -18 or cx > _canvas.cols + 18:
 		return
 
 	var w_gx: float = TUNING_PLANK_POS.x / _canvas.cell_w
 	var w_gy: float = TUNING_PLANK_POS.y / _canvas.cell_h
-	var warm: float = clampf(exp(-(((w_gx - t_gx) / 24.0) ** 2 + ((w_gy - p_gy) / 14.0) ** 2) * 1.4) * t_flick, 0.0, 0.72)
+	var warm: float = clampf(exp(-(((w_gx - t_gx) / 26.0) ** 2 + ((w_gy - p_gy) / 15.0) ** 2) * 1.4) * t_flick, 0.0, 0.72)
 	var board_col: Color = Color(0.30, 0.25, 0.30, 1.0).lerp(Color(0.82, 0.56, 0.30, 1.0), warm)
-	var glyph_col: Color = Color(0.76, 0.78, 0.90, 1.0).lerp(Color(1.06, 0.88, 0.52, 1.0), 0.35 + warm * 0.55)
+	var glyph_col: Color = Color(0.80, 0.82, 0.92, 1.0).lerp(Color(1.06, 0.88, 0.52, 1.0), 0.35 + warm * 0.55)
+	var fill_col: Color = Color(0.62, 0.64, 0.76, 1.0).lerp(Color(0.90, 0.72, 0.42, 1.0), 0.35 + warm * 0.55)
 
 	var lines: PackedStringArray = PackedStringArray([
-		".---------------.",
-		"| /###\\  .  .-. |",
-		"| ==O== (*) =o= |",
-		"`-------||------'"
+		".--------------------------.",
+		"|   .---.                  |",
+		"|  / ::: \\           .-.   |",
+		"|  | ::# |    ._.   / : \\  |",
+		"|  `=(O)='    (*)   ==o==  |",
+		"`------------||------------'",
+		"             ||             "
 	])
-	var x0: int = cx - 8
-	var y0: int = base_y - 3
-	for ry: int in range(lines.size()):
+	var sh: int = lines.size()
+	var sw: int = lines[0].length()
+	var x0: int = cx - sw / 2
+	var y0: int = base_y - sh + 1
+	for ry: int in range(sh):
 		var line: String = lines[ry]
-		for rx: int in range(line.length()):
+		for rx: int in range(sw):
 			var ch: String = line.substr(rx, 1)
 			if ch == " ":
-				if ry >= 1 and ry <= 2 and rx >= 1 and rx <= 15:
+				if ry >= 1 and ry <= 4 and rx >= 1 and rx <= sw - 2:
 					_canvas.clear_cell(x0 + rx, y0 + ry)
 				continue
-			var is_bell: bool = (ry == 1 or ry == 2) and rx >= 2 and rx <= 14
-			_canvas.put_str_char(x0 + rx, y0 + ry, ch, glyph_col if is_bell else board_col)
+			var is_bell: bool = (ry >= 1 and ry <= 4) and rx >= 2 and rx <= sw - 3
+			var col: Color = board_col
+			if is_bell:
+				col = fill_col if (ch == ":" or ch == "#") else glyph_col
+			_canvas.put_str_char(x0 + rx, y0 + ry, ch, col)
 
 
-func _draw_old_bell_tower(origin_cx: int, origin_cy: int) -> void:
+func _draw_old_bell_tower(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:
 	# Haute tour sombre du Vieux Clocher s'élevant dans le ciel violet + porte éclairée d'une lueur douce
+	# + 3 encoches de tailles distinctes gravées sur la pierre au pied extérieur (Grande -> Petite -> Moyenne)
 	var cx: int = int(round(BELL_TOWER_POS.x / _canvas.cell_w)) - origin_cx
 	var base_y: int = int(round(BELL_TOWER_POS.y / _canvas.cell_h)) - origin_cy
-	if cx < -20 or cx > _canvas.cols + 20:
+	if cx < -26 or cx > _canvas.cols + 22:
 		return
 
 	var pulse: float = 0.88 + 0.12 * sin(_sim_time * 2.2)
@@ -1303,6 +1389,73 @@ func _draw_old_bell_tower(origin_cx: int, origin_cy: int) -> void:
 			else:
 				col = wood_mid
 			_canvas.put_str_char(px, py, ch, col)
+
+	# Socle extérieur gravé au pied gauche du Vieux Clocher : 3 encoches de tailles distinctes (Grande -> Petite -> Moyenne)
+	var plinth_gx: float = (BELL_TOWER_POS.x - 84.0) / _canvas.cell_w
+	var plinth_gy: float = BELL_TOWER_POS.y / _canvas.cell_h
+	var plinth_warm: float = clampf(exp(-(((plinth_gx - t_gx) / 24.0) ** 2 + ((plinth_gy - p_gy) / 14.0) ** 2) * 1.4) * t_flick, 0.0, 0.72)
+	var stone_col: Color = Color(0.28, 0.25, 0.35, 1.0).lerp(Color(0.76, 0.54, 0.32, 1.0), plinth_warm * 0.7)
+	var notch_col: Color = Color(0.84, 0.85, 0.94, 1.0).lerp(Color(1.06, 0.88, 0.54, 1.0), 0.30 + plinth_warm * 0.55)
+	var plinth_art: PackedStringArray = PackedStringArray([
+		".-------------.",
+		"| |||         |",
+		"| |||     ||  |",
+		"| |||  |  ||  |",
+		"`-------------'"
+	])
+	var px0: int = x0 - 11
+	var py0: int = y0 + 10
+	for ry: int in range(plinth_art.size()):
+		var pline: String = plinth_art[ry]
+		for rx: int in range(pline.length()):
+			var pch: String = pline.substr(rx, 1)
+			var gx: int = px0 + rx
+			var gy: int = py0 + ry
+			if pch == " ":
+				if ry >= 1 and ry <= 3 and rx >= 1 and rx <= pline.length() - 2:
+					_canvas.clear_cell(gx, gy)
+				continue
+			var is_notch: bool = (ry >= 1 and ry <= 3) and (rx >= 2 and rx <= pline.length() - 3)
+			_canvas.put_str_char(gx, gy, pch, notch_col if is_notch else stone_col)
+
+
+func _draw_bell_tower_sequence_dots(origin_cx: int, origin_cy: int) -> void:
+	# Indicateur discret de séquence au-dessus du clocher : rien à 0, puis · / · · / · · · en blanc/givre neutre
+	# (zéro texte, zéro code couleur, Pure-ASCII '.' centré verticalement sur la couche flottante)
+	var count: int = get_chime_indicator_count()
+	if count <= 0:
+		return
+
+	var cw: float = _canvas.cell_w
+	var ch_h: float = _canvas.cell_h
+	var cx: int = int(round(BELL_TOWER_POS.x / cw)) - origin_cx
+	var base_y: int = int(round(BELL_TOWER_POS.y / ch_h)) - origin_cy
+	if cx < -10 or cx > _canvas.cols + 10:
+		return
+
+	var dot_row: int = base_y - 15
+	if dot_row < 0 or dot_row >= _canvas.rows:
+		return
+
+	# Dégage les étoiles juste derrière les points pour une lecture calme et nette
+	for oy: int in range(-1, 2):
+		for ox: int in range(-4, 5):
+			_canvas.clear_cell(cx + ox, dot_row + oy)
+
+	var offsets: PackedInt32Array
+	match count:
+		1:
+			offsets = PackedInt32Array([0])
+		2:
+			offsets = PackedInt32Array([-1, 1])
+		_:
+			offsets = PackedInt32Array([-2, 0, 2])
+
+	var dot_col: Color = Color(1.04, 1.10, 1.22, 1.0)
+	var base_sy: float = float(dot_row) * ch_h + _canvas.subpixel_offset.y - ch_h * 0.28
+	for ox: int in offsets:
+		var sx: float = float(cx + ox) * cw + _canvas.subpixel_offset.x
+		_canvas.put_floating_char(sx, base_sy, 46, dot_col, false, false)
 
 
 func _draw_bridge_signpost(origin_cx: int, origin_cy: int, t_gx: float, p_gy: float, t_flick: float) -> void:

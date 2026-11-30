@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/ForestAsciiWorld.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/core/AsciiGridCanvas.gd" id="2_canvas"]
 [ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DialogueBox.tscn" id="4_dialogue"]
 
 [sub_resource type="Environment" id="Environment_forest"]
 background_mode = 3
@@ -34,3 +35,5 @@ script = ExtResource("2_canvas")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(0, 140)
+
+[node name="DialogueBox" parent="." instance=ExtResource("4_dialogue")]

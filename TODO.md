@@ -91,3 +91,11 @@
 - [x] Génération et validation des 2 installateurs finaux dans `dist/` (`OLBI-v1.0-Linux-Installer.sh` & `OLBI-v1.0-Windows-Setup.exe`)
 - [x] Correctif chargement `ambient.ogg` via `ResourceLoader.exists()` prioritaire en binaire `.pck` exporté + validation directe du binaire `OLBI.x86_64` et des 573 assertions headless
 - [x] Documentation (`README.md`, `CONTEXT.md`, `WORLD.md`, `TODO.md`) synchronisée sur l'état `v1.0` et poussée sur `main`
+
+### Phase 12 — Retours Playtest v1.0 : Polish & Easter Eggs (`feat/v1.1-polish-and-easter-eggs`)
+- [x] **Cloches du Bois Mort (`ResonanceChime.gd` / `DeadWoodsAsciiWorld.gd` / `BellTowerSanctuaryAsciiWorld.gd`)** : différence visuelle nettement accentuée entre Petite (`3×2`, potence basse `5`), Moyenne (`5×4`, potence `8`) et Grande (`11×6`, potence double massive `12`)
+- [x] **Indices environnementaux du Bois Mort** : ajout de 3 encoches gravées de tailles distinctes (`|||` / `|` / `||`) sur un socle au pied extérieur du Vieux Clocher + refonte du panneau d'indice (et de la poutre intérieure) avec les 3 silhouettes de cloches fidèles en ASCII dans l'ordre attendu (`Grande -> Petite -> Moyenne`)
+- [x] **Indicateur discret de séquence & reset (zéro texte, zéro code couleur)** : rien affiché à `0`, puis `·` / `· ·` / `· · ·` neutres blanc/givre au-dessus du clocher ; maintien `0.6s` sur mauvaise combinaison de 3 coups puis disparition simultanée avec coup sourd/grave de réinitialisation (même reset automatique après `8s` d'inactivité)
+- [x] **Chalet Ouest du Hameau (`HamletAsciiWorld.gd`)** : interaction `[E] / [A]` dédiée (`hamlet_boarded_house` dans `data/dialogues.json`) sur le chalet fermé décoratif à l'Ouest
+- [x] **Easter egg du premier caillou (`ForestAsciiWorld.gd` / `Forest.tscn`)** : ajout de `DialogueBox` dans `Forest.tscn` et d'une interaction `[E] / [A]` discrète (`first_pebble_gag`) sur le tout premier caillou givré près du départ
+- [x] **Validation headless** : `godot --headless --import --quit`, smoke-tests des scènes modifiées et `tests/full_playthrough_test.tscn` enrichi (reset cloches `0.6s`/`8s`, `first_pebble_gag`, `hamlet_boarded_house` — 596/596 assertions PASS)
