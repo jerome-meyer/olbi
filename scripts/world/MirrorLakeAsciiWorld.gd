@@ -585,7 +585,7 @@ func _create_portals_puzzles_and_colliders() -> void:
 		target.flag_id = "" # Géré par la séquence d'ordre silencieuse
 		target.melt_duration = 2.0
 		target.cool_rate = 0.30
-		target.heat_radius = 112.0
+		target.heat_radius = 76.0
 		target.visual_kind = "brazier"
 		if _barrier_open:
 			target.is_melted = true

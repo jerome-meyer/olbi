@@ -660,7 +660,7 @@ func _create_portals_and_colliders() -> void:
 		target.flag_id = str(b_def["flag_id"])
 		target.melt_duration = 2.4
 		target.cool_rate = 0.25
-		target.heat_radius = 115.0
+		target.heat_radius = 70.0
 		target.visual_kind = "brazier"
 		target.melted.connect(_on_brazier_melted)
 		add_child(target)
